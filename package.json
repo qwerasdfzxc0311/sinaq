@@ -1,0 +1,1 @@
+{"name":"sinnaq","version":"0.2.0","private":true,"type":"module","scripts":{"check":"node --check js/core.js && node --check js/world-engine.js && node --check js/character-engine.js && node --check js/mobile-controller.js && node --check js/npc-engine.js && node --check js/mission-engine.js && node --check js/game.js"}}
