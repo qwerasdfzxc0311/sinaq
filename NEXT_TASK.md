@@ -1,37 +1,20 @@
-# NEXT_TASK.md
+# SINNAQ — next implementation tasks
 
-## Current Status: IN PROGRESS
+## Current verified state
+- Current working branch: realistic-nukus-world-foundation. Keep main unchanged until explicit approval.
+- Existing Nukus demo has limited Overpass geometry and procedural fallback; it is not the full regional map.
+- Regional chunk streamer and GeoJSON chunk builder have been added. data/world/manifest.json is deliberately pending until real source data is processed.
 
-### Completed
-- [x] Repository audit — README.md, TEST_AGENT.md found
-- [x] PROJECT_MASTER_PLAN.md — tayyor
-- [x] PROJECT_PROGRESS.md — yangilangan
-- [x] NEXT_TASK.md — yangilangan
-- [x] TECHNICAL_ARCHITECTURE.md — tayyor
-- [x] CHANGELOG.md — tayyor
-- [x] TEST_REPORT.md — tayyor
-- [x] KNOWN_ISSUES.md — tayyor
-- [x] TEST_AGENT.md — fayl yaratildi, integratsiya tekshirildi
-- [x] index.html — HTML5, Three.js importmap, UI, mobil tugmalar
-- [x] css/style.css — global stil, mobil media query, HUD
-- [x] js/core.js — Three.js setup, kamera, renderer, loop
-- [x] js/world-engine.js — terran, 10x10 bloklar, 15 ta hudud markazi, Amudaryo daryosi, skybox
-- [x] js/character-engine.js — o'yinchi personaj, kamera follow, ground, NPC
-- [x] js/mobile-controller.js — tugmalar, joystick mesh, state
-- [x] js/game.js — asosiy o'yin sikl, FPS monitoring
+## Priority sequence
+1. Acquire and verify the Karakalpakstan administrative boundary polygon and dated Geofabrik Uzbekistan PBF; document licence and provenance.
+2. Clip/export OSM roads, buildings and waterways; run scripts/build-world-data.mjs; inspect missing coverage and feature counts.
+3. Add Copernicus DEM terrain chunks and align them to the same local coordinate system.
+4. Replace synthetic demo houses with OSM footprint-linked enterable buildings; generate different room layouts based on building type/footprint and label interiors as generated.
+5. Add vehicle physics, road-lane traffic, parking/garage and mobile driving controls.
+6. Expand NPC population, navigation, schedules, pedestrian reactions and LOD.
+7. Expand fictional wanted-level/police pursuit, warning, surrender/arrest and non-graphic game combat animations.
+8. Add save/load, GPS/map, mission branching and full performance QA.
+9. Test in desktop browser and Android Chrome/Samsung S22 Ultra; do not mark complete without runtime evidence.
 
-### To Do (Keyingi Sessiya)
-1. **Keyboard qo'shish** — desktop uchun WASD + space + shift boshqaruvi
-2. **Vehicle Engine** — transportlar va fizika boshlanishi
-3. **Real browser test** — barcha modullarni browserda o'tkazish
-4. **GitHub branchga commit** — barcha o'zgarishlarni commit qilish
-
----
-
-### Hudud Xaritasi (World Engine orqali yaqilmoqda)
-- Nukus, Mo'ynoq, Qo'ng'irot, Chimboy, Taxiatosh, Xo'jayli, Kegeyli, Qonliko'l, Shumanay, Qorao'zak, Taxtako'pir, Beruniy, To'rtko'l, Ellikqal'a, Amudaryo
-- Qurigan qismi va Ustyurt platosi
-
----
-
-*Key: [x] = completed, [ ] = pending*
+## Current limitations
+No verified region PBF or boundary polygon is committed. Regional manifest status is pending. No vehicle engine or complete traffic simulation exists yet. Interiors are generated game spaces, not real private floor plans. Browser runtime and Android performance have not been verified.
