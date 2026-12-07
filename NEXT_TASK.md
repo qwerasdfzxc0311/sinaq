@@ -1,42 +1,36 @@
 # NEXT_TASK.md
 
-## Current Status: IN PROGRESS → COMPLETED (Partial)
+## Current Status: IN PROGRESS
 
 ### Completed
-- [x] PROJECT_MASTER_PLAN.md - tayyari chiqilmi.
-- [x] TEST_AGENT.md - fayl yaratilmi, integratsiyasi tekshirilmi.
+- [x] Repository audit — README.md, TEST_AGENT.md found
+- [x] PROJECT_MASTER_PLAN.md — tayyor
+- [x] PROJECT_PROGRESS.md — yangilangan
+- [x] NEXT_TASK.md — yangilangan
+- [x] TECHNICAL_ARCHITECTURE.md — tayyor
+- [x] CHANGELOG.md — tayyor
+- [x] TEST_REPORT.md — tayyor
+- [x] KNOWN_ISSUES.md — tayyor
+- [x] TEST_AGENT.md — fayl yaratildi, integratsiya tekshirildi
+- [x] index.html — HTML5, Three.js importmap, UI, mobil tugmalar
+- [x] css/style.css — global stil, mobil media query, HUD
+- [x] js/core.js — Three.js setup, kamera, renderer, loop
+- [x] js/world-engine.js — terran, 10x10 bloklar, 15 ta hudud markazi, Amudaryo daryosi, skybox
+- [x] js/character-engine.js — o'yinchi personaj, kamera follow, ground, NPC
+- [x] js/mobile-controller.js — tugmalar, joystick mesh, state
+- [x] js/game.js — asosiy o'yin sikl, FPS monitoring
 
-### Pending / To Do
-1. **TECHNICAL_ARCHITECTURE.md** — O'zgarish va ishlab chiqilishi:
-   - World Engine, Character Engine, Vehicle Engine, NPC Engine, Combat Engine, Mission Engine, Cinematic Engine, Audio Engine, Save System, UI System, Mobile Controller arxitekturasini tayyari qilish.
-2. **PROJECT_PROGRESS.md** — Yangilan: deta'lar yozish.
-3. **CHANGELOG.md** — Tayyariq:
-   - Har bir bosqichda o'rtin ishlar tushunib, changelog entri yozish.
-4. **TEST_REPORT.md** — Test natijalarini yozish:
-   - Har funksionalitatiyani real testdan o'tish.
-5. **KNOWN_ISSUES.md** — Xatolarni tayyari qilish:
-   - O'zriy bug, limitationlar, mobil optimizatsiya masalari bo'lishi kerak.
-6. **RESUME INSTRUCTION** — Keyingi sessiya uchun tayyorlash:
+### To Do (Keyingi Sessiya)
+1. **Keyboard qo'shish** — desktop uchun WASD + space + shift boshqaruvi
+2. **Vehicle Engine** — transportlar va fizika boshlanishi
+3. **Real browser test** — barcha modullarni browserda o'tkazish
+4. **GitHub branchga commit** — barcha o'zgarishlarni commit qilish
 
 ---
 
-### HODUD XARITASI
-Karakalpog'iston hududlari:
+### Hudud Xaritasi (World Engine orqali yaqilmoqda)
 - Nukus, Mo'ynoq, Qo'ng'irot, Chimboy, Taxiatosh, Xo'jayli, Kegeyli, Qonliko'l, Shumanay, Qorao'zak, Taxtako'pir, Beruniy, To'rtko'l, Ellikqal'a, Amudaryo
 - Qurigan qismi va Ustyurt platosi
-
-OpenStreetMap, relyef, yo'llar, binolardan foydalanish, litsenziyasiga rioya qilish.
-
-### MOBIJAL
-- Samsung Android telefonlarida ishlash
-- Sensorli joystick, kamera boshqaruvi, yugurish va sakrash tugmalari
-- Transport boshqaruv, jang boshqaruv, moslashuvchan ekran, FPS sohtlamalari
-- Past, o'rta va yuqori grafika rejimlari
-
-### KAMERAVI & EFFEKTLAR
-- World streaming, LOD, terrain optimization, dynamic loading
-- Atmosfera tovushlari, shaharlar, bosh qahramonning tarixi
-- Subtitr, ovoz, yuz ifoda, animatsiyalar, musiq, kinematik sahnalar
 
 ---
 
