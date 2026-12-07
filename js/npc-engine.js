@@ -1,0 +1,5 @@
+import * as THREE from 'three';
+export class NPCWorld{
+ constructor(scene){this.scene=scene;this.people=[];const palette=[0x566d7b,0x9b7654,0x6d7555,0x805d62];for(let i=0;i<9;i++){const g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:palette[i%palette.length]}),skin=new THREE.MeshStandardMaterial({color:0xb98465});const body=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.55,3,7),mat);body.position.y=1.05;const head=new THREE.Mesh(new THREE.SphereGeometry(.17,9,8),skin);head.position.y=1.65;g.add(body,head);g.position.set((i%3-1)*13+45,0,-(Math.floor(i/3)*16+35));scene.add(g);this.people.push({mesh:g,phase:i*.8,origin:g.position.clone(),radius:4+Math.random()*5,speed:.25+Math.random()*.22})}}
+ update(dt,time){for(const p of this.people){const a=time*p.speed+p.phase;p.mesh.position.x=p.origin.x+Math.sin(a)*p.radius;p.mesh.position.z=p.origin.z+Math.cos(a)*p.radius;p.mesh.rotation.y=Math.atan2(Math.cos(a),-Math.sin(a))}}
+}
