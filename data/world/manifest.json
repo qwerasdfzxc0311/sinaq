@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "status": "pending",
+  "source": "Dated Geofabrik Uzbekistan OSM PBF clipped to verified Karakalpakstan boundary",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "origin": {
+    "lat": 42.4619,
+    "lon": 59.6166
+  },
+  "chunkSizeMeters": 2000,
+  "chunks": [],
+  "note": "No fabricated regional geometry. Run scripts/build-world-data.mjs after clipping a licensed regional GeoJSON extract."
+}
