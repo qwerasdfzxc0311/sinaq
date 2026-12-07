@@ -54,3 +54,12 @@ Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-
 - [x] Added an explicit pending manifest. It does not claim that the complete Karakalpakstan geometry has been downloaded or built.
 - [ ] Still required: verified Karakalpakstan boundary polygon, dated Uzbekistan PBF clipping/export, generated chunk assets, and visual coverage review.
 - [ ] Still required: DEM terrain tiles, real-footprint-to-door interaction, indoor layout generator tied to each building footprint, vehicle traffic/physics, NPC navigation and expanded police AI.
+
+
+## 2026-12-07: Connected gameplay systems — first pass
+- [x] Added drivable vehicle entities with acceleration, braking, steering and player enter/exit state (V to exit; E interaction to enter nearby parked cars).
+- [x] Added a basic looping ambient traffic route and expanded pedestrian NPCs with proximity dialogue.
+- [x] Wired vehicle state, NPC dialogue, interior entry/exit and mission interaction through the main game interaction handler.
+- [ ] Traffic is currently a small scripted loop, not lane-following city traffic; vehicle collision, damage, road navigation and garages remain incomplete.
+- [ ] NPC schedules, shops/economy, mission branches, police escalation and save/load remain incomplete.
+- [ ] The regional manifest is still pending; the real region map and OSM-footprint-linked enterable houses are not yet available.
