@@ -1,57 +1,17 @@
-# KNOWN_ISSUES.md
+# Known issues — SINNAQ alpha
 
-## Known Issues — SINNAQ Project
-
-### 1. Repository State
-- **Status**: Initial audit only — no gameplay code yet
-- **Issue**: Missing core engine modules (World Engine, Character Engine, etc.)
-- **Progress**: Found only README.md and TEST_AGENT.md
-
-### 2. 3D World / Map
-- **Issue**: No terrain data loaded yet
-- **Progress**: Need to integrate OpenStreetMap or custom tile maps
-- **Expected**: Karakalpog'iston geographic map with all regions
-
-### 3. Geographic Data
-- **Issue**: OpenStreetMap licensing verification needed
-- **Progress**: Regions identified: Nukus, Mo'ynoq, Qo'ng'irot, Chimboy, Taxiatosh, Xo'jayli, Kegeyli, Qonliko'l, Shumanay, Qorao'zak, Taxtako'pir, Beruniy, To'rtko'l, Ellikqal'a, Amudaryo
-- **Fix**: Map tiles or geoJSON data loading
-
-### 4. Character Controller
-- **Issue**: No player or NPC controllers implemented
-- **Progress**: Basic structure planned in TECHNICAL_ARCHITECTURE.md
-- **Fix**: Three.js OrbitControls or custom joystick for desktop/mobile
-
-### 5. Mobile Optimization
-- **Issue**: No sensor joystick or touch controls yet
-- **Progress**: Mobile Controller module designed in architecture
-- **Fix**: Add touch buttons for accelerate, brake, jump, shoot
-
-### 6. Performance
-- **Issue**: World streaming and LOD not implemented
-- **Progress**: Planned in architecture phase
-- **Fix**: Three.js LOD, chunk-based loading
-
-### 7. Save/Load System
-- **Issue**: No save functionality implemented
-- **Progress**: Save System module designed
-- **Fix**: LocalStorage or IndexedDB for game state
-
-### 8. Audio
-- **Issue**: No music or SFX implemented
-- **Progress**: Audio Engine module designed
-- **Fix**: Load background music and sound effects
-
-### 9. Mission System
-- **Issue**: No missions or objectives defined yet
-- **Progress**: 10 major missions planned in project plan
-- **Fix**: Create mission scripts with objectives
-
-### 10. Cinematic Intro
-- **Issue**: No intro cinematic created
-- **Progress**: Planned in GTA-style opening
-- **Fix**: Intro sequence with atmosphere, Nukus landscape, character introduction
-
----
-
-*All issues will be resolved in upcoming phases.*
+- OSM query covers only a limited Nókis bbox. It does not represent all of Karakalpakstan.
+- OSM buildings currently use axis-aligned bounding boxes, not exact building polygons or height metadata consistently.
+- OSM roads are thin line primitives, not drivable road meshes.
+- No DEM terrain, real elevation, hydrology, satellite imagery or land-cover classification.
+- Fallback city is procedural and approximate.
+- Character is a primitive procedural figure, not a realistic animated human model.
+- Player has no collision against buildings, no slopes/terrain grounding and no full physics.
+- NPCs roam in a small area; no pathfinding, dialogue AI or daily schedule.
+- Four mission beats are a framework, not a complete GTA-length storyline.
+- Season palette is artistic; it does not simulate year-round climate/ecology.
+- Rain/snow use particles; storm, wind, puddles, snow accumulation and wet surfaces are not complete.
+- Live weather depends on Open-Meteo/network and may fail; manual scenario mode remains available.
+- No vehicles, traffic, combat, police, economy, inventory, homes, audio, cinematic sequences or save/load yet.
+- No runtime test has been run in this environment. Mobile performance and browser compatibility remain unverified.
+- OpenStreetMap and Open-Meteo terms/attribution must be reviewed before public commercial release.
