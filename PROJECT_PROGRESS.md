@@ -63,3 +63,24 @@ Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-
 - [ ] Traffic is currently a small scripted loop, not lane-following city traffic; vehicle collision, damage, road navigation and garages remain incomplete.
 - [ ] NPC schedules, shops/economy, mission branches, police escalation and save/load remain incomplete.
 - [ ] The regional manifest is still pending; the real region map and OSM-footprint-linked enterable houses are not yet available.
+
+
+## 2026-12-07: Geographic gameplay anchors and source-data build
+- [x] Improved GeoJSON builder: clip road polylines and building outer footprints to 2 km chunk rectangles instead of copying whole bounding-box features into every tile.
+- [x] Added a regression fixture covering a road crossing several tiles, a multi-tile building footprint and a named place point.
+- [x] Added regional anchor extraction: building footprint centres, road polylines and named place/POI coordinates are exposed to gameplay systems.
+- [x] NPCs can spawn near loaded OSM building anchors and offer proximity dialogue; fallback NPCs remain only while no real building anchors are available.
+- [x] Parked cars and ambient traffic can be placed on loaded OSM road segments; traffic follows the imported road polyline rather than a circular demo route.
+- [x] Generated enterable interiors can be attached to OSM building-footprint centres; interior layouts remain procedural and are not real surveyed floor plans.
+- [x] Mission targets can bind to named OSM place/POI coordinates once four named anchors are available in loaded chunks.
+- [x] Game startup now prefers regional source data and removes the procedural city when a ready regional manifest is loaded.
+- [x] Added a manual GitHub Actions workflow to download the Geofabrik Uzbekistan PBF, extract the pinned geoBoundaries UZB ADM1 Karakalpakstan polygon, clip/filter OSM and build 2 km chunks.
+- [ ] Actual PBF download, boundary extraction, generated chunk commit and coverage review have NOT yet been run. data/world/manifest.json remains pending.
+- [ ] Latest regression CI result must be checked before calling this stage passed.
+- [ ] Road graph routing, lane direction, vehicle collision/physics, accurate building doors, terrain DEM and runtime Android/browser testing remain open.
+
+### Source and accuracy notes
+- Boundary input is pinned to geoBoundaries UZB ADM1 snapshot 1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc, reported as 2017 boundary geometry under ODbL 1.0.
+- Roads/buildings/places come from OpenStreetMap via Geofabrik; OSM coverage is incomplete in some rural areas.
+- A building centroid is only an approximate entry anchor; OSM does not provide private door locations or room plans.
+- Road polyline following is not yet a connected road-network route planner.
