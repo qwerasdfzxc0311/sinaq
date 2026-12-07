@@ -45,3 +45,12 @@ Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-
 - [ ] This manifest is NOT the complete regional map. Accurate boundaries/coordinates, region PBF data and terrain DEM still need ingestion and chunk conversion.
 - [ ] Home models/interiors are procedural variations, not surveyed real private properties or photo-scanned rooms.
 - [ ] Police is a simple game pursuit/arrest prototype; no advanced pedestrian navigation, hand-to-hand animation, legal/ethical behavior model or full wanted-level AI yet.
+
+
+## 2026-12-07: Regional map ingestion foundation
+- [x] Added a documented OSM regional data pipeline and source/licence requirements.
+- [x] Added a GeoJSON-to-2 km chunk builder that retains building footprints, roads, waterways and OSM tags.
+- [x] Added a runtime chunk streamer with nearby loading and distant chunk disposal; integrated it into the game loop.
+- [x] Added an explicit pending manifest. It does not claim that the complete Karakalpakstan geometry has been downloaded or built.
+- [ ] Still required: verified Karakalpakstan boundary polygon, dated Uzbekistan PBF clipping/export, generated chunk assets, and visual coverage review.
+- [ ] Still required: DEM terrain tiles, real-footprint-to-door interaction, indoor layout generator tied to each building footprint, vehicle traffic/physics, NPC navigation and expanded police AI.
