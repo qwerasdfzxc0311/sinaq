@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uz" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SINNAQ — Qoraqalpog‘iston: So‘nggi Chegara</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Critical inline CSS so page never shows unstyled */
+    body { margin: 0; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
+    #game-canvas { width: 100vw; height: 100vh; display: block; }
+    #ui-layer { position: absolute; inset: 0; pointer-events: none; }
+    .mobile-controls { display: none; position: absolute; bottom: 20px; left: 0; right: 0; pointer-events: auto; z-index: 10; }
+    @media (max-width: 900px) { .mobile-controls { display: block; } }
+    #loading { position: absolute; inset: 0; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div id="loading"><div>Yuklanmoqda...</div><div style="font-size:.9rem;opacity:.7">SINNAQ — Qoraqalpog‘iston: So‘nggi Chegara</div></div>
+  <div id="ui-layer">
+    <div id="hud" class="hud" style="pointer-events:none;">
+      <div id="coords" style="position:absolute;top:10px;left:10px;color:#0f0;font-family:monospace;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:4px;">X: 0 Y: 0 Z: 0</div>
+      <div id="fps" style="position:absolute;top:10px;right:10px;color:#0f0;font-family:monospace;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:4px;">FPS: 60</div>
+    </div>
+    <div class="mobile-controls" id="mobile-controls">
+      <div class="joystick" id="joystick"></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-run">Yugurish</button>
+        <button class="btn" id="btn-crouch">Sakrash</button>
+        <button class="btn" id="btn-interact">O‘tkazish</button>
+        <button class="btn" id="btn-fire">Atish</button>
+      </div>
+    </div>
+  </div>
+  <canvas id="game-canvas"></canvas>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/core.js"></script>
+  <script type="module" src="js/world-engine.js"></script>
+  <script type="module" src="js/character-engine.js"></script>
+  <script type="module" src="js/mobile-controller.js"></script>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
