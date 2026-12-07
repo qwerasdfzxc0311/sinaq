@@ -1,45 +1,36 @@
-## Status: IN PROGRESS
+# SINNAQ — Project progress
 
-### Completed
-- [x] Repository audit: README.md, TEST_AGENT.md (created)
-- [x] PROJECT_MASTER_PLAN.md - o'zgarilgan va ishlab chiqilgan
-- [x] PROJECT_PROGRESS.md - o'zgarilgan va ishlab chiqilgan
-- [x] NEXT_TASK.md - o'zgarilgan va ishlab chiqilgan
-- [x] TECHNICAL_ARCHITECTURE.md - o'zgarilgan va ishlab chiqilgan
-- [x] CHANGELOG.md - o'zgarilgan va ishlab chiqilgan
-- [x] TEST_REPORT.md - o'zgarilgan va ishlab chiqilgan
-- [x] KNOWN_ISSUES.md - o'zgarilgan va ishlab chiqilgan
-- [x] TEST_AGENT.md - fayl yaratilmi, GitHub integratsiyasi tekshirilmi
-- [x] index.html - asosiy o'yin sahifasi (HTML5, Three.js importmap, UI layer, mobil tugmalar)
-- [x] css/style.css - global stil, mobil media query, HUD, loading ekrani
-- [x] js/core.js - Three.js setup, kamera, renderer, resize handling, main loop
-- [x] js/world-engine.js - 3D terrain, 10x10 bloklar, 15 ta Karakalpog'iston hudud markazi (Nukus, Mo'ynoq, Qo'ng'irot, Chimboy, Taxiatosh, Xo'jayli, Kegeyli, Qonliko'l, Shumanay, Qorao'zak, Taxtako'pir, Beruniy, To'rtko'l, Ellikqal'a, Amudaryo), Amudaryo daryosi, skybox
-- [x] js/character-engine.js - o'yinchi personaj (qo'llab-quvvatlovchi), kamera follow, ground, NPC joylashuvi
-- [x] js/mobile-controller.js - mobil boshqaruv, tugmalar, joystick mesh, state management
-- [x] js/game.js - asosiy o'yin sikl, barcha modullarni bog'laydi, FPS monitoring, low FPS ogohlantirish
+## 2026-12-07: Realistic Nukus foundation branch
+Branch: `realistic-nukus-world-foundation` (main branch ózgertilmedi).
 
-### In Progress / Pending
-- [ ] Har bir modulning alohida real testdan o'tkazilishi
-- [ ] GitHub branch'iga commit qilish
-- [ ] Keyboard bosqaruvi (desktop uchun)
-- [ ] Transportlar (Vehicle Engine)
-- [ ] NPC Engine (aholi va AI)
-- [ ] Combat Engine (jang)
-- [ ] Mission Engine (10 syujet)
-- [ ] Cinematic Engine (intro video)
-- [ ] Audio Engine (musiqa va ses)
-- [ ] Save System (saqlash)
-- [ ] LOD, world streaming, terrain optimization
+### Kodqa qosılǵan
+- [x] Three.js renderer, responsive resize, shadows, color management, frame delta clamp.
+- [x] Nókis oraylıq koordinatası hám lat/lon → lokal metr koordinata esaplaw.
+- [x] Overpass/OpenStreetMap arqalı Nókis sheklengen bbox ishindegi jol hám imarat way'ların júklewge urınıs.
+- [x] OSM júklenbese procedural fallback qala.
+- [x] Qumlı dala, uzaq dune siluetleri, daraq dekoraciyası.
+- [x] Qaharman modeliniń procedural bólekleri, WASD, SHIFT, SPACE, úshinshi shax kamera.
+- [x] Telefonda pointer joystick hám háreket túymeleri.
+- [x] Jayaý NPC'lerdiń procedural júriw animaciyası.
+- [x] 4 basqıshlı tapsırma frameworki, E/Ámel interaction.
+- [x] Jaz/báhár/gúz/qıs vizual palitrası, jawın/qar/tuman/dawıl particle/fog effektleri.
+- [x] Kún/tún jarıqlıq almasiwı.
+- [x] Nókis ushın Open-Meteo current weather API rejimi.
+- [x] Qaraqalpaq tilindegi HUD hám mobil interfeys.
+- [x] OSM attribution linki.
 
-### Key Milestones Reached
-1. **Agent Test** - TEST_AGENT.md fayli yaratildi, integratsiyasi tekshirildi.
-2. **Master Plan** - PROJECT_MASTER_PLAN.md tayyor.
-3. **Technical Architecture** - 11 modullar (World, Character, Vehicle, NPC, Combat, Mission, Cinematic, Audio, Save, UI, Mobile Controller) tayyor.
-4. **Geographic Spec** - Karakalpog'iston hududlari tasdiq qilindi va world-engine.jsga qo'shildi.
-5. **Working 3D Demo** - index.html orqali ochiladigan 3D dunyo, hudud xaritasi, boshqariladigan qahramon va mobil boshqaruv elementlari.
+### Áli islenbеген / tekserilmegen
+- [ ] Browser runtime test (desktop + Android) hám konsol xatelerin tekseriw.
+- [ ] Nókistiń tolıq OSM geometry'sin polygon/real road width penen kórsetiw.
+- [ ] DEM elevation terrain, Aral qurǵaq tabanı, Ústirt hám barlıq rayonlarǵa world streaming.
+- [ ] Collision, gravity terrain-follow, animation rig/glTF character.
+- [ ] Mashina fizika, traffic, garage.
+- [ ] NPC navigation, dialogue schedules, crowd LOD.
+- [ ] Combat, wanted/police system, weapon safety abstraction.
+- [ ] Tolıq cinematic intro, voice acting, subtitles/audio mix.
+- [ ] Tolıq mission branching, save/load, economy, inventory, map/GPS.
+- [ ] Performance QA, memory profiling, accessibility.
+- [ ] Assets license audit hám attribution page.
 
-### Next Steps
-- Test barcha modullarni real brauzerda o'tkazish
-- GitHub branch'iga commit qilish
-- Keyboard boshqaruvi qo'shish (desktop)
-- Vehicle Engine boshlanishi
+### Eskertiw
+Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-Meteo internetke baylanıslı. Real-time weather UI'da current model maǵlıwmatı; mezgil dropdownı bolsa vizual test rejimi. Bul jerde real elevation, fotorealizm yamasa tolıq region map bar dep da'wa etilmeydi.
