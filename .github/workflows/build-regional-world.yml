@@ -1,0 +1,69 @@
+name: Build real Karakalpakstan world data
+on:
+  workflow_dispatch:
+    inputs:
+      commit_generated_data:
+        description: Commit generated 2 km world chunks to this branch
+        required: true
+        default: true
+        type: boolean
+permissions:
+  contents: write
+jobs:
+  build-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: realistic-nukus-world-foundation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install geospatial tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool jq
+      - name: Download dated source data
+        run: |
+          mkdir -p .world-build
+          curl -fL --retry 4 --retry-delay 3 https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf -o .world-build/uzbekistan-latest.osm.pbf
+          curl -fL --retry 4 --retry-delay 3 https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/UZB/ADM1/geoBoundaries-UZB-ADM1.geojson -o .world-build/uzbekistan-adm1.geojson
+          sha256sum .world-build/*
+      - name: Extract Karakalpakstan boundary
+        run: |
+          jq -e '[.features[] | select((.properties | tostring) | test("Karakalpak|Qaraqalpaq|Qoraqalpog"; "i"))] | length == 1' .world-build/uzbekistan-adm1.geojson
+          jq -c '[.features[] | select((.properties | tostring) | test("Karakalpak|Qaraqalpaq|Qoraqalpog"; "i"))][0].geometry' .world-build/uzbekistan-adm1.geojson > .world-build/karakalpakstan-boundary.geojson
+          jq -e '(.type == "Polygon" or .type == "MultiPolygon")' .world-build/karakalpakstan-boundary.geojson
+      - name: Clip OSM and export game features
+        run: |
+          osmium extract --strategy=smart -p .world-build/karakalpakstan-boundary.geojson -o .world-build/karakalpakstan.osm.pbf .world-build/uzbekistan-latest.osm.pbf
+          osmium tags-filter .world-build/karakalpakstan.osm.pbf w/highway w/building w/waterway r/building r/waterway n/place n/amenity n/shop n/tourism -o .world-build/selected.osm.pbf
+          osmium export .world-build/selected.osm.pbf -o .world-build/karakalpakstan.geojson
+      - name: Build clipped 2 km chunks
+        run: |
+          node scripts/build-world-data.mjs .world-build/karakalpakstan.geojson data/world
+          test -s data/world/manifest.json
+          node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('data/world/manifest.json')); if(m.status!=='ready'||!m.chunks.length) process.exit(1); console.log(m.featureCounts)"
+      - name: Record source provenance
+        run: |
+          cat > data/world/SOURCE_PROVENANCE.md <<'EOF'
+          # Regional world data provenance
+          - Roads, buildings, waterways and place features: OpenStreetMap via Geofabrik Uzbekistan extract.
+          - Boundary: geoBoundaries UZB ADM1, gbOpen snapshot 1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc; boundary year 2017; source reports ODbL 1.0.
+          - Boundary API metadata: https://www.geoboundaries.org/api/current/gbOpen/UZB/ADM1/
+          - Geofabrik source: https://download.geofabrik.de/asia/uzbekistan.html
+          - OSM attribution: © OpenStreetMap contributors.
+          - ODbL 1.0 applies to the OSM-derived database; preserve attribution and share-alike obligations.
+          - The Geofabrik PBF is downloaded at build time; its exact checksum is printed in the workflow log.
+          - Build output: 2 km chunks, local equirectangular metres centred on Nukus for chunk indexing, WGS84 longitude/latitude retained for game geometry.
+          EOF
+      - name: Commit generated world data
+        if: inputs.commit_generated_data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/world
+          if git diff --cached --quiet; then echo "No generated data changes"; exit 0; fi
+          git commit -m "Add source-backed Karakalpakstan world chunks"
+          git push origin HEAD:realistic-nukus-world-foundation
