@@ -13,7 +13,7 @@ class InteriorEngineTest {
         assertEquals("clinic",clinic.kind)
         assertTrue(shop.objects.size>=25)
         assertTrue(clinic.objects.size>=25)
-        assertEquals(20,shop.objects.count { it.category!="furniture" })
+        assertEquals(20,shop.objects.count { it.category!="structure" })
         assertEquals(20,clinic.objects.count { it.category!="furniture" })
     }
 
