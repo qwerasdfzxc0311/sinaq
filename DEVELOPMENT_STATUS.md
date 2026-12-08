@@ -239,3 +239,11 @@ The user explicitly clarified that the target is a game installed on an Android 
 
 ### Resume point
 Continue polling Android run #28 until emulator test completes; then inspect ZIP/size/checksum/artifact. Run #35 must pass strict-offline asset tests and include the final game.js change. Real Samsung device test remains outstanding.
+
+
+## Android emulator save-storage assertion — 2026-12-08
+
+- Extended `android/app/src/androidTest/java/uz/sinnaq/game/GameLaunchTest.java` to write/read/remove a temporary `localStorage` key and assert WebView DOM storage works in the emulator. This checks save-storage availability, not cross-restart persistence.
+- Commit: `8a9a9d82bb921b930b72fa174637fd7441275924`.
+- Android run #28 (`48043817559`) remains in emulator smoke-test step after successful Gradle APK compilation; its final outcome is still pending.
+- Android run #35 (`48044665858`) is queued for the APK strict-offline and mobile-control changes. A later build must include this storage assertion.
