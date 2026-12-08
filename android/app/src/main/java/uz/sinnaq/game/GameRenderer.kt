@@ -361,7 +361,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             return
         }
         if(hypot(player.x-lastStreamX,player.z-lastStreamZ)<700f)return
-        val desired=index.nearby(player.x,player.z,1800f,maxChunks=12)
+        val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
+        val targetChunks=if(currentMissionPoiId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
+        val desired=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
         if(desired.isEmpty()) {
             lastStreamX=player.x; lastStreamZ=player.z
             return
