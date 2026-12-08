@@ -29,8 +29,8 @@ private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:In
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
     private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
-    private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var routeVbo=0
-    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var routeCount=0
+    private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var waterAreaVbo=0; private var routeVbo=0
+    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
     private val saveStore=GameSaveStore(context)
@@ -63,7 +63,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle; playerHealth=saved.playerHealth; storyFlags.addAll(saved.storyFlags)
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
-        terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; routeVbo=0
+        terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; routeVbo=0
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
         lastFrameNanos=System.nanoTime()
@@ -94,6 +94,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(buildingVbo,buildingCount,GLES20.GL_TRIANGLES,.62f,.53f,.40f,1f)
         drawStatic(roofVbo,roofCount,GLES20.GL_TRIANGLES,.78f,.69f,.54f,1f)
         drawStatic(facadeVbo,facadeCount,GLES20.GL_TRIANGLES,.10f,.19f,.23f,1f)
+        drawStatic(waterAreaVbo,waterAreaCount,GLES20.GL_TRIANGLES,.14f,.40f,.55f,.92f)
         drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
         if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
@@ -179,7 +180,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.loadedWorldChunks=0; GameTelemetry.failedWorldChunks=0
         terrainChunks.clear(); buildingIndex.clear(); pedestrians.clear(); hostiles.clear(); missionPois.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
-        val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
+        val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>(); val waterAreaVertices=mutableListOf<Float>()
         val chunkSources:List<Pair<String,String?>> = try {
             val index=worldDataStore.open()
             worldChunkIndex=index
@@ -234,6 +235,24 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                         addVertex(waterVertices,a.x,terrainAt(a.x,a.z)+.20f,a.z); addVertex(waterVertices,b.x,terrainAt(b.x,b.z)+.20f,b.z)
                     }
                 }
+                val waterAreas=chunk.optJSONArray("waterAreas")?:JSONArray()
+                for(i in 0 until waterAreas.length()) {
+                    val item=waterAreas.optJSONObject(i)?:continue
+                    val coords=item.optJSONArray("coordinates")?:continue
+                    val polygon=ArrayList<WorldProjection.LocalPoint>(coords.length())
+                    for(j in 0 until coords.length()) polygon.add(coordinate(coords.optJSONArray(j)?:continue))
+                    val triangles=PolygonTriangulator.triangulate(polygon)
+                    if(triangles.isEmpty()) continue
+                    val ring=if(polygon.size>1 && hypot(polygon.first().x-polygon.last().x,polygon.first().z-polygon.last().z)<.001f) polygon.dropLast(1) else polygon
+                    if(ring.size<3) continue
+                    val centerX=ring.map{it.x}.average().toFloat()
+                    val centerZ=ring.map{it.z}.average().toFloat()
+                    val waterY=terrainAt(centerX,centerZ)+.20f
+                    for(k in triangles.indices step 3) {
+                        val a=ring[triangles[k]]; val b=ring[triangles[k+1]]; val c=ring[triangles[k+2]]
+                        addTriangle(waterAreaVertices,a.x,waterY,a.z,b.x,waterY,b.z,c.x,waterY,c.z)
+                    }
+                }
                 val buildings=chunk.optJSONArray("buildings")?:JSONArray()
                 for(i in 0 until buildings.length()) {
                     val item=buildings.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
@@ -284,8 +303,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         roofVbo=uploadBuffer(makeBuffer(roofVertices),GLES20.GL_STATIC_DRAW)
         facadeVbo=uploadBuffer(makeBuffer(facadeVertices),GLES20.GL_STATIC_DRAW)
         waterVbo=uploadBuffer(makeBuffer(waterVertices),GLES20.GL_STATIC_DRAW)
+        waterAreaVbo=uploadBuffer(makeBuffer(waterAreaVertices),GLES20.GL_STATIC_DRAW)
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
-        buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3
+        buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3; waterAreaCount=waterAreaVertices.size/3
         routeVbo=0; routeCount=0; updateRoute()
         GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingIndex.size
         GameTelemetry.loadedWorldChunks=parsedChunkCount; GameTelemetry.failedWorldChunks=failedChunkCount
@@ -347,11 +367,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun deleteWorldBuffers() {
-        val ids=intArrayOf(terrainVbo,roadVbo,buildingVbo,roofVbo,facadeVbo,waterVbo,routeVbo)
+        val ids=intArrayOf(terrainVbo,roadVbo,buildingVbo,roofVbo,facadeVbo,waterVbo,waterAreaVbo,routeVbo)
             .filter{it>0}.toIntArray()
         if(ids.isNotEmpty())GLES20.glDeleteBuffers(ids.size,ids,0)
-        terrainVbo=0;roadVbo=0;buildingVbo=0;roofVbo=0;facadeVbo=0;waterVbo=0;routeVbo=0
-        terrainCount=0;roadCount=0;buildingCount=0;roofCount=0;facadeCount=0;waterCount=0;routeCount=0
+        terrainVbo=0;roadVbo=0;buildingVbo=0;roofVbo=0;facadeVbo=0;waterVbo=0;waterAreaVbo=0;routeVbo=0
+        terrainCount=0;roadCount=0;buildingCount=0;roofCount=0;facadeCount=0;waterCount=0;waterAreaCount=0;routeCount=0
     }
 
     private fun updateRoute() {
@@ -419,8 +439,12 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val a=ring[i]; val b=ring[(i+1)%ring.size]
             addTriangle(walls,a.x,base,a.z,b.x,base,b.z,b.x,base+height,b.z)
             addTriangle(walls,a.x,base,a.z,b.x,base+height,b.z,a.x,base+height,a.z)
-            addTriangle(roofs,cx,base+height,cz,a.x,base+height,a.z,b.x,base+height,b.z)
             addFacadeWindows(windows,a,b,cx,cz,base,height)
+        }
+        val roofTriangles=PolygonTriangulator.triangulate(ring)
+        for(i in roofTriangles.indices step 3) {
+            val a=ring[roofTriangles[i]]; val b=ring[roofTriangles[i+1]]; val c=ring[roofTriangles[i+2]]
+            addTriangle(roofs,a.x,base+height,a.z,b.x,base+height,b.z,c.x,base+height,c.z)
         }
     }
     private fun addFacadeWindows(out:MutableList<Float>,a:WorldProjection.LocalPoint,b:WorldProjection.LocalPoint,
