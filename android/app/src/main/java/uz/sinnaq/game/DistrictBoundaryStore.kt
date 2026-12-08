@@ -46,7 +46,7 @@ class DistrictBoundaryStore(context: Context) {
                 ))
             }
         }
-        require(result.size >= 14) { "ADM2 district layer is incomplete: \${result.size}" }
+        require(result.size >= 17) { "ADM2 district layer is incomplete: \${result.size}" }
         return result
     }
 
