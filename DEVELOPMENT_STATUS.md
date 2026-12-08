@@ -1,0 +1,143 @@
+# SINNAQ Development Status
+
+Last updated: 2026-12-08
+Repository: https://github.com/qwerasdfzxc0311/sinaq
+Active branch: realistic-nukus-world-foundation
+Default branch: main (leave unchanged during feature work)
+
+## Current scope
+Continue the existing Karakalpakstan open-world game in this repository. Do not replace it with a mockup or unrelated prototype. Preserve real OSM geography, district/village coverage, streamed world chunks, and the existing Three.js module architecture.
+
+## Repository audit baseline
+The active branch contains a Three.js 0.160.0 ES-module game. The regional manifest reports 61,784 road records, 169,340 building records, 11,514 waterways, 4,830 water areas, and 12,964 place records. Data is divided into 2 km chunks. OSM-derived data is attributed under ODbL; provenance records the Geofabrik extract, geoBoundaries ADM1 (2017), and Copernicus DEM GLO-90 DSM. Aral seabed bathymetry is not included and must not be fabricated.
+
+Existing modules include regional streaming, character movement, NPC spawning/dialogue, vehicles, road routing, four-step mission skeleton, procedural interiors, basic police pursuit, economy, vitals, local save/load, weather, minimap and mobile controls. These are foundations, not evidence of a complete production game. Combat, cinematic/audio, full 10-chapter branching story, advanced NPC schedules, realistic vehicle physics, district-specific authored content, and real-device QA remain incomplete.
+
+## Changes made in this session
+- Added `js/terrain-height.js` to convert DEM metre samples into PlaneGeometry local-Z offsets. With the existing `rotation.x = -Math.PI / 2`, positive local Z maps to positive world Y.
+- Updated `js/regional-world-stream.js` to use the helper instead of negating every valid DEM elevation.
+- Added `scripts/test-terrain-height.mjs` covering positive elevation, negative elevation, no-data and invalid samples.
+- Added the new regression test to `npm run check` in `package.json`.
+
+## Commits on the active branch
+- `a9262bbe2ba1dd16568e8af799db176c2bd26a49` — add terrain height conversion helper
+- `a2881ed5091fb521e0f12caca02751ad3b33b35a` — add terrain orientation regression test
+- `d96c18db6504453046827f1a7184a7ce2144820c` — correct DEM terrain height orientation
+- `7769d24951efb5a85d8e0ec9a88546c4a3c83125` — include terrain test in project checks
+
+## Verification status
+- GitHub Actions run 48026674351 (run #350, “SINNAQ quality checks”) was observed in progress after the package.json update.
+- Do not mark CI as passed until its final conclusion is fetched.
+- `npm run check` has not been run in a local runtime in this session.
+- No browser or Samsung Android real-device test has been performed.
+- DEM row/column orientation against the terrain-generation pipeline still needs confirmation. The height sign correction is committed, but visual terrain validation remains open.
+
+## Next tasks
+1. Fetch the final status and logs for GitHub Actions run 48026674351. Fix failures before adding more systems.
+2. Inspect the DEM generation workflow and confirm row/column order, chunk ID mapping and interpolation agree with the render mesh.
+3. Add regression coverage for chunk lifecycle, terrain sampling, collision, and streaming boundaries.
+4. Profile chunk geometry/memory and reduce mobile rendering cost without dropping geographic fidelity.
+5. Improve vehicle physics and road-following traffic, then add pedestrian pathing and NPC state machines.
+6. Replace the four-step mission skeleton with the agreed 10-chapter original story and branching mission state.
+7. Build dedicated combat, cinematic and audio systems; integrate them into touch and keyboard controls.
+8. Add district/village content coverage checks, save migration, graphics settings, browser smoke tests, and Android device tests.
+
+## Session discipline
+Each session must compare the active branch HEAD with this file, inspect the current GitHub Actions result, and continue from the first unfinished task. Record exact changed files, commit SHAs, CI outcome, device-test status, and remaining blockers. Never claim a test passed unless it was actually run and its result was checked.
+
+
+## Follow-up engineering — 2026-12-08
+
+### Road routing changes
+- Replaced the A* open-set full scan in `js/road-navigation.js` with a binary min-heap priority queue.
+- Added a connected 30×30 road-grid regression fixture in `scripts/test-road-navigation.mjs`. The first fixture incorrectly represented each road as a two-point line, so intersections were not graph nodes; CI exposed the bad fixture. The fixture was corrected to include explicit intersection vertices.
+- Updated `js/game.js` to rebuild the road graph only when `regional.anchorVersion` changes, rather than rebuilding it on every periodic route refresh.
+
+### Commits
+- `a8db07722a934777e1d977268b897c6b60ceee2c` — heap-based A* routing
+- `872afb59b3ef267b94e882598546f4b01dc340df` — large road graph regression test (initial fixture failed)
+- `cd3d77f99350f4575f9289b13ab9448772415f40` — cache route graph by regional anchor version
+- `1e6850ad20d976f5e2b4ca787f90f9fede491b1f` — correct connected grid fixture
+
+### CI verification
+- Run `48026867475` (#356) failed because the initial synthetic road-grid fixture omitted intermediate intersection vertices; the assertion expected 900 graph nodes from only line endpoints. This was a test-fixture error, not a production-code failure.
+- Run `48026993382` (#360, SINNAQ quality checks) completed successfully after the fixture correction. Its `npm run check` step passed, including road navigation and terrain regression tests.
+- No browser or Android device QA has been performed.
+
+### Current resume point
+Next: inspect the DEM generation pipeline for row/column orientation; then add regression tests for regional chunk load/unload boundaries, elevation interpolation and building collision. Keep PR #1 in draft; do not merge it as part of this work.
+
+
+## Geography coverage audit note — 2026-12-08
+
+- `js/regions.js` currently contains 17 named region/landscape labels and priorities only. It does not contain district polygons, boundary geometry, or district-to-village membership. It must not be presented as a complete administrative map.
+- `data/world/places-index.json` contains 7,662 named OSM places/POIs with coordinates and available name variants. The regional manifest separately reports 12,964 place feature records, including unnamed/place-kind records.
+- Next geography task: obtain and validate authoritative ADM2 district boundary polygons and village/settlement points, preserve source/license/provenance, and render/select districts without inventing coordinates or assuming that OSM administrative coverage is complete.
+- GitHub Actions run #362 (`48027125929`) on this status update completed successfully.
+
+
+# Native Android product track — 2026-12-08
+
+## Product decision
+The user's explicit delivery target is an installable Android game, not a browser-only HTML game. The Three.js web prototype remains a reference implementation. The primary product track is the native Kotlin Android application in `android/`; it uses an Android Activity and OpenGL ES renderer, not a WebView. Do not describe the web page as the final game.
+
+## Native branch
+- Repository: `qwerasdfzxc0311/sinaq`
+- Native work branch: `android-native-game`
+- Base commit: `22ac67fccc7a3a0750644c922a596632955b4007`
+- Existing web prototype branch remains separate: `realistic-nukus-world-foundation`
+- Keep `main` unchanged; keep PR #1 (web prototype) Draft.
+
+## Native Android files added
+- `android/settings.gradle.kts`, `android/build.gradle.kts`, `android/gradle.properties`
+- `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`
+- `MainActivity.kt`: native landscape Android Activity + GLSurfaceView.
+- `GameRenderer.kt`: third-person OpenGL ES world renderer, terrain, OSM roads/building extrusions/waterways, player, vehicle and NPC placeholders.
+- `GameInput.kt`, `HudOverlay.kt`: touch joystick, camera drag, jump, sprint, interaction and native HUD.
+- `WorldProjection.kt`, `PlayerMotion.kt`, `RoadGraph.kt`: coordinate projection, movement and A* road routing.
+- JVM tests for world projection, movement and connected/disconnected road routes.
+- Four OSM chunk JSON assets around Nukus, plus OSM/ODbL and Copernicus attribution.
+- `scripts/test-native-world-assets.mjs`: checks bundled chunk structure, coordinate ranges, terrain grid shape and attribution.
+- `.github/workflows/android-native.yml`: native unit tests, APK assembly and artifact upload.
+
+## Bundled first region
+The Android app currently bundles four real 2 km Nukus chunks:
+- `chunk--1_0.json`
+- `chunk--1_-1.json`
+- `chunk-0_0.json`
+- `chunk-0_-1.json`
+
+Combined records: 3,068 roads, 10,697 buildings, 143 waterways and 3,759 places. Four terrain grids provide 2,704 Copernicus DEM samples. The complete regional dataset remains in the web/reference data directory; native streaming across all districts is not yet ported.
+
+## Native implementation status
+Implemented as an early native vertical slice:
+- Native Android Activity, landscape full-screen mode, OpenGL ES context.
+- GPU VBO upload for static terrain/road/building/water geometry.
+- Real Nukus OSM chunk assets and basic DEM terrain interpolation.
+- Third-person player movement, jump, sprint and building AABB collision.
+- Basic vehicle enter/drive/exit state with collision bounds.
+- NPC visual placeholders spawned near sampled OSM place records.
+- Native A* road graph, 3D GPS route line and HUD minimap.
+- Three starter objective markers.
+
+Not yet production-ready: photorealistic art/characters, robust vehicle physics, full NPC schedules/dialogue/AI, full building interiors, combat, police pursuit, complete 10-chapter story, save system, sound/cinematics, district boundary polygons and full-world chunk streaming. Terrain DEM row/column orientation still needs visual QA against a trusted map. The app has not yet been tested on the user's physical Samsung Android device.
+
+## CI history
+- First Android workflow run #6 (`48028864456`) failed before Gradle because setup-android attempted to install the removed SDK package `tools`. This was a CI setup issue; Gradle did not run.
+- Workflow was corrected to install explicit SDK packages: `platform-tools`, `platforms;android-35`, and `build-tools;35.0.0`.
+- Run #8 (`48029013617`) — SUCCESS: Android unit tests, APK assembly and artifact upload completed. Artifact `SINNAQ-native-debug-apk`, about 2.0 MB, was produced from commit `d8a0432193b7a630e5c03d2cf84c556b39fa44ac`.
+- Run #14 (`48029225174`) — SUCCESS: includes Node validation of all four bundled world chunks, Android JVM tests, APK assembly and artifact upload. This run includes the native map asset validation and building collision update.
+- Run #17 (`48029557375`) — at last check, native Gradle tests/build still in progress. It includes the native A* road graph and its tests.
+- Later commits adding the route line/minimap and VBO performance path have not yet received a confirmed CI result. Do not mark them passed until a new run completes.
+
+## Immediate next tasks
+1. Fetch final status of run #17 and inspect Gradle logs; fix any compile/test failure.
+2. Verify a fresh CI run for route integration, HUD minimap and VBO changes.
+3. Retrieve the newest successful APK artifact and keep it associated with its exact commit SHA.
+4. Improve player collision (polygon-aware), road-aligned vehicle steering/braking, pedestrian pathing and interaction.
+5. Port native district/village chunk streaming, using verified boundaries and source provenance.
+6. Add native save/load, mission state, combat, interiors, audio/cinematics and graphics/performance settings.
+7. Run emulator smoke tests, then physical Samsung device install, touch, FPS, thermal and memory tests. Do not claim device QA before performed.
+
+## Session handoff rule
+On every new chat: read this native section and the Notion project log; inspect current `android-native-game` HEAD and latest Android Actions run; continue from the first unfinished task. Work through code, tests, fixes and next tasks without waiting for user confirmation. Update this file and the same Notion page after each meaningful stage. Never claim completion or a passing test without evidence.

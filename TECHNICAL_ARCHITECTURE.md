@@ -1,57 +1,27 @@
-# TECHNICAL_ARCHITECTURE.md
+# SINNAQ technical architecture — current foundation
 
-## Loyiha arxitekturi
+## Runtime
+- Browser ES modules; Three.js 0.160.0 loaded from unpkg import map.
+- Core owns WebGLRenderer, scene, camera, lights, clock and frame loop.
+- WorldEngine owns terrain surface, city group, OSM data fetch, procedural fallback, season/weather effects.
+- CharacterEngine owns player mesh, keyboard input, camera orbit/follow and jump/movement.
+- MobileController maps pointer events to CharacterEngine movement state.
+- NPCWorld owns simple ambient pedestrian loops.
+- MissionEngine owns sequential objectives and marker interaction.
+- game.js composes modules, UI state, clock, weather, mission interaction.
 
-SINNAQ o'yini **modullaraysh** lozimga solingan. Barcha tizimlar yagona o'yin holati va umumiy ma'lumotlar orqali ishlaydi.
+## Coordinate system
+Nókis origin = 42.4619°N, 59.6166°E. Local X approximates east-west meters using cos(latitude); local Z approximates north-south meters. Current OSM query bbox is intentionally limited to a small central Nókis area. It is not the whole Karakalpakstan map.
 
-### 1. Asosiy tizimler
+## Data sources
+- OpenStreetMap Overpass API for road/building ways. OSM ODbL attribution is required.
+- Open-Meteo current forecast API for live weather. It requires network access and has non-commercial free-use terms; verify terms before commercial release.
+- Procedural geometry is a temporary fallback and must not be mistaken for surveyed data.
 
-| Modul | Tavsifi | Asosiy vazifalar |
-|-------|---------|-----------------|
-| **World Engine** | Hudud xaritasi, terran, og'ol kartalari | Geografik xaarita, LOD, world streaming, terrain optimization |
-| **Character Engine** | O'yinchi va NPC harakati, animatsiya | Personaj boshqaruvi, javob, animatsiya siklolari |
-| **Vehicle Engine** | Transportlar, mashina fizikasi | Avtomobil boshqaruvi, transport fizika, ijrosh, sakrash |
-| **NPC Engine** | Aholi va dunyo tizi | Ko'chmagan odamlarga qarshi, AI harakatlar, muloqot |
-| **Combat Engine** | Jang va harakatlar | Dushman AI, qidruv tizimlari, qurolli to'qnashuvlar |
-| **Mission Engine** | Missiyalar va voqea | Missiya vaqti, tanlovlar, keyingi voqealar |
-| **Cinematic Engine** | Kinematika va video | Intro sahnalar, kamera harakati, subtitr, ovoz |
-| **Audio Engine** | musiqa va ses | Musiqa, ses effektlar, atmoda tovushlar |
-| **Save System** | Saqlash va qayta tiklash | Oyin holati, pul, inventar, transportlar |
-| **UI System** | Interfeys va boshqaruv | Mini-xarita, GPS, menyu, tugmalar |
-| **Mobile Controller** | Telefon boshqaruvi | Sensorli joystick, ekran tugmalari, FPS sozlamalari |
-
-### 2. Texnologiya
-
-- **3D Engine**: Three.js/WebGL
-- **Loyihanjahon**: GitHub Pages
-- **Mobil**: Samsung Android telefonlari
-- **Fizika**: O'zimiz yozilgan va trepple physics amalga oshirilishi mumkin
-- **Streaming**: World streaming, dynamic loading, LOD (Level of Detail)
-
-### 3. Ma'lumotlar strukturi
-
-```json
-{
-  "gameState": {
-    "player": { ... },
-    "world": { ... },
-    "missions": [ ... ],
-    "inventory": { ... },
-    "vehicles": [ ... ]
-  }
-}
-```
-
-### 4. Qurilma optimizatsiyasi
-
-- **Desktop**: Past, o'rta, yuqori grafikka o'rnatish
-- **Mobile**: Faqat past va o'rta rejimlar, FPS cheklovi
-- **Sensor**: Joystick va kamera uchun qo'llanma
-- **Xotira**: Chunki texture va modelarni optimallashtirish
-
-### 5. Commit va deploy strategy
-
-1. Har bir modul branch-da ishlab chiqiladi
-2. Test natijalari TEST_REPORT.mdga yoziladi
-3. Baqarilgandan keyin main branch push
-4. GitHub Actions orqali GitHub Pages build
+## Next architecture gates
+1. Add GeoJSON polygon parsing and proper road widths/road surfaces.
+2. Import licensed DEM elevation and create chunked terrain.
+3. Stream geographic regions by spatial chunks; dispose geometry/materials on unload.
+4. Replace procedural people with rigged glTF assets and AnimationMixer.
+5. Add collision/navigation, vehicles, mission persistence, audio/cinematics.
+6. Add automated unit checks and Playwright browser/device smoke tests before claiming stable.

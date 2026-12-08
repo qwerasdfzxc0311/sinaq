@@ -1,0 +1,14 @@
+SINNAQ native Android world assets
+
+This build includes four 2 km OSM-derived chunks around Nukus, Uzbekistan:
+- chunk--1_0.json
+- chunk--1_-1.json
+- chunk-0_0.json
+- chunk-0_-1.json
+
+Source: OpenStreetMap contributors via Geofabrik Uzbekistan extract.
+Database licence: Open Database License (ODbL) 1.0.
+Attribution: © OpenStreetMap contributors.
+Source provenance and source extract checksum: ../../../../data/world/SOURCE_PROVENANCE.md in the repository.
+The bundled geometry is a clipped regional subset of the repository's world dataset. Preserve attribution and ODbL share-alike obligations for derivative database distributions.
+Elevation source: Copernicus DEM GLO-90 DSM; no Aral seabed bathymetry is included.

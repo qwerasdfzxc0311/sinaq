@@ -1,0 +1,364 @@
+package uz.sinnaq.game
+import android.content.Context
+import android.opengl.GLES20
+import android.opengl.GLSurfaceView
+import android.opengl.Matrix
+import org.json.JSONArray
+import org.json.JSONObject
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.FloatBuffer
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.absoluteValue
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+private data class TerrainChunk(val minX:Float,val minZ:Float,val spacing:Float,val heights:IntArray,val width:Int,val height:Int,val nodata:Int)
+private data class BuildingBox(val minX:Float,val maxX:Float,val minZ:Float,val maxZ:Float)
+private data class Pedestrian(val x:Float,val z:Float,val phase:Float)
+
+class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
+    private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
+    private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
+    private var buildingVbo=0; private var waterVbo=0; private var routeVbo=0
+    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var waterCount=0; private var routeCount=0
+    private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
+    private val model=FloatArray(16); private val mvp=FloatArray(16)
+    private val saveStore=GameSaveStore(context)
+    private var saveElapsed=0f
+    private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingBoxes=mutableListOf<BuildingBox>()
+    private val pedestrians=mutableListOf<Pedestrian>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
+    private var lastRouteAt=-10f
+    private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
+    private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false
+    private val vehicleX=-18f; private val vehicleZ=105f; private val vehicleYaw=0f
+    private var missionIndex=0; private var elapsed=0f; private var lastFrameNanos=0L
+    private var surfaceWidth=1; private var surfaceHeight=1
+    private val missionTargets=arrayOf(WorldProjection.LocalPoint(-280f,115f),WorldProjection.LocalPoint(180f,-260f),WorldProjection.LocalPoint(420f,360f))
+    private val missionNames=arrayOf("Qaytish · Qalaǵa kiriw","Joǵalǵan izler · Belgini tabıw","Shól jolları · Jolǵa shıǵıw")
+
+    override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
+        val vertex="""attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0);}"""
+        val fragment="""precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}"""
+        program=createProgram(vertex,fragment)
+        positionAttribute=GLES20.glGetAttribLocation(program,"aPosition")
+        mvpUniform=GLES20.glGetUniformLocation(program,"uMvp")
+        colorUniform=GLES20.glGetUniformLocation(program,"uColor")
+        val saved=saveStore.load()
+        player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle
+        cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
+        lastFrameNanos=System.nanoTime()
+    }
+    override fun onSurfaceChanged(gl:javax.microedition.khronos.opengles.GL10?,width:Int,height:Int) {
+        surfaceWidth=max(1,width); surfaceHeight=max(1,height)
+        GLES20.glViewport(0,0,surfaceWidth,surfaceHeight)
+        Matrix.perspectiveM(projection,0,58f,surfaceWidth.toFloat()/surfaceHeight,.1f,9000f)
+    }
+    override fun onDrawFrame(gl:javax.microedition.khronos.opengles.GL10?) {
+        val now=System.nanoTime(); val dt=((now-lastFrameNanos)/1_000_000_000f).coerceIn(0f,.05f)
+        lastFrameNanos=now; elapsed+=dt; updateGame(dt)
+        val daylight=(.5f+.5f*sin((elapsed/240f)*2f*PI.toFloat()-PI.toFloat()/2f)).coerceIn(.12f,1f)
+        GLES20.glClearColor(.30f*daylight,.48f*daylight,.57f*daylight,1f)
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        val groundY=terrainAt(player.x,player.z)
+        val playerY=groundY+verticalOffset
+        val distance=if(inVehicle)16f else 10f
+        val camX=player.x-sin(cameraYaw)*distance; val camZ=player.z+cos(cameraYaw)*distance
+        val camY=playerY+4.2f+cameraPitch*5f
+        Matrix.setLookAtM(view,0,camX,camY,camZ,player.x,playerY+1f,player.z,0f,1f,0f)
+        Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
+        drawStatic(terrainVbo,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
+        drawStatic(roadVbo,roadCount,GLES20.GL_TRIANGLES,.24f,.25f,.24f,1f)
+        drawStatic(routeVbo,routeCount,GLES20.GL_LINES,.10f,.92f,.72f,1f)
+        val target=missionTargets[missionIndex]
+        drawBox(target.x,terrainAt(target.x,target.z)+2.2f,target.z,.55f,4.4f,.55f,0f,.12f,.88f,.70f)
+        drawStatic(buildingVbo,buildingCount,GLES20.GL_TRIANGLES,.70f,.63f,.48f,1f)
+        drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
+        if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
+        drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
+        drawPedestrians()
+    }
+
+    private fun updateGame(dt:Float) {
+        val frame=input.consume()
+        saveElapsed+=dt
+        if(frame.save) saveNow()
+        if(saveElapsed>=15f) { saveNow(); saveElapsed=0f }
+        cameraYaw+=frame.lookX; cameraPitch=(cameraPitch+frame.lookY).coerceIn(-.25f,.75f)
+        if(frame.interact) {
+            if(inVehicle) { inVehicle=false; player=player.copy(x=player.x+3f,z=player.z+2f) }
+            else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) { inVehicle=true; player=player.copy(x=vehicleX,z=vehicleZ) }
+        }
+        val speed=if(inVehicle)15f else if(frame.sprint)7.2f else 3.6f
+        val heading=if(inVehicle)player.yaw+frame.moveX*dt*1.65f else cameraYaw
+        val candidate=PlayerMotion.step(player,frame.moveX,frame.moveY,heading,speed,dt)
+        if(!isBlocked(candidate.x,candidate.z)) player=candidate
+        if(!inVehicle) {
+            if(frame.jump&&grounded) { verticalVelocity=6.2f; grounded=false }
+            if(!grounded) {
+                verticalOffset=(verticalOffset+verticalVelocity*dt).coerceAtLeast(0f)
+                verticalVelocity-=16f*dt
+                if(verticalOffset<=0f&&verticalVelocity<0f) { verticalOffset=0f; verticalVelocity=0f; grounded=true }
+            }
+        } else { verticalVelocity=0f; verticalOffset=0f; grounded=true }
+        val target=missionTargets[missionIndex]
+        if(hypot(player.x-target.x,player.z-target.z)<10f&&missionIndex<missionTargets.lastIndex) missionIndex++
+        GameTelemetry.mission=missionNames[missionIndex]
+        if(elapsed-lastRouteAt>2f) updateRoute()
+        GameTelemetry.inVehicle=inVehicle
+        GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z
+        GameTelemetry.speedKmh=if(hypot(frame.moveX,frame.moveY)<.05f)0 else (speed*min(1f,hypot(frame.moveX,frame.moveY))*3.6f).toInt()
+    }
+
+    fun saveNow() {
+        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle))
+        GameTelemetry.notice="SAQLANDI"
+    }
+
+    private fun loadRegionalWorld() {
+        terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear()
+        val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
+        val buildingVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
+        val assets=listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
+        for(asset in assets) {
+            try {
+                val text=context.assets.open(asset).bufferedReader().use{it.readText()}
+                val chunk=JSONObject(text); val bounds=chunk.getJSONArray("bounds")
+                val minX=bounds.getDouble(0).toFloat(); val minZ=bounds.getDouble(1).toFloat()
+                val terrain=chunk.optJSONObject("terrain")
+                if(terrain!=null) {
+                    val width=terrain.optInt("width",26); val height=terrain.optInt("height",26)
+                    val values=terrain.optJSONArray("heights")?:JSONArray()
+                    val heights=IntArray(values.length()){values.optInt(it,terrain.optInt("nodata",-32768))}
+                    val tile=TerrainChunk(minX,minZ,terrain.optDouble("spacingMeters",80.0).toFloat(),heights,width,height,terrain.optInt("nodata",-32768))
+                    terrainChunks.add(tile); addTerrainMesh(terrainVertices,tile)
+                }
+                val roads=chunk.optJSONArray("roads")?:JSONArray()
+                for(i in 0 until roads.length()) {
+                    val item=roads.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
+                    val width=roadWidth(item.optJSONObject("tags")?:JSONObject())
+                    val path=ArrayList<RoadPoint>(coords.length())
+                    for(j in 0 until coords.length()) {
+                        val point=coordinate(coords.optJSONArray(j)?:continue)
+                        path.add(RoadPoint(point.x,point.z))
+                    }
+                    if(path.size>=2) roadPaths.add(path)
+                    for(j in 1 until path.size) {
+                        val a=path[j-1]; val b=path[j]
+                        addRoadRibbon(roadVertices,a.x,a.z,b.x,b.z,width)
+                    }
+                }
+                val waterways=chunk.optJSONArray("waterways")?:JSONArray()
+                for(i in 0 until waterways.length()) {
+                    val item=waterways.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
+                    for(j in 1 until coords.length()) {
+                        val a=coordinate(coords.optJSONArray(j-1)?:continue); val b=coordinate(coords.optJSONArray(j)?:continue)
+                        addVertex(waterVertices,a.x,.16f,a.z); addVertex(waterVertices,b.x,.16f,b.z)
+                    }
+                }
+                val buildings=chunk.optJSONArray("buildings")?:JSONArray()
+                for(i in 0 until buildings.length()) {
+                    val item=buildings.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
+                    if(coords.length()<4) continue
+                    val polygon=ArrayList<WorldProjection.LocalPoint>(coords.length())
+                    var minBX=Float.POSITIVE_INFINITY; var maxBX=Float.NEGATIVE_INFINITY
+                    var minBZ=Float.POSITIVE_INFINITY; var maxBZ=Float.NEGATIVE_INFINITY
+                    for(j in 0 until coords.length()) {
+                        val point=coordinate(coords.optJSONArray(j)?:continue); polygon.add(point)
+                        minBX=min(minBX,point.x); maxBX=max(maxBX,point.x); minBZ=min(minBZ,point.z); maxBZ=max(maxBZ,point.z)
+                    }
+                    if(polygon.size<4) continue
+                    val centerX=(minBX+maxBX)*.5f; val centerZ=(minBZ+maxBZ)*.5f
+                    val tags=item.optJSONObject("tags")?:JSONObject()
+                    val levels=tags.optString("building:levels","").toFloatOrNull()
+                    val height=(levels?.times(3f)?: (3.4f+(item.optString("id").hashCode().absoluteValue%4)*.75f)).coerceIn(2.8f,36f)
+                    addBuilding(buildingVertices,polygon,terrainAt(centerX,centerZ)+.10f,height)
+                    buildingBoxes.add(BuildingBox(minBX,maxBX,minBZ,maxBZ))
+                }
+                val places=chunk.optJSONArray("places")?:JSONArray()
+                for(i in 0 until places.length() step 95) {
+                    val item=places.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
+                    if(coords.length()<2) continue
+                    val point=WorldProjection.toLocal(coords.optDouble(0),coords.optDouble(1))
+                    if(point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f))
+                        pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,i*.37f))
+                }
+            } catch(_:Exception) {
+                // One corrupt optional chunk must not stop the Android app from launching.
+            }
+        }
+        roadGraph.build(roadPaths)
+        terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
+        roadVbo=uploadBuffer(makeBuffer(roadVertices),GLES20.GL_STATIC_DRAW)
+        buildingVbo=uploadBuffer(makeBuffer(buildingVertices),GLES20.GL_STATIC_DRAW)
+        waterVbo=uploadBuffer(makeBuffer(waterVertices),GLES20.GL_STATIC_DRAW)
+        terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
+        buildingCount=buildingVertices.size/3; waterCount=waterVertices.size/3
+        routeVbo=0; routeCount=0; updateRoute()
+    }
+
+    private fun updateRoute() {
+        val target=missionTargets[missionIndex]
+        val route=roadGraph.findRoute(RoadPoint(player.x,player.z),RoadPoint(target.x,target.z))
+        val vertices=mutableListOf<Float>()
+        if(route!=null) for(i in 1 until route.points.size) {
+            val a=route.points[i-1]; val b=route.points[i]
+            addVertex(vertices,a.x,terrainAt(a.x,a.z)+.42f,a.z)
+            addVertex(vertices,b.x,terrainAt(b.x,b.z)+.42f,b.z)
+        }
+        val routeData=makeBuffer(vertices)
+        routeCount=vertices.size/3
+        if(routeCount>0) {
+            if(routeVbo==0) routeVbo=uploadBuffer(routeData,GLES20.GL_DYNAMIC_DRAW)
+            else {
+                GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,routeVbo)
+                GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER,routeData.capacity()*4,routeData,GLES20.GL_DYNAMIC_DRAW)
+                GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
+            }
+        }
+        GameTelemetry.routePoints=route?.points?:emptyList(); lastRouteAt=elapsed
+    }
+
+    private fun coordinate(value:JSONArray)=WorldProjection.toLocal(value.optDouble(0),value.optDouble(1))
+    private fun terrainAt(x:Float,z:Float):Float {
+        val tile=terrainChunks.firstOrNull{x>=it.minX&&x<=it.minX+(it.width-1)*it.spacing&&z>=it.minZ&&z<=it.minZ+(it.height-1)*it.spacing}?:return 0f
+        val gx=((x-tile.minX)/tile.spacing).coerceIn(0f,(tile.width-1).toFloat())
+        val gz=((z-tile.minZ)/tile.spacing).coerceIn(0f,(tile.height-1).toFloat())
+        val x0=floor(gx).toInt(); val z0=floor(gz).toInt(); val x1=min(x0+1,tile.width-1); val z1=min(z0+1,tile.height-1)
+        fun sample(c:Int,r:Int):Float { val v=tile.heights.getOrElse(r*tile.width+c){tile.nodata}; return if(v==tile.nodata)76f else v.toFloat() }
+        val tx=gx-x0; val tz=gz-z0
+        val a=sample(x0,z0)*(1f-tx)+sample(x1,z0)*tx; val b=sample(x0,z1)*(1f-tx)+sample(x1,z1)*tx
+        return ((a*(1f-tz)+b*tz)-76f)*.35f
+    }
+    private fun addTerrainMesh(out:MutableList<Float>,tile:TerrainChunk) {
+        for(row in 0 until tile.height-1) for(col in 0 until tile.width-1) {
+            val x0=tile.minX+col*tile.spacing; val x1=x0+tile.spacing
+            val z0=tile.minZ+row*tile.spacing; val z1=z0+tile.spacing
+            val y00=terrainAtTile(tile,col,row); val y10=terrainAtTile(tile,col+1,row)
+            val y01=terrainAtTile(tile,col,row+1); val y11=terrainAtTile(tile,col+1,row+1)
+            addTriangle(out,x0,y00,z0,x1,y10,z0,x1,y11,z1); addTriangle(out,x0,y00,z0,x1,y11,z1,x0,y01,z1)
+        }
+    }
+    private fun terrainAtTile(t:TerrainChunk,c:Int,r:Int):Float {
+        val v=t.heights.getOrElse(r*t.width+c){t.nodata}; return if(v==t.nodata)0f else (v-76f)*.35f
+    }
+    private fun roadWidth(tags:JSONObject):Float {
+        val declared=tags.optString("width","").replace("m","").toFloatOrNull()
+        if(declared!=null) return declared.coerceIn(2.5f,18f)
+        return when(tags.optString("highway")){"motorway","trunk"->11f;"primary"->8f;"secondary","tertiary"->6f;else->4f}
+    }
+    private fun addRoadRibbon(out:MutableList<Float>,ax:Float,az:Float,bx:Float,bz:Float,width:Float) {
+        val dx=bx-ax; val dz=bz-az; val len=hypot(dx,dz); if(len<.5f||len>1200f)return
+        val px=-dz/len*width*.5f; val pz=dx/len*width*.5f
+        addTriangle(out,ax+px,.08f,az+pz,ax-px,.08f,az-pz,bx-px,.08f,bz-pz)
+        addTriangle(out,ax+px,.08f,az+pz,bx-px,.08f,bz-pz,bx+px,.08f,bz+pz)
+    }
+    private fun addBuilding(out:MutableList<Float>,polygon:List<WorldProjection.LocalPoint>,base:Float,height:Float) {
+        val ring=polygon.dropLast(1).ifEmpty{polygon}; if(ring.size<3)return
+        val cx=ring.map{it.x}.average().toFloat(); val cz=ring.map{it.z}.average().toFloat()
+        for(i in ring.indices) {
+            val a=ring[i]; val b=ring[(i+1)%ring.size]
+            addTriangle(out,a.x,base,a.z,b.x,base,b.z,b.x,base+height,b.z)
+            addTriangle(out,a.x,base,a.z,b.x,base+height,b.z,a.x,base+height,a.z)
+            addTriangle(out,cx,base+height,cz,a.x,base+height,a.z,b.x,base+height,b.z)
+        }
+    }
+    private fun addTriangle(o:MutableList<Float>,ax:Float,ay:Float,az:Float,bx:Float,by:Float,bz:Float,cx:Float,cy:Float,cz:Float) {
+        addVertex(o,ax,ay,az); addVertex(o,bx,by,bz); addVertex(o,cx,cy,cz)
+    }
+    private fun addVertex(o:MutableList<Float>,x:Float,y:Float,z:Float){o.add(x);o.add(y);o.add(z)}
+
+    private fun drawStatic(vbo:Int,count:Int,mode:Int,r:Float,g:Float,b:Float,a:Float) {
+        if(count==0||vbo==0)return
+        GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,viewProjection,0)
+        GLES20.glUniform4f(colorUniform,r,g,b,a); GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,vbo)
+        GLES20.glEnableVertexAttribArray(positionAttribute)
+        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
+        GLES20.glDrawArrays(mode,0,count); GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
+    }
+    private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float) {
+        drawBox(x,y+.95f,z,.55f,1.05f,.34f,yaw,.16f,.30f,.34f)
+        drawBox(x,y+1.68f,z,.38f,.38f,.38f,yaw,.76f,.60f,.43f)
+        drawBox(x-.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
+        drawBox(x+.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
+    }
+    private fun drawVehicle(x:Float,z:Float,yaw:Float) {
+        val y=terrainAt(x,z)
+        drawBox(x,y+.65f,z,2.1f,.75f,4.1f,yaw,.18f,.24f,.25f)
+        drawBox(x,y+1.15f,z-.25f,1.65f,.8f,1.85f,yaw,.48f,.55f,.54f)
+        for(side in listOf(-1f,1f)) for(front in listOf(-1f,1f)) {
+            val lx=x+cos(yaw)*side*1f+sin(yaw)*front*1.35f
+            val lz=z-sin(yaw)*side*1f+cos(yaw)*front*1.35f
+            drawBox(lx,y+.35f,lz,.48f,.48f,.75f,yaw,.06f,.07f,.07f)
+        }
+    }
+    private fun drawPedestrians() {
+        for(npc in pedestrians) {
+            val bob=abs(sin(elapsed*2f+npc.phase))*.06f; val y=terrainAt(npc.x,npc.z)+bob
+            drawBox(npc.x,y+.72f,npc.z,.36f,.82f,.28f,npc.phase,.50f,.31f,.18f)
+            drawBox(npc.x,y+1.28f,npc.z,.28f,.28f,.28f,npc.phase,.73f,.57f,.43f)
+        }
+    }
+    private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float) {
+        Matrix.setIdentityM(model,0); Matrix.translateM(model,0,x,y,z)
+        Matrix.rotateM(model,0,yaw*180f/PI.toFloat(),0f,1f,0f); Matrix.scaleM(model,0,sx,sy,sz)
+        Matrix.multiplyMM(mvp,0,viewProjection,0,model,0)
+        GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0); GLES20.glUniform4f(colorUniform,r,g,b,1f)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,cubeVbo)
+        GLES20.glEnableVertexAttribArray(positionAttribute)
+        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36); GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
+    }
+    private fun isBlocked(x:Float,z:Float):Boolean {
+        val radius=if(inVehicle)1.6f else .8f
+        for(box in buildingBoxes) if(x>=box.minX-radius&&x<=box.maxX+radius&&z>=box.minZ-radius&&z<=box.maxZ+radius)return true
+        return false
+    }
+    private fun uploadBuffer(buffer:FloatBuffer,usage:Int):Int {
+        if(buffer.capacity()==0)return 0
+        val ids=IntArray(1)
+        GLES20.glGenBuffers(1,ids,0)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,ids[0])
+        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER,buffer.capacity()*4,buffer,usage)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
+        return ids[0]
+    }
+    private fun makeBuffer(values:List<Float>):FloatBuffer {
+        val raw=ByteBuffer.allocateDirect(values.size*4).order(ByteOrder.nativeOrder()); val result=raw.asFloatBuffer()
+        for(v in values)result.put(v); result.position(0); return result
+    }
+    private fun makeBuffer(values:FloatArray):FloatBuffer {
+        val raw=ByteBuffer.allocateDirect(values.size*4).order(ByteOrder.nativeOrder()); val result=raw.asFloatBuffer()
+        result.put(values); result.position(0); return result
+    }
+    private fun cubeVertices():FloatArray {
+        val p=floatArrayOf(-.5f,-.5f,-.5f,.5f,-.5f,-.5f,.5f,.5f,-.5f,-.5f,.5f,-.5f,-.5f,-.5f,.5f,.5f,-.5f,.5f,.5f,.5f,.5f,-.5f,.5f,.5f)
+        val f=intArrayOf(0,1,2,0,2,3,5,4,7,5,7,6,4,0,3,4,3,7,1,5,6,1,6,2,3,2,6,3,6,7,4,5,1,4,1,0)
+        val out=FloatArray(108); var k=0
+        for(i in f){out[k++]=p[i*3];out[k++]=p[i*3+1];out[k++]=p[i*3+2]}
+        return out
+    }
+    private fun createProgram(vs:String,fs:String):Int {
+        fun compile(type:Int,source:String):Int {
+            val shader=GLES20.glCreateShader(type); GLES20.glShaderSource(shader,source); GLES20.glCompileShader(shader)
+            val status=IntArray(1); GLES20.glGetShaderiv(shader,GLES20.GL_COMPILE_STATUS,status,0)
+            if(status[0]==0){val error=GLES20.glGetShaderInfoLog(shader);GLES20.glDeleteShader(shader);throw IllegalStateException("Shader compile failed: $error")}
+            return shader
+        }
+        val vertex=compile(GLES20.GL_VERTEX_SHADER,vs); val fragment=compile(GLES20.GL_FRAGMENT_SHADER,fs)
+        val result=GLES20.glCreateProgram(); GLES20.glAttachShader(result,vertex); GLES20.glAttachShader(result,fragment); GLES20.glLinkProgram(result)
+        val status=IntArray(1); GLES20.glGetProgramiv(result,GLES20.GL_LINK_STATUS,status,0)
+        GLES20.glDeleteShader(vertex); GLES20.glDeleteShader(fragment)
+        if(status[0]==0)throw IllegalStateException("Shader link failed: ${GLES20.glGetProgramInfoLog(result)}")
+        return result
+    }
+}

@@ -1,0 +1,8 @@
+export class VitalsEngine{
+ constructor(character,economy){this.character=character;this.economy=economy;this.health=100;this.stamina=100;this.onDeath=null}
+ update(dt){const c=this.character,moving=Math.hypot(c.move.x,c.move.y)>.12||c.keys.KeyW||c.keys.KeyA||c.keys.KeyS||c.keys.KeyD,sprinting=!c.vehicleMode&&moving&&(c.keys.ShiftLeft||c.keys.ShiftRight||c.move.run);if(sprinting&&this.stamina>0)this.stamina=Math.max(0,this.stamina-18*dt);else this.stamina=Math.min(100,this.stamina+(moving?4:11)*dt);c.staminaFactor=this.stamina>1?1:.62;const h=document.getElementById('health-fill'),s=document.getElementById('stamina-fill'),ht=document.getElementById('health-value'),st=document.getElementById('stamina-value');if(h)h.style.width=this.health+'%';if(s)s.style.width=this.stamina+'%';if(ht)ht.textContent=Math.ceil(this.health);if(st)st.textContent=Math.ceil(this.stamina)}
+ damage(amount){this.health=Math.max(0,this.health-Math.max(0,amount));if(this.health===0){this.health=35;this.stamina=50;this.onDeath?.()}return this.health}
+ use(item){const map={water:{stamina:42,health:0},bread:{stamina:8,health:14},first_aid:{stamina:0,health:55}}[item];if(!map||!(this.economy.inventory[item]>0))return false;if((map.health===0||this.health>=100)&&(map.stamina===0||this.stamina>=100))return false;this.economy.inventory[item]--;this.health=Math.min(100,this.health+map.health);this.stamina=Math.min(100,this.stamina+map.stamina);return true}
+ serialize(){return{health:this.health,stamina:this.stamina}}
+ restore(v){if(!v)return;if(Number.isFinite(v.health))this.health=Math.max(1,Math.min(100,v.health));if(Number.isFinite(v.stamina))this.stamina=Math.max(0,Math.min(100,v.stamina))}
+}

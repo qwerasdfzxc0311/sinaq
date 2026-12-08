@@ -1,0 +1,27 @@
+name: Validate real Karakalpakstan world data
+on:
+  push:
+    branches: [realistic-nukus-world-foundation]
+    paths:
+      - 'scripts/validate-world-data.mjs'
+      - '.github/workflows/validate-regional-world.yml'
+      - 'data/world/manifest.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: validate-regional-world-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate-world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: realistic-nukus-world-foundation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate all regional chunk files and coordinates
+        run: node scripts/validate-world-data.mjs data/world

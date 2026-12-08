@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "workflowRunId": 48010375606,
+  "validatedAt": "2026-12-08T07:25:34Z",
+  "manifestGeneratedAt": "2026-12-08T07:25:31.033Z",
+  "chunks": 13566,
+  "chunkBytes": 80179450,
+  "maxChunkBytes": 1651148,
+  "chunkBoundsMeters": {
+    "minX": -318000,
+    "minZ": -396000,
+    "maxX": 246000,
+    "maxZ": 168000
+  },
+  "featureRecords": {
+    "roads": 61784,
+    "buildings": 169340,
+    "waterways": 11514,
+    "waterAreas": 4830,
+    "places": 12964
+  },
+  "uniqueFeatureIds": {
+    "roads": 41025,
+    "buildings": 166193,
+    "waterways": 4574,
+    "waterAreas": 843,
+    "places": 12964
+  },
+  "namedPlaces": 7662,
+  "placeIndexSha256": "6bf4ece820ebadcf30fc201bf921dd29749b687e6cbb96009acdff3dc32373d2",
+  "checks": [
+    "manifest feature counts match all chunk records",
+    "every feature coordinate is within its assigned 2 km chunk bounds",
+    "chunk IDs and files match manifest",
+    "named place index count matches all named POIs"
+  ]
+}

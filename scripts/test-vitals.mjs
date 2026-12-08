@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+const els=new Map(['health-fill','stamina-fill','health-value','stamina-value'].map(id=>[id,{style:{},textContent:''}]));
+globalThis.document={getElementById:id=>els.get(id)||null};
+const {VitalsEngine}=await import('../js/vitals-engine.js');
+const character={move:{x:0,y:1,run:true},keys:{ShiftLeft:true},vehicleMode:false,staminaFactor:1};
+const economy={inventory:{water:1,bread:1,first_aid:1}};
+const v=new VitalsEngine(character,economy);
+v.update(1);assert.equal(v.stamina,82);
+for(let i=0;i<5;i++)v.update(1);
+assert.equal(v.stamina,0);assert.equal(character.staminaFactor,.62);
+assert.equal(v.use('water'),true);assert.equal(v.stamina,42);assert.equal(economy.inventory.water,0);
+v.damage(40);assert.equal(v.health,60);assert.equal(v.use('first_aid'),true);assert.equal(v.health,100);
+let deaths=0;v.onDeath=()=>deaths++;v.damage(150);assert.equal(v.health,35);assert.equal(deaths,1);
+const saved=v.serialize(),copy=new VitalsEngine(character,economy);copy.restore(saved);assert.deepEqual(copy.serialize(),saved);
+console.log('Vitals tests passed');

@@ -1,0 +1,7 @@
+import * as THREE from 'three';
+export class PoliceSystem{
+ constructor(scene,player){this.scene=scene;this.player=player;this.level=0;this.officers=[];this.lastAction=0;this.status='Tınısh';this.spawned=false}
+ reportIncident(){this.level=Math.min(3,this.level+1);this.lastAction=performance.now();this.status=['','Eskertiw','Izlew','Qudıqlaw'][this.level];if(!this.spawned){for(let i=0;i<2;i++){const g=new THREE.Group(),body=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.55),new THREE.MeshStandardMaterial({color:0x263f58})),head=new THREE.Mesh(new THREE.SphereGeometry(.2,10,8),new THREE.MeshStandardMaterial({color:0xb98465}));body.position.y=.8;head.position.y=1.55;g.add(body,head);scene.add(g);this.officers.push(g)}this.spawned=true}return this.status}
+ update(dt){if(!this.level)return;const p=this.player.position;this.officers.forEach((o,i)=>{const target=new THREE.Vector3(p.x+(i?3:-3),0,p.z+12+i*4),delta=target.sub(o.position);if(delta.length()>2){delta.normalize();o.position.addScaledVector(delta,dt*(this.level===3?5.5:3.1));o.lookAt(p.x,0,p.z)}});if(performance.now()-this.lastAction>25000){this.level=0;this.status='Tınısh';this.officers.forEach(o=>o.visible=false);this.spawned=false}}
+ arrest(){if(!this.level)return false;this.player.position.set(0,0,8);this.level=0;this.status='Tınısh';this.officers.forEach(o=>o.visible=false);this.spawned=false;return true}
+}
