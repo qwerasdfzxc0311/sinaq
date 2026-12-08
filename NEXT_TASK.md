@@ -87,3 +87,11 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 3. Build and upload APK from the exact tested commit; record commit SHA, artifact size and SHA-256.
 4. Physical-device QA before release: install, offline/online launch, touch controls, long-distance driving, save/restart, heat, memory and frame-time stability.
 5. Do not call the game complete, realistic, GTA 6-equivalent or release-ready while any required system is only a placeholder, static mesh or untested prototype.
+## CI and rocket-physics follow-up — 2026-12-08
+
+- Run #317 (48117067952) passed real-world asset validation, all 17 district coverage checks, JVM unit tests and APK assembly. Emulator installation failed before tests ran: Android reported `cmd: Can't find service: package` while installing the app. This is an emulator/package-manager readiness failure, not an application assertion failure.
+- Updated `.github/workflows/android-native.yml` to use a clean software-rendered emulator and wait for Android's package service before invoking connected tests. Workflow fix commit: `ceb9c04eacf003691e89f87aa6fb524794f11e33`.
+- Rocket dynamics correction: engine thrust is now integrated only for the actual propellant burn duration. If fuel runs out partway through a frame, the remainder of that frame is simulated as unpowered flight. Added regression tests for mid-frame fuel exhaustion and the 0.25-second frame-delta cap.
+- Rocket physics commits: `c9a63318ede8a417674ef03fc8cd8e9eb7b6dc3d` and `6716489a203e2836410a10d2c3ede82b051810aa`.
+- Latest branch head: `6716489a203e2836410a10d2c3ede82b051810aa`. Run #325 (48118717989) was still executing emulator smoke tests at the last check; run #326 (48120026673) is queued for the latest rocket-physics changes. Do not treat either as passed until APK artifact upload and emulator test completion are confirmed.
+- Next: inspect #325 emulator result; then #326 for Kotlin/unit-test and emulator results. If package-manager readiness still fails, preserve the failure logs and adjust emulator setup rather than weakening or skipping the tests. Next game-engine milestone remains a rocket session/controller, world launchpad/vehicle rendering, touch flight controls, and explicit non-integrated feature boundaries until those parts are implemented.
