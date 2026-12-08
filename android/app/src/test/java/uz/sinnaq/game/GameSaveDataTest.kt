@@ -7,6 +7,10 @@ class GameSaveDataTest {
         val safe=GameSaveData(playerX=Float.NaN,playerZ=900000f,missionIndex=99).sanitized()
         assertEquals(-43f,safe.playerX,0f); assertEquals(500000f,safe.playerZ,0f); assertEquals(2,safe.missionIndex)
     }
+    @Test fun clampsVehicleSpeedToPhysicsRange() {
+        val safe=GameSaveData(vehicleSpeed=90f).sanitized()
+        assertEquals(42f,safe.vehicleSpeed,0f)
+    }
     @Test fun preservesValidPlayerAndVehicleState() {
         val safe=GameSaveData(playerX=-120f,playerZ=240f,missionIndex=1,inVehicle=true,vehicleX=12f,vehicleZ=56f,vehicleYaw=.7f,vehicleSpeed=18f).sanitized()
         assertEquals(-120f,safe.playerX,0f); assertEquals(240f,safe.playerZ,0f)
