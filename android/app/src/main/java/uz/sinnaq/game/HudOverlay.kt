@@ -85,4 +85,7 @@ object GameTelemetry {
     @Volatile var playerZ:Float=0f
     @Volatile var routePoints:List<RoadPoint> = emptyList()
     @Volatile var notice:String = ""
+    @Volatile var worldLoaded:Boolean = false
+    @Volatile var loadedRoads:Int = 0
+    @Volatile var loadedBuildings:Int = 0
 }
