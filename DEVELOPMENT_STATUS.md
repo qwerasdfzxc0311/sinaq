@@ -265,3 +265,16 @@ Source: `negeloT/uzbekistan_borders`, pinned commit `1df25e4df1ef582905bfb3f6e5c
 Run #150 failed because the old world-bundle coordinate envelope rejected a valid water-area point at 46.001246° latitude. Run #151 and #155 failed during the temporary geoBoundaries/Overpass network pipeline. Those network steps have been removed and the complete 17-feature asset is committed. Runs #152–#156 were cancelled by subsequent pushes. Run #157 (`48037473935`) is pending on the latest commit `c0e363ba4031e356c3e9f4402ea563a1be2ef25b`; final CI result is not yet known.
 
 Next CI must confirm the offline boundary validator, full 13,566-chunk archive validation/CRC, JVM tests, APK build, emulator smoke tests and uploaded APK artifact. Physical Samsung device QA remains pending.
+
+
+### Run #158 partial verification — 2026-12-08
+
+GitHub Actions run #158 (`48037599023`) on commit `50f3829e09d8556014d1c37ab2c616b1367c1166` has passed the first three data-preparation stages:
+
+- Existing native world asset checks: SUCCESS.
+- Offline 17-unit Karakalpakstan boundary validator: SUCCESS.
+- Full 13,566-chunk regional archive builder, manifest/feature/DEM checks and ZIP CRC: SUCCESS.
+
+The first run of the offline boundary validator (#157) exposed a source-name whitespace mismatch in the Beruniy record (two spaces in upstream name_en). The validator now normalizes whitespace; run #158 passed.
+
+Android SDK setup is currently in progress. Gradle/JVM tests, APK build, emulator smoke tests and artifact upload have not yet completed. Do not mark the native APK as verified until all remaining stages finish.
