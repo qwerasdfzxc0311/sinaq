@@ -1,15 +1,21 @@
 SINNAQ native Android world assets
 
-This build includes four 2 km OSM-derived chunks around Nukus, Uzbekistan:
-- chunk--1_0.json
-- chunk--1_-1.json
-- chunk-0_0.json
-- chunk-0_-1.json
+This build packages the full regional Qoraqalpog‘iston world dataset:
+- 13,566 streamed 2 km OSM/DEM chunks
+- 61,784 road features
+- 169,340 building footprints
+- 11,514 waterways
+- 4,830 water areas
+- 12,964 place features
+- 17 administrative units (16 districts plus Nukus city)
 
-Source: OpenStreetMap contributors via Geofabrik Uzbekistan extract.
+Map data source: OpenStreetMap contributors via the Geofabrik Uzbekistan extract.
 Database licence: Open Database License (ODbL) 1.0.
 Attribution: © OpenStreetMap contributors.
-Source provenance and source extract checksum: ../../../../data/world/SOURCE_PROVENANCE.md in the repository.
-The bundled geometry is a clipped regional subset of the repository's world dataset. Preserve attribution and ODbL share-alike obligations for derivative database distributions.
-Elevation source: Copernicus DEM GLO-90 DSM; no Aral seabed bathymetry is included.
-Karakalpakstan administrative boundaries: Tolegen Akynzhanov, uzbekistan_borders, pinned commit 1df25e4df1ef582905bfb3f6e5c56a608953deb3, CC BY 4.0; underlying OpenStreetMap contributors data, ODbL 1.0. Source: https://github.com/negeloT/uzbekistan_borders
+Preserve ODbL share-alike obligations for derivative database distributions.
+
+Elevation source: Copernicus DEM GLO-90 DSM. This is a digital surface model, not a bare-earth survey. No Aral seabed bathymetry is included.
+
+Karakalpakstan administrative boundaries: Tolegen Akynzhanov, uzbekistan_borders, pinned commit 1df25e4df1ef582905bfb3f6e5c56a608953deb3, CC BY 4.0. The underlying geometry is OpenStreetMap-derived and remains subject to ODbL 1.0. Source repository: https://github.com/negeloT/uzbekistan_borders
+
+Administrative boundaries are reference geometry, not a cadastral/legal survey. Keep source commit, attribution and license metadata with all redistributed builds.
