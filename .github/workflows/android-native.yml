@@ -24,7 +24,7 @@ permissions:
   contents: read
 concurrency:
   group: sinnaq-native-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   android:
     runs-on: ubuntu-latest
