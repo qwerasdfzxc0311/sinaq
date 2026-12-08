@@ -144,3 +144,11 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - README now documents the complete intended open-world gameplay scope, current control mapping, honest implementation states, acceptance criteria and the distinction between geographic source data and generated gameplay.
 - Fix commit: 13900c61b84b1e30c1da03233e63d8a57e0587f8. Documentation commit: 7f69082ab941fe0fb49d5d5320e5d9384fe97bb8.
 - Native CI run #259 (48095217337) was in progress after the interior fix. The interior fix is not marked passed until JVM tests, APK assembly, emulator smoke test and artifact upload finish successfully.
+
+## Crouch / stealth foundation — 2026-12-08
+
+- Added a dedicated hold-to-crouch touch zone and EGIL HUD control. Releasing the touch pointer restores standing movement; cancel events clear the held state.
+- Crouch speed is 1.55 m/s versus 3.6 m/s walking and 7.2 m/s sprinting. Hostile chase awareness radius is reduced from 34 m to 18 m while crouched.
+- Player primitive silhouette lowers while crouched. This is a functional gameplay foundation, not a finished character animation or full stealth system; civilian reactions, cover, prone, noise propagation and line-of-sight perception remain incomplete.
+- Added JVM tests for movement speed and awareness range. The changes require the current native CI run before they can be marked verified.
+- Commits: c165886d547b9fd3602c954c70582cb5519e84fc, 68c7b1f469a2c87e478e824b859370ca48787053, 3616d697612491e19d9ff0311cbc9670853f7096, 617212c16948770effe9a95170498292faf1d66b, 4fb16e72a8e73cbb54c07835bb0679d1d5e167c7.
