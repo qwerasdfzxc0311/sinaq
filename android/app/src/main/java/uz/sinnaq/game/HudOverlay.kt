@@ -112,4 +112,5 @@ object GameTelemetry {
     @Volatile var choiceB:String = ""
     @Volatile var availableWorldChunks:Int = 0
     @Volatile var loadedWorldChunks:Int = 0
+    @Volatile var failedWorldChunks:Int = 0
 }
