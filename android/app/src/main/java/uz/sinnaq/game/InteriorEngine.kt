@@ -75,7 +75,7 @@ object InteriorEngine {
                     x=if(index%2==0) -4.15f else 4.15f
                     z=-3.35f+(index/2)*1.28f
                 } else {
-                    val backX=listOf(-4.8f,-3.6f,-2.4f,-1.2f,1.2f,2.4f,3.6f,4.8f)
+                    val backX=listOf(-4.4f,-3.4f,-2.4f,-1.4f,1.4f,2.4f,3.4f,4.4f)
                     x=backX[index-12]
                     z=-4.05f
                 }
