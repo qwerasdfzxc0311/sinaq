@@ -13,7 +13,7 @@
 2. Complete and validate the Copernicus GLO-90 terrain build. Inspect missing/no-data tiles, DSM artefacts and elevation ranges; then add separate Aral bathymetry and terrain LOD. Keep no-data explicit rather than fabricating seabed height.
 3. Build a connected road graph from OSM ways: split intersections, snap shared nodes, preserve road class/direction and route with A*/Dijkstra.
 4. Upgrade vehicle system with lane offsets, road-aware steering, junction behavior, vehicle-to-vehicle/building collision, traffic rules, parking and garages.
-5. Improve NPC navigation along sidewalks/roads, crossings, schedules, crowd LOD, merchant inventory, shops and economy.
+5. Improve NPC navigation along sidewalks/roads, crossings, schedules and crowd LOD; add item consumption, health/stamina, fuel use and vehicle repair on top of the now-working wallet/shop/inventory purchase loop.
 6. Improve building triangulation, polygon holes/courtyards, building-type-specific generated rooms and real mapped door nodes where available.
 7. Expand branching missions across all settlements and POIs; add route guidance, mission state persistence and save/load.
 8. Add fictional police/wanted behavior, cinematic intro, character/vehicle animation, audio and accessibility.
