@@ -226,10 +226,12 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         SolarSystem.bodies().forEach { body ->
             val pos=SolarSystem.position(body,day)
             val scale=(maxR/kotlin.math.ln(31.11)).toFloat()
-            val radius=(kotlin.math.ln(1.0+body.orbitRadiusAu)*scale).toFloat()
+            val actualRadius=kotlin.math.sqrt(pos.xAu*pos.xAu+pos.yAu*pos.yAu+pos.zAu*pos.zAu)
+            val projectedRadius=kotlin.math.hypot(pos.xAu,pos.zAu)
+            val radius=(kotlin.math.ln(1.0+actualRadius)*scale).toFloat()
             val angle=kotlin.math.atan2(pos.zAu,pos.xAu).toFloat()
             val px=cx+kotlin.math.cos(angle)*radius
-            val py=cy+kotlin.math.sin(angle)*radius
+            val py=cy+kotlin.math.sin(angle)*radius-pos.yAu.toFloat()*scale*.35f
             paint.color=when(body.id) {
                 "mercury"->0xFFB9B2A8.toInt(); "venus"->0xFFE4B36C.toInt()
                 "earth"->0xFF48A9E8.toInt(); "mars"->0xFFCB684D.toInt()
