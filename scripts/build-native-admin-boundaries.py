@@ -137,54 +137,6 @@ parent_props = parent.get("properties", {})
 parent_id = str(parent_props.get("shapeID", PARENT_SHAPE_ID))
 parent_name = str(parent_props.get("shapeName", "Republic of Karakalpakstan"))
 
-def point_in_ring(point: tuple[float, float], ring: list) -> bool:
-    x, y = point
-    inside = False
-    j = len(ring) - 1
-    for i, current in enumerate(ring):
-        xi, yi = float(current[0]), float(current[1])
-        xj, yj = float(ring[j][0]), float(ring[j][1])
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-12) + xi:
-            inside = not inside
-        j = i
-    return inside
-
-def polygon_centroid(polygon: list) -> tuple[float, float]:
-    ring = polygon[0]
-    area2 = 0.0
-    cx = 0.0
-    cy = 0.0
-    for i, point in enumerate(ring):
-        nxt = ring[(i + 1) % len(ring)]
-        x1, y1 = float(point[0]), float(point[1])
-        x2, y2 = float(nxt[0]), float(nxt[1])
-        cross = x1 * y2 - x2 * y1
-        area2 += cross
-        cx += (x1 + x2) * cross
-        cy += (y1 + y2) * cross
-    if abs(area2) < 1e-12:
-        return (sum(float(p[0]) for p in ring) / len(ring),
-                sum(float(p[1]) for p in ring) / len(ring))
-    return (cx / (3.0 * area2), cy / (3.0 * area2))
-
-def geometry_polygons(feature: dict) -> list:
-    geometry = feature.get("geometry") or {}
-    kind = geometry.get("type")
-    coordinates = geometry.get("coordinates")
-    if kind == "Polygon":
-        return [coordinates]
-    if kind == "MultiPolygon":
-        return coordinates
-    raise RuntimeError(f"Unsupported district geometry type: {kind}")
-
-parent_polygons = geometry_polygons(parent)
-def belongs_to_parent(feature: dict) -> bool:
-    for polygon in geometry_polygons(feature):
-        centroid = polygon_centroid(polygon)
-        if any(point_in_ring(centroid, parent_polygon[0]) for parent_polygon in parent_polygons):
-            return True
-    return False
-
 def outer_rings(feature: dict) -> list:
     geometry = feature.get("geometry") or {}
     kind = geometry.get("type")
