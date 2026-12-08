@@ -31,7 +31,7 @@ data class SpaceTravelEstimate(
 object WorldClock {
     const val REAL_SECONDS_PER_GAME_DAY=24.0*60.0
     const val GAME_SECONDS_PER_DAY=24.0*60.0*60.0
-    const val GAME_SECONDS_PER_REAL_SECOND=GAME_SECONDS_PER_DAY/(REAL_SECONDS_PER_GAME_DAY*60.0)
+    const val GAME_SECONDS_PER_REAL_SECOND=GAME_SECONDS_PER_DAY/REAL_SECONDS_PER_GAME_DAY
     fun advance(gameSeconds:Double,realDeltaSeconds:Double):Double {
         val safe=if(realDeltaSeconds.isFinite()) realDeltaSeconds.coerceIn(0.0,.25) else 0.0
         val current=if(gameSeconds.isFinite() && gameSeconds>=0.0) gameSeconds else 0.0
@@ -78,6 +78,14 @@ object SolarSystem {
         val phase=2.0*PI*(if(gameDay.isFinite())gameDay else 0.0)/MOON_ORBIT_DAYS
         return (1.0-cos(phase))/2.0
     }
+    fun solarElevationFactor(gameDay:Double,hourOfDay:Double,latitudeDegrees:Double):Double {
+        val day=((if(gameDay.isFinite())gameDay else 0.0)%EARTH_YEAR_DAYS+EARTH_YEAR_DAYS)%EARTH_YEAR_DAYS
+        val declination=EARTH_AXIAL_TILT_DEGREES*PI/180.0*cos(2.0*PI*(day-172.0)/EARTH_YEAR_DAYS)
+        val hourAngle=(hourOfDay-12.0)*PI/12.0
+        val latitude=latitudeDegrees*PI/180.0
+        val altitude=sin(latitude)*sin(declination)+cos(latitude)*cos(declination)*cos(hourAngle)
+        return altitude.coerceIn(0.0,1.0)
+    }
     fun axialSeasonPhase(gameDay:Double,latitudeDegrees:Double):Double {
         val declination=EARTH_AXIAL_TILT_DEGREES*PI/180.0*cos(2.0*PI*(gameDay-172.0)/EARTH_YEAR_DAYS)
         return sin(latitudeDegrees*PI/180.0)*sin(declination)
@@ -90,7 +98,7 @@ object SolarSystem {
         val temperature=18.0+15.0*seasonal-latitudePenalty
         val snow=((2.0-temperature)/18.0).coerceIn(0.0,.85)
         val rain=(.16+(.10*cos(2.0*PI*(phase-100.0)/EARTH_YEAR_DAYS))).coerceIn(.03,.38)
-        val daylight=(.55+.45*axialSeasonPhase(phase,latitudeDegrees)).coerceIn(.15,1.0)
+        val daylight=(.65+.35*axialSeasonPhase(phase,latitudeDegrees)).coerceIn(.65,1.0)
         return ClimateState(season,temperature,snow,rain,daylight)
     }
     fun travelEstimate(destination:String,nominalDays:Double):SpaceTravelEstimate {
