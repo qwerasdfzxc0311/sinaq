@@ -211,7 +211,7 @@ The installable product is the Kotlin + OpenGL ES Android game on branch `androi
 - `PolygonTriangulator.kt` uses ear clipping for concave building roofs and OSM water-area surfaces.
 - Native renderer now includes water-area polygons; road ribbons and waterways use DEM elevation rather than a fixed world Y.
 - Active mission POI identity is retained across nearby-chunk reloads; the POI cache is cleared and rebuilt without duplicating old chunk entries.
-- Chunk telemetry reports available, successfully loaded and failed chunks. Emulator smoke tests require the full manifest, at least four nearby chunks, zero skipped chunks and at least 14 district boundaries.
+- Chunk telemetry reports available, successfully loaded and failed chunks. Emulator smoke tests require the full manifest, at least four nearby chunks, zero skipped chunks and all 17 current administrative units.
 
 ### Added tests
 
@@ -237,3 +237,14 @@ The installable product is the Kotlin + OpenGL ES Android game on branch `androi
 4. Move regional chunk JSON parsing and mesh preparation off the GL thread; upload VBOs incrementally on the GL thread.
 5. Add village/settlement labels and POI filters, then extend the world map with Ustyurt and Aral shoreline context using source-backed geometry.
 6. Continue vehicle physics, pedestrian schedules, ranged combat, interiors, cinematic/audio, graphics settings and device performance profiling.
+
+
+### District coverage correction — 2026-12-08
+
+The geoBoundaries 2020 ADM2 dataset returned 15 polygons. It included two Nukus records but did not contain the current Bozatau and Taxiatosh district polygons. The first label check also compared source spellings rather than canonical display names; aliases and area-based separation of Nukus city vs Nukus district are now used.
+
+The boundary builder now supplements the 2020 ADM2 polygons with current OSM administrative relations for Bozatau and Taxiatosh, using Overpass with three fallback endpoints. The output must contain all 17 expected administrative units (16 districts plus Nukus city); the Android parser and emulator smoke test now require 17, not 14. OSM supplemental polygons are attributed under ODbL 1.0.
+
+Run #142 (`48035508419`) failed in the world bundle coordinate validator because the earlier fixed latitude/longitude extent was too narrow for a valid water-area feature at latitude 46.001246. The canonical bundle builder was changed to derive coordinate bounds from the actual chunk manifest with a 2 km margin. This corrected version has not yet completed CI.
+
+The next CI run must verify: (1) Overpass returns valid closed polygons for Bozatau and Taxiatosh; (2) exactly 17 expected district/city units are present; (3) all 13,566 world chunks validate and ZIP CRC passes; (4) JVM tests, APK build and Android emulator tests pass. If an OSM relation is missing or incomplete, do not fabricate a boundary; keep the build failing and locate a verified source.
