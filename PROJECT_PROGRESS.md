@@ -124,3 +124,40 @@ Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-
 - [x] Search supports diacritic-insensitive matching and displays feature type plus source coordinates.
 - [x] Selecting a result creates a world-space waypoint marker and displays live straight-line distance and compass bearing; regional chunk streaming continues loading map data as the player moves.
 - [ ] This is not yet road-network GPS navigation: no route line, turn-by-turn instructions or travel-time estimate is provided.
+
+
+## 2026-12-08: Real regional map data and coordinate-linked gameplay
+This section supersedes older 2026-12-07 notes that said the regional manifest was still pending.
+
+### Verified source data
+- [x] Downloaded the public Geofabrik Uzbekistan PBF and geoBoundaries ADM1 metadata/GeoJSON in GitHub Actions.
+- [x] Extracted the Karakalpakstan boundary by metadata name match; recorded boundary ID `UZB-ADM1-4885205`, represented year 2017 and ODbL 1.0.
+- [x] Generated and committed a source-backed regional dataset. Current manifest is `data/world/manifest.json`; the initial validated snapshot contains 10,632 chunks and 72,109,637 bytes of chunk JSON.
+- [x] Initial clipped record counts: 61,784 road records, 169,339 building records, 11,514 waterways and 7,309 place/POI points. Unique feature IDs and named-place counts are recorded in `data/world/SOURCE_PROVENANCE.md`.
+- [x] Data validation passed in GitHub Actions run 48008255398.
+- [x] Searchable place index generated: 4,765 named places in the initial snapshot.
+- [ ] A follow-up build is expanding polygonal POIs, multilingual name aliases and sharded chunk folders. Latest regional build run at the time of this note: 48009849821 (in progress).
+
+### Gameplay now connected to imported coordinates
+- [x] Regional chunk streaming loads nearby OSM geometry and disposes distant chunks.
+- [x] Building footprint fragments are rendered as 3D shells; geographic anchors are deduplicated across adjacent chunks.
+- [x] Character collision prevents walking through loaded building footprints.
+- [x] Building entry points are estimated from the nearest footprint perimeter; generated interiors are entered/exited from that location.
+- [x] NPCs spawn near imported buildings and tagged commercial/service POIs.
+- [x] Parked vehicles and ambient traffic are placed on imported road segments; traffic reverses at segment ends rather than teleporting to the start.
+- [x] Mission targets and destination search use the regional place index; search supports alternate OSM name tags.
+- [x] Mission chain now has an explicit completed state.
+- [x] Geographic anchor caching added to reduce repeated per-frame allocations on mobile.
+
+### Verified and unverified
+- [x] GitHub syntax/regression checks passed through run 48009633583 before the latest anchor-cache/interior-entry edits.
+- [ ] Latest CI after the most recent commits must finish.
+- [ ] The data rebuild's generated commit must be pushed successfully and the new manifest/provenance rechecked.
+- [ ] Browser runtime and Samsung/Android runtime have not been verified in this session.
+- [ ] Terrain DEM, connected road graph routing, lane-aware traffic, full vehicle physics/collisions, real door metadata, surveyed interiors, save/load and full mission/economy systems remain incomplete.
+
+### Source integrity and limits
+- OSM-derived database: ODbL 1.0; attribution/share-alike obligations retained.
+- geoBoundaries source geometry represents 2017 and is not a legal cadastral determination.
+- OSM is not complete everywhere; absence of a mapped feature does not prove that a real-world feature does not exist.
+- Building interiors are generated; entry points are approximations from footprint edges.
