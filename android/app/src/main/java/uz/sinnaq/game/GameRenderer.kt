@@ -46,7 +46,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
-    private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false
+    private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false; private var playerCrouched=false
     private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
     private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var lastPlayerDamageAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
@@ -135,7 +135,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(waterAreaVbo,waterAreaCount,GLES20.GL_TRIANGLES,.14f,.40f,.55f,.92f)
         drawStatic(districtBoundaryVbo,districtBoundaryCount,GLES20.GL_LINES,.95f,.77f,.36f,1f)
         drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
-        if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
+        if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw,playerCrouched)
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
         drawPedestrians()
         drawHostiles()
@@ -143,6 +143,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
 
     private fun updateGame(dt:Float) {
         val frame=input.consume()
+        playerCrouched=!inVehicle && frame.crouch
+        GameTelemetry.stance=if(inVehicle) "TRANSPORT" else if(playerCrouched) "YASHIRIN" else if(frame.sprint) "JÚGIRIW" else "TIK"
         saveElapsed+=dt
         if(frame.save) saveNow()
         if(saveElapsed>=15f && GameSettings.autoSaveEnabled) { saveNow(); saveElapsed=0f }
@@ -211,7 +213,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw
             displaySpeed=vehicleSpeed
         } else {
-            val footSpeed=if(frame.sprint)7.2f else 3.6f
+            val footSpeed=PlayerMotion.movementSpeed(frame.sprint,playerCrouched)
             val candidate=PlayerMotion.step(player,frame.moveX,frame.moveY,cameraYaw,footSpeed,dt)
             if(!isBlocked(candidate.x,candidate.z)) player=candidate
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
@@ -272,7 +274,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             GameTelemetry.notice="Imarattan shıqtıńız"
             return
         }
-        val speed=if(frame.sprint)3.4f else 2.2f
+        val speed=if(frame.crouch)1.3f else if(frame.sprint)3.4f else 2.2f
         val next=PlayerMotion.step(MotionState(interiorPlayerX,interiorPlayerZ,player.yaw),frame.moveX,frame.moveY,cameraYaw,speed,dt)
         if(InteriorEngine.canMove(next.x,next.z,room)) {
             interiorPlayerX=next.x; interiorPlayerZ=next.z; interiorPlayerYaw=next.yaw
@@ -753,11 +755,18 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glDrawArrays(mode,0,count); GLES20.glDisableVertexAttribArray(positionAttribute)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
-    private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float) {
-        drawBox(x,y+.95f,z,.55f,1.05f,.34f,yaw,.16f,.30f,.34f)
-        drawBox(x,y+1.68f,z,.38f,.38f,.38f,yaw,.76f,.60f,.43f)
-        drawBox(x-.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
-        drawBox(x+.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
+    private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float,crouched:Boolean=false) {
+        if(crouched) {
+            drawBox(x,y+.68f,z,.58f,.76f,.38f,yaw,.16f,.30f,.34f)
+            drawBox(x,y+1.22f,z,.38f,.36f,.36f,yaw,.76f,.60f,.43f)
+            drawBox(x-.19f,y+.22f,z,.20f,.38f,.26f,yaw,.12f,.14f,.16f)
+            drawBox(x+.19f,y+.22f,z,.20f,.38f,.26f,yaw,.12f,.14f,.16f)
+        } else {
+            drawBox(x,y+.95f,z,.55f,1.05f,.34f,yaw,.16f,.30f,.34f)
+            drawBox(x,y+1.68f,z,.38f,.38f,.38f,yaw,.76f,.60f,.43f)
+            drawBox(x-.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
+            drawBox(x+.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
+        }
     }
     private fun drawVehicle(x:Float,z:Float,yaw:Float) {
         val y=terrainAt(x,z)
@@ -800,7 +809,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             if(enemy.health<=0)continue
             val dx=player.x-enemy.x; val dz=player.z-enemy.z
             val distance=hypot(dx,dz)
-            if(distance<34f) {
+            if(distance<PlayerMotion.awarenessDistance(playerCrouched)) {
                 enemy.x+=dx/max(distance,.001f)*1.35f*dt
                 enemy.z+=dz/max(distance,.001f)*1.35f*dt
             } else {
