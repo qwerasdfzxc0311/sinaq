@@ -1,23 +1,24 @@
 # SINNAQ — next implementation tasks
 
 ## Current verified state
-- Working branch: `realistic-nukus-world-foundation`; PR #1 remains open and draft. Main remains unchanged.
-- Real OSM-derived Karakalpakstan regional data is committed under `data/world/`: 10,632 2 km chunks (~72.1 MB) and a ready manifest.
-- Manifest chunk-fragment counts: 61,784 road records, 169,339 building records, 11,514 waterway records and 7,309 place/POI records. Counts are clipped per-chunk records, not deduplicated source-object totals.
-- Source provenance records the Geofabrik PBF checksum, geoBoundaries boundary ID/year/licence and boundary checksum.
-- Regional game startup prefers these real chunks. Geometry is streamed near the player and merged per chunk to reduce draw calls. NPCs, parked cars, road-following traffic, generated interiors and mission markers have initial geographic anchor integration.
-- The game has not yet been browser-tested or profiled on the target Android phone. A successful CI check only verifies syntax and the GeoJSON builder regression fixture.
+- Working branch: `realistic-nukus-world-foundation`; main remains unchanged and PR #1 remains draft.
+- A source-backed Karakalpakstan OSM dataset is committed under `data/world`. The current manifest and provenance files are authoritative for counts, source checksums and licences.
+- Nearby 2 km chunks stream into the Three.js scene; distant chunks are disposed.
+- Player collision and approximate perimeter entry points use imported building footprints. Interior layouts are generated.
+- NPCs, merchants, parked vehicles, ambient road-segment traffic, destination search and mission markers bind to imported building/road/POI coordinates.
+- The next data rebuild is adding polygonal POIs, multilingual aliases and sharded chunk directories; verify its run and resulting manifest before treating that expanded dataset as current.
 
 ## Priority sequence
-1. Verify actual regional chunk loading in a browser and on Samsung S22 Ultra; measure FPS, memory, load time and chunk transitions. Fix any geometry/streaming errors.
-2. Build a connected road graph and A* route planner for region-wide GPS; the searchable POI index and straight-line waypoint are now implemented.
-3. Add Copernicus DEM elevation tiles and align terrain, water and road elevations; replace the flat provisional regional ground.
-4. Build a connected road graph with junctions, lane direction, pathfinding, collision, traffic lights, parking and garages.
-5. Improve NPC navigation, road crossing, schedules, crowd density, shops and working economy.
-6. Replace centroid entry points with building-edge doors; handle courtyards/holes and create building-type-aware generated interiors.
-7. Expand region-spanning mission chains, GPS route guidance and location-specific events.
-8. Add save/load, improved vehicle physics, cinematic sequence, audio and mobile performance profiles.
-9. Keep PR #1 separate until reviewed and explicitly approved; do not merge automatically.
+1. Finish the current regional build run, confirm its rebase/push succeeded, then verify manifest counts, chunk count, total bytes, place index, source checksums and all chunk URLs.
+2. Run the browser game from an HTTPS/localhost server; test Nukus loading, chunk streaming, collision, building entry/exit, NPC interaction, vehicle enter/drive/exit and destination search. Fix runtime errors before expanding features.
+3. Add Copernicus DEM elevation tiles for the full region, align water/roads/buildings and create terrain LOD.
+4. Build a connected road graph from OSM ways with intersection splitting, turn restrictions where available and A*/Dijkstra route planning.
+5. Upgrade vehicle control with road-aware steering, collision response, traffic lane offsets, junction behavior, parking and garages.
+6. Improve NPC pedestrian paths, road crossings, schedules, crowd LOD, POI/service behavior and working shop/economy.
+7. Improve building footprint triangulation, polygon holes/courtyards, tagged building-specific generated interior layouts and better door anchors.
+8. Expand branching missions across settlements and landmarks, GPS routing, save/load and mission persistence.
+9. Complete fictional police/wanted behavior, cinematic intro, animation, audio and mobile performance profiling.
+10. Test Android Chrome/Samsung S22 Ultra. Do not mark a feature complete until it has actual runtime evidence.
 
-## Accuracy and licensing limits
-OSM coverage is community-maintained and can omit rural buildings/roads. Building heights may be approximated when tags are absent. The geoBoundaries boundary represents 2017 and is not a cadastral/legal survey. Interiors are generated rather than surveyed. Current road-following vehicles are not a full traffic simulator. The regional ground is flat until DEM terrain is added. Preserve © OpenStreetMap contributors attribution and ODbL 1.0 obligations.
+## Current limitations
+The OSM dataset is not a cadastral survey and may have rural coverage gaps. The boundary source represents 2017. Building entry positions are approximations; interiors are generated. Traffic follows individual road segments rather than a connected graph. Terrain DEM, full vehicle physics, economy/save systems and browser/Android runtime QA remain open.
