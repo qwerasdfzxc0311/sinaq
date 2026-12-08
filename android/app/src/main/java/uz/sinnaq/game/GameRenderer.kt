@@ -24,7 +24,7 @@ private data class Pedestrian(
     var x:Float,var z:Float,val originX:Float,val originZ:Float,val phase:Float,
     var heading:Float,var stateTimer:Float,val speed:Float,val kind:String
 )
-private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100,var lastHitTime:Float=-10f)
+private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
@@ -671,7 +671,6 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             if(distance<1.75f && CombatEngine.damageWindowReady(elapsed,lastPlayerDamageAt)) {
                 playerHealth=(playerHealth-8).coerceAtLeast(0)
                 lastPlayerDamageAt=elapsed
-                enemy.lastHitTime=elapsed
                 GameTelemetry.notice="Qarsılas hujımı · HP: $playerHealth"
             }
         }
