@@ -126,7 +126,7 @@ The native Android build is the product target. The game is intended to become a
 
 ### Visual quality and performance
 
-Current renderer uses simple unlit colored geometry. This is not photorealistic and is not equivalent to GTA V/VI graphics. The upgrade path is: indexed mesh batching; normals and directional lighting; material/texture atlas; terrain and building LOD; authored character/vehicle models and animation; shadows and post-processing; then sustained device profiling. CPU parsing and mesh preparation must run on background workers; OpenGL resource creation/upload remains on the GL thread. Never hide frame drops by reducing geographic coverage.
+Current renderer uses procedural geometry with per-face shading on box meshes and a basic daylight ambient response. Terrain and regional meshes remain mostly flat-color geometry; there are no authored high-detail character/vehicle assets, PBR materials, real-time shadows or cinematic animation. This is not photorealistic and is not equivalent to GTA V/VI graphics. The upgrade path is: indexed mesh batching; normals and directional lighting; material/texture atlas; terrain and building LOD; authored character/vehicle models and animation; shadows and post-processing; then sustained device profiling. CPU parsing and mesh preparation must run on background workers; OpenGL resource creation/upload remains on the GL thread. Never hide frame drops by reducing geographic coverage.
 
 ### Current touch controls
 
