@@ -36,6 +36,28 @@ class BuildingSpatialIndexTest {
         assertEquals(1,index.candidates(0f,0f,2f).size)
     }
 
+    @Test fun findsClosestExteriorApproachForFootprint() {
+        val index=BuildingSpatialIndex()
+        assertTrue(index.add(box(7,-5f,5f,-4f,4f)))
+        val entry=index.nearestEntry(0f,6f,10f)
+        assertTrue(entry!=null)
+        assertEquals(7,entry!!.buildingId)
+        assertEquals(2f,entry.distanceMeters,.001f)
+        assertTrue(entry.approachZ>4f)
+    }
+
+    @Test fun nearestEntryHonoursRadiusAndChoosesClosestBuilding() {
+        val index=BuildingSpatialIndex()
+        index.add(box(1,-10f,-6f,-2f,2f))
+        index.add(box(2,4f,8f,-2f,2f))
+        val entry=index.nearestEntry(0f,0f,12f)
+        assertTrue(entry!=null)
+        assertEquals(2,entry!!.buildingId)
+        assertEquals(4f,entry.distanceMeters,.001f)
+        assertEquals(null,index.nearestEntry(100f,100f,2f))
+        assertEquals(null,index.nearestEntry(Float.NaN,0f,12f))
+    }
+
     @Test fun clearAndInvalidGeometryAreSafe() {
         val index=BuildingSpatialIndex()
         assertFalse(index.add(BuildingBox(1,0f,1f,0f,1f,floatArrayOf(0f,0f))))
