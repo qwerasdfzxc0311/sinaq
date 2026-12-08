@@ -38,7 +38,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xB0182425.toInt()
         canvas.drawRoundRect(RectF(w-170f*d,14f*d,w-18f*d,86f*d),12f*d,12f*d,paint)
         paint.color=0xFFFFFFFF.toInt(); paint.textSize=14f*d; paint.isFakeBoldText=true
-        canvas.drawText(if(GameTelemetry.inVehicle) "TRANSPORT" else "PIYADA",w-155f*d,37f*d,paint)
+        canvas.drawText(if(GameTelemetry.inVehicle) "TRANSPORT" else "PIYADA · ${GameTelemetry.stance}",w-155f*d,37f*d,paint)
         paint.textSize=11f*d; paint.isFakeBoldText=false
         canvas.drawText("${GameTelemetry.speedKmh} km/soat",w-155f*d,55f*d,paint)
         paint.color=0xFFB8D6C5.toInt(); paint.textSize=9f*d
@@ -58,6 +58,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         } else {
             drawButton(canvas,w*.69f,h*.82f,35f*d,"SEKIR")
             drawButton(canvas,w*.88f,h*.82f,43f*d,"ÁMEL")
+            drawButton(canvas,w*.61f,h*.58f,34f*d,"EGIL")
             drawButton(canvas,w*.70f,h*.58f,35f*d,"UR")
             drawButton(canvas,w*.88f,h*.58f,38f*d,"JÚGIR")
         }
@@ -222,6 +223,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
 object GameTelemetry {
     @Volatile var mission:String="Qaytish · Qalaǵa kiriw"
     @Volatile var inVehicle:Boolean=false
+    @Volatile var stance:String="TIK"
     @Volatile var speedKmh:Int=0
     @Volatile var playerX:Float=0f
     @Volatile var playerZ:Float=0f
