@@ -32,6 +32,8 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         canvas.drawRoundRect(RectF(30f*d,90f*d,30f*d+200f*d*GameTelemetry.health/100f,97f*d),4f*d,4f*d,paint)
         paint.color=0xFFE5ECE6.toInt(); paint.textSize=8f*d
         canvas.drawText("HP ${GameTelemetry.health}",235f*d,97f*d,paint)
+        paint.color=0xFF263332.toInt(); canvas.drawRoundRect(RectF(30f*d,101f*d,230f*d,106f*d),3f*d,3f*d,paint)
+        paint.color=0xFF62B7E8.toInt(); canvas.drawRoundRect(RectF(30f*d,101f*d,30f*d+200f*d*(GameTelemetry.stamina/100f).coerceIn(0f,1f),106f*d),3f*d,3f*d,paint)
         drawButton(canvas,w*.51f,39f*d,27f*d,"SAQLAW")
         drawButton(canvas,w*.60f,39f*d,27f*d,"SET")
         if(GameTelemetry.notice.isNotEmpty()) { paint.color=0xFFE5ECE6.toInt(); paint.textSize=10f*d; canvas.drawText(GameTelemetry.notice,w*.43f,h-45f*d,paint) }
@@ -224,6 +226,7 @@ object GameTelemetry {
     @Volatile var mission:String="Qaytish · Qalaǵa kiriw"
     @Volatile var inVehicle:Boolean=false
     @Volatile var stance:String="TIK"
+    @Volatile var stamina:Float=100f
     @Volatile var speedKmh:Int=0
     @Volatile var playerX:Float=0f
     @Volatile var playerZ:Float=0f
