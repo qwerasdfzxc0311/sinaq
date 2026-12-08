@@ -67,7 +67,7 @@ jobs:
           echo "- Geofabrik PBF SHA-256: $(sha256sum .world-build/uzbekistan-latest.osm.pbf | cut -d' ' -f1)" >> data/world/SOURCE_PROVENANCE.md
           echo "- Boundary ID: $(jq -r '.boundaryID // "not supplied"' .world-build/boundary-metadata.json)" >> data/world/SOURCE_PROVENANCE.md
           echo "- Boundary year: $(jq -r '.boundaryYearRepresented // "not supplied"' .world-build/boundary-metadata.json)" >> data/world/SOURCE_PROVENANCE.md
-          echo "- Boundary licence: $(jq -r '.license // "see source metadata"' .world-build/boundary-metadata.json)" >> data/world/SOURCE_PROVENANCE.md
+          echo "- Boundary licence: $(jq -r '.boundaryLicense // "see source metadata"' .world-build/boundary-metadata.json)" >> data/world/SOURCE_PROVENANCE.md
           echo "- Boundary GeoJSON SHA-256: $(sha256sum .world-build/uzbekistan-adm1.geojson | cut -d' ' -f1)" >> data/world/SOURCE_PROVENANCE.md
           echo "- Build timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> data/world/SOURCE_PROVENANCE.md
           cat >> data/world/SOURCE_PROVENANCE.md <<'EOF'
