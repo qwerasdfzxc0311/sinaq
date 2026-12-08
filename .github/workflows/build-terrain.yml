@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/build-terrain.yml'
       - 'scripts/build-terrain.py'
+      - 'scripts/validate-world-data.mjs'
   workflow_dispatch:
 concurrency:
   group: terrain-build-${{ github.ref }}
