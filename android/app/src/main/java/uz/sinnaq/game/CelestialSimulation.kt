@@ -21,6 +21,7 @@ data class ClimateState(
     val rainChance:Double,
     val daylightFactor:Double
 )
+data class WeatherState(val label:String,val precipitation:Double,val visibilityKm:Double)
 data class SpaceTravelEstimate(
     val destination:String,
     val nominalDays:Double,
@@ -100,6 +101,20 @@ object SolarSystem {
         val rain=(.16+(.10*cos(2.0*PI*(phase-100.0)/EARTH_YEAR_DAYS))).coerceIn(.03,.38)
         val daylight=(.65+.35*axialSeasonPhase(phase,latitudeDegrees)).coerceIn(.65,1.0)
         return ClimateState(season,temperature,snow,rain,daylight)
+    }
+    fun weather(gameDay:Double,hourOfDay:Double,latitudeDegrees:Double=42.46):WeatherState {
+        val climate=climate(gameDay,latitudeDegrees)
+        val safeDay=if(gameDay.isFinite())gameDay.toLong() else 0L
+        val slot=if(hourOfDay.isFinite())(hourOfDay/6.0).toInt().coerceIn(0,3) else 0
+        val signal=kotlin.math.abs(sin((safeDay*127.1+slot*311.7)*.017453292519943295))
+        val snow=climate.averageTemperatureC<=1.5 && signal<climate.snowChance
+        val rain=!snow && signal<climate.rainChance
+        return when {
+            snow -> WeatherState("QAR",.65,3.5)
+            rain -> WeatherState("JAŃBIR",.8,6.0)
+            signal>.94 -> WeatherState("SHAŃ",0.0,2.0)
+            else -> WeatherState("ASHIQ",0.0,25.0)
+        }
     }
     fun travelEstimate(destination:String,nominalDays:Double):SpaceTravelEstimate {
         val safe=if(nominalDays.isFinite())nominalDays.coerceAtLeast(0.0) else 0.0
