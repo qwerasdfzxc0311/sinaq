@@ -105,3 +105,15 @@ Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-
 - Geofabrik PBF SHA-256: `50bae786533de1e78de33684161e243808ff3c0431aca8b26c4fa8b9cdfd7c5b`.
 - geoBoundaries boundary ID: `UZB-ADM1-4885205`; represented year: 2017; licence: ODbL 1.0.
 - Boundary GeoJSON SHA-256: `c71fc3cb16cde4cbaa32b1f2a3f7a9e4dcf7da624ebc818bf51de6e210fd948a`.
+
+
+## 2026-12-08: Region-wide POI index, mission targets and full dataset QA
+- [x] Built a region-wide named place index from all 10,632 chunks: 4,765 named locations/POIs.
+- [x] Mission targets now select real mapped settlement, public-service and landmark POIs; the final target is selected from a distant settlement when available.
+- [x] Mission HUD now reports straight-line distance and compass bearing to the active regional target.
+- [x] Place index prefers `name:kaa` when present, then source name and Uzbek fallback.
+- [x] Full-data validator scanned every chunk, checked file presence, manifest counts and every stored coordinate against its 2 km chunk bounds.
+- [x] Validator result PASS: 10,632 chunks, 72,109,637 bytes; 41,025 unique road IDs, 166,192 unique building IDs, 4,574 unique waterway IDs, 7,309 place points and 4,765 named places.
+- [x] Quality CI also passed after the mission compass update. These are code/data integrity checks, not browser or Android runtime performance tests.
+- [ ] Need runtime testing in a browser and on Samsung S22 Ultra; test chunk transitions, interior entry, vehicle control, NPC dialogue, target progression, FPS and memory.
+- [ ] Need DEM terrain and connected road routing; compass bearing is straight-line guidance, not a navigable route.
