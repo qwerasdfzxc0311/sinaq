@@ -185,17 +185,62 @@ def belongs_to_parent(feature: dict) -> bool:
             return True
     return False
 
+def outer_rings(feature: dict) -> list:
+    geometry = feature.get("geometry") or {}
+    kind = geometry.get("type")
+    coordinates = geometry.get("coordinates")
+    if kind == "Polygon":
+        return [polygon[0] for polygon in [coordinates] if polygon]
+    if kind == "MultiPolygon":
+        return [polygon[0] for polygon in coordinates if polygon]
+    return []
+
+def point_in_ring(lon: float, lat: float, ring: list) -> bool:
+    inside = False
+    j = len(ring) - 1
+    for i, point in enumerate(ring):
+        x1, y1 = float(point[0]), float(point[1])
+        x2, y2 = float(ring[j][0]), float(ring[j][1])
+        cross = (lon - x1) * (y2 - y1) - (lat - y1) * (x2 - x1)
+        if abs(cross) < 1e-10 and min(x1, x2) - 1e-10 <= lon <= max(x1, x2) + 1e-10 and min(y1, y2) - 1e-10 <= lat <= max(y1, y2) + 1e-10:
+            return True
+        if (y1 > lat) != (y2 > lat):
+            at_x = (x2 - x1) * (lat - y1) / (y2 - y1) + x1
+            if lon < at_x:
+                inside = not inside
+        j = i
+    return inside
+
+parent_rings = outer_rings(parent)
+if not parent_rings:
+    raise RuntimeError("Karakalpakstan ADM1 parent has no exterior polygon")
+def in_parent(point: list) -> bool:
+    return any(point_in_ring(float(point[0]), float(point[1]), ring) for ring in parent_rings)
+
 selected = []
-for feature in downloaded["ADM2"].get("features", []):
-    if belongs_to_parent(feature):
+all_adm2 = downloaded["ADM2"].get("features", [])
+for feature in all_adm2:
+    rings = outer_rings(feature)
+    points = [point for ring in rings for point in ring]
+    if not points:
+        continue
+    inside_count = sum(1 for point in points if in_parent(point))
+    # ADM2 districts are nested in the ADM1 parent. A majority-of-vertices test
+    # tolerates slight source-version differences along shared administrative edges.
+    if inside_count / len(points) >= 0.50:
         valid_geometry(feature)
         props = feature.get("properties") or {}
         source_name = str(props.get("shapeName", ""))
         props["displayName"] = EXPECTED.get(norm(source_name), source_name)
         props["sourceName"] = source_name
-        props["parentShapeId"] = parent_id
         selected.append(feature)
 
+if not selected:
+    print("ADM1 parent properties:", json.dumps(parent.get("properties", {}), ensure_ascii=False))
+    print("ADM2 sample properties:", json.dumps(
+        [feature.get("properties", {}) for feature in all_adm2[:8]], ensure_ascii=False
+    ))
+    raise RuntimeError("No ADM2 features intersect the Republic of Karakalpakstan parent polygon")
 if not 14 <= len(selected) <= 20:
     raise RuntimeError(f"Unexpected Karakalpakstan ADM2 count: {len(selected)}")
 selected.sort(key=lambda feature: norm(feature.get("properties", {}).get("displayName", "")))
