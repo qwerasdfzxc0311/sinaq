@@ -20,8 +20,11 @@ import kotlin.math.min
 import kotlin.math.sin
 
 private data class TerrainChunk(val minX:Float,val minZ:Float,val spacing:Float,val heights:IntArray,val width:Int,val height:Int,val nodata:Int)
-private data class BuildingBox(val minX:Float,val maxX:Float,val minZ:Float,val maxZ:Float)
-private data class Pedestrian(val x:Float,val z:Float,val phase:Float)
+private data class BuildingBox(val minX:Float,val maxX:Float,val minZ:Float,val maxZ:Float,val polygon:FloatArray)
+private data class Pedestrian(
+    var x:Float,var z:Float,val originX:Float,val originZ:Float,val phase:Float,
+    var heading:Float,var stateTimer:Float,val speed:Float,val kind:String
+)
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
@@ -97,12 +100,17 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(frame.interact) {
             if(inVehicle) { inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; player=player.copy(x=player.x+3f,z=player.z+2f) }
             else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) { inVehicle=true; player=player.copy(x=vehicleX,z=vehicleZ) }
+            else {
+                val nearby=pedestrians.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+                if(nearby!=null&&hypot(nearby.x-player.x,nearby.z-player.z)<5f) GameTelemetry.notice=dialogueFor(nearby)
+            }
         }
         val speed=if(inVehicle)15f else if(frame.sprint)7.2f else 3.6f
         val heading=if(inVehicle)player.yaw+frame.moveX*dt*1.65f else cameraYaw
         val candidate=PlayerMotion.step(player,frame.moveX,frame.moveY,heading,speed,dt)
         if(!isBlocked(candidate.x,candidate.z)) player=candidate
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
+        updatePedestrians(dt)
         if(!inVehicle) {
             if(frame.jump&&grounded) { verticalVelocity=6.2f; grounded=false }
             if(!grounded) {
@@ -183,7 +191,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     val levels=tags.optString("building:levels","").toFloatOrNull()
                     val height=(levels?.times(3f)?: (3.4f+(item.optString("id").hashCode().absoluteValue%4)*.75f)).coerceIn(2.8f,36f)
                     addBuilding(buildingVertices,polygon,terrainAt(centerX,centerZ)+.10f,height)
-                    buildingBoxes.add(BuildingBox(minBX,maxBX,minBZ,maxBZ))
+                    val footprint=polygon.dropLast(1).ifEmpty{polygon}
+                    val flat=FloatArray(footprint.size*2)
+                    footprint.forEachIndexed{index,p->flat[index*2]=p.x;flat[index*2+1]=p.z}
+                    buildingBoxes.add(BuildingBox(minBX,maxBX,minBZ,maxBZ,flat))
                 }
                 val places=chunk.optJSONArray("places")?:JSONArray()
                 for(i in 0 until places.length() step 95) {
@@ -191,7 +202,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     if(coords.length()<2) continue
                     val point=WorldProjection.toLocal(coords.optDouble(0),coords.optDouble(1))
                     if(point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f))
-                        pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,i*.37f))
+                        pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,point.x,point.z,i*.37f,(i%8)*PI.toFloat()/4f,0f,.35f+(i%4)*.12f,item.optString("kind","place")))
                 }
             } catch(_:Exception) {
                 // One corrupt optional chunk must not stop the Android app from launching.
@@ -303,11 +314,34 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             drawBox(lx,y+.35f,lz,.48f,.48f,.75f,yaw,.06f,.07f,.07f)
         }
     }
+    private fun updatePedestrians(dt:Float) {
+        for(npc in pedestrians) {
+            npc.stateTimer+=dt
+            if(npc.stateTimer>2.4f+(npc.phase%1.7f)) {
+                npc.heading+=sin(npc.phase+npc.stateTimer)*1.15f
+                npc.stateTimer=0f
+            }
+            val nx=npc.x+sin(npc.heading)*npc.speed*dt
+            val nz=npc.z-cos(npc.heading)*npc.speed*dt
+            val fromHome=hypot(nx-npc.originX,nz-npc.originZ)
+            if(fromHome>13f||isPointBlocked(nx,nz,.35f)) npc.heading+=2.25f
+            else { npc.x=nx; npc.z=nz }
+        }
+    }
+    private fun dialogueFor(npc:Pedestrian):String = when(npc.kind) {
+        "school","kindergarten" -> "Jolawshı: Mektep jaǵında abaylap júriń."
+        "shop","supermarket","marketplace" -> "Jolawshı: Bazardıń jaǵındaǵı kóshelerdi jaqsı bilesiz be?"
+        "cafe","restaurant" -> "Jolawshı: Qaladaǵı eski kóshelerdi izlep júrmin."
+        else -> "Jolawshı: Nókiste adamnan jol sorawǵa boladı."
+    }
     private fun drawPedestrians() {
         for(npc in pedestrians) {
-            val bob=abs(sin(elapsed*2f+npc.phase))*.06f; val y=terrainAt(npc.x,npc.z)+bob
-            drawBox(npc.x,y+.72f,npc.z,.36f,.82f,.28f,npc.phase,.50f,.31f,.18f)
-            drawBox(npc.x,y+1.28f,npc.z,.28f,.28f,.28f,npc.phase,.73f,.57f,.43f)
+            val walk=sin(elapsed*5f+npc.phase)*.22f
+            val bob=abs(sin(elapsed*5f+npc.phase))*.045f
+            val y=terrainAt(npc.x,npc.z)+bob
+            drawBox(npc.x,y+.72f,npc.z,.36f,.82f,.28f,npc.heading,.50f,.31f,.18f)
+            drawBox(npc.x,y+1.28f,npc.z,.28f,.28f,.28f,npc.heading,.73f,.57f,.43f)
+            drawBox(npc.x+sin(npc.heading)*walk*.35f,y+.20f,npc.z+cos(npc.heading)*walk*.35f,.13f,.38f,.15f,npc.heading,.12f,.14f,.16f)
         }
     }
     private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float) {
@@ -321,10 +355,28 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36); GLES20.glDisableVertexAttribArray(positionAttribute)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
-    private fun isBlocked(x:Float,z:Float):Boolean {
-        val radius=if(inVehicle)1.6f else .8f
-        for(box in buildingBoxes) if(x>=box.minX-radius&&x<=box.maxX+radius&&z>=box.minZ-radius&&z<=box.maxZ+radius)return true
+    private fun isBlocked(x:Float,z:Float):Boolean = isPointBlocked(x,z,if(inVehicle)1.6f else .8f)
+    private fun isPointBlocked(x:Float,z:Float,radius:Float):Boolean {
+        for(box in buildingBoxes) {
+            if(x<box.minX-radius||x>box.maxX+radius||z<box.minZ-radius||z>box.maxZ+radius)continue
+            if(pointInsidePolygon(x-radius,z-radius,box.polygon)||pointInsidePolygon(x+radius,z-radius,box.polygon)||
+                pointInsidePolygon(x-radius,z+radius,box.polygon)||pointInsidePolygon(x+radius,z+radius,box.polygon))return true
+        }
         return false
+    }
+    private fun pointInsidePolygon(x:Float,z:Float,polygon:FloatArray):Boolean {
+        var inside=false
+        val count=polygon.size/2
+        if(count<3)return false
+        var j=count-1
+        for(i in 0 until count) {
+            val xi=polygon[i*2]; val zi=polygon[i*2+1]
+            val xj=polygon[j*2]; val zj=polygon[j*2+1]
+            val crosses=(zi>z)!=(zj>z) && x<(xj-xi)*(z-zi)/(zj-zi+1e-8f)+xi
+            if(crosses)inside=!inside
+            j=i
+        }
+        return inside
     }
     private fun uploadBuffer(buffer:FloatBuffer,usage:Int):Int {
         if(buffer.capacity()==0)return 0
