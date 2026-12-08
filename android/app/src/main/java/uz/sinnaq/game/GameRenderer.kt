@@ -358,25 +358,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun isBlocked(x:Float,z:Float):Boolean = isPointBlocked(x,z,if(inVehicle)1.6f else .8f)
     private fun isPointBlocked(x:Float,z:Float,radius:Float):Boolean {
         for(box in buildingBoxes) {
-            if(x<box.minX-radius||x>box.maxX+radius||z<box.minZ-radius||z>box.maxZ+radius)continue
-            if(pointInsidePolygon(x-radius,z-radius,box.polygon)||pointInsidePolygon(x+radius,z-radius,box.polygon)||
-                pointInsidePolygon(x-radius,z+radius,box.polygon)||pointInsidePolygon(x+radius,z+radius,box.polygon))return true
+            if(FootprintCollision.blocks(x,z,radius,box.minX,box.maxX,box.minZ,box.maxZ,box.polygon))return true
         }
         return false
-    }
-    private fun pointInsidePolygon(x:Float,z:Float,polygon:FloatArray):Boolean {
-        var inside=false
-        val count=polygon.size/2
-        if(count<3)return false
-        var j=count-1
-        for(i in 0 until count) {
-            val xi=polygon[i*2]; val zi=polygon[i*2+1]
-            val xj=polygon[j*2]; val zj=polygon[j*2+1]
-            val crosses=(zi>z)!=(zj>z) && x<(xj-xi)*(z-zi)/(zj-zi+1e-8f)+xi
-            if(crosses)inside=!inside
-            j=i
-        }
-        return inside
     }
     private fun uploadBuffer(buffer:FloatBuffer,usage:Int):Int {
         if(buffer.capacity()==0)return 0
