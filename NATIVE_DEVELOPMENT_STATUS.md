@@ -199,3 +199,11 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Added `SpaceflightSystem` launch checks and ascent/orbit/transit/approach/landing/abort phases with representative nominal mission durations. This is a tested simulation foundation, not yet connected to a physical launchpad, rocket vehicle, spacecraft cockpit, orbital rendering or interactive planet travel.
 - Added unit tests for clock, orbital positions, lunar phase, globe coordinates, solar elevation and spaceflight transitions. Weather is deterministic and currently changes visual sky tint only; precipitation particles, wind, snow accumulation and ground wetness are not yet implemented.
 - Main code commits: 9036d6ebc497172d1b06d6cd7b09b8c86c821a4b, ba8ea20025f9e3fb312bd6664298945966bfd622, 84f944e93a0f78aebdb0b6ce0f1ab1d599cf8a9b, 5ee9c0deacd9a905544b7724af49e4d3c32884ca, b77dec8a267b43023f89267ddc083d2aa227bcb6, bb9ca9a3ecdb0d9ca7ef12ad10b34d2b72434614, f05ac0977520b0866000a0736e85557d818953a2.
+
+## Solar-system overview UI — 2026-12-08
+
+- Added a KOINOT touch control to open a schematic solar-system panel. It plots the eight planets on logarithmically compressed orbit rings using the current simulated orbital day, lists planet names and displays lunar illumination and representative transit times.
+- The panel is a 2D Android Canvas schematic; it is not a 3D globe, textured planetarium, interactive planetary landing map or connected spacecraft cockpit.
+- Moon heliocentric position now combines Earth's orbit with the Moon's geocentric orbit; lunar illumination is phase-corrected so the model starts at full illumination and reaches new illumination at half the synodic approximation.
+- CI run #304 (48102504402) queued for the current solar-panel and orbital changes; compilation/test status pending.
+- UI and orbital commits: d9d8cb3313f28b9cba859d4ee2688dc6c1a3f4ef, 2cc0595c472a386394498b413c1e987cfd20459d, cec67ca3cd26efe1ddbe23e18409e04d7164fdbb, e5100172a6a7d3d187adcff520faf2f429cf42d5.
