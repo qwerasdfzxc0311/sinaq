@@ -13,3 +13,13 @@
 - Boundary GeoJSON SHA-256: c71fc3cb16cde4cbaa32b1f2a3f7a9e4dcf7da624ebc818bf51de6e210fd948a
 - Build timestamp (UTC): 2026-12-08T07:03:58Z
 - Build output: 2 km chunks, local equirectangular metres centred on Nukus for chunk indexing, WGS84 longitude/latitude retained for game geometry.
+
+
+## Generated dataset validation
+- Chunk count: 10,632
+- Chunk JSON total size: 72,109,637 bytes; largest chunk: 1,528,383 bytes
+- Unique road feature IDs: 41,025 (61,784 clipped chunk records)
+- Unique building feature IDs: 166,192 (169,339 clipped chunk records)
+- Unique waterway feature IDs: 4,574 (11,514 clipped chunk records)
+- Place/POI points: 7,309; named places in searchable index: 4,765
+- Coordinate/chunk-boundary and manifest integrity validation: PASS, GitHub Actions run 48008255398 (2026-12-08)
