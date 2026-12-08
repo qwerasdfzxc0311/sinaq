@@ -16,9 +16,10 @@ class GameSaveDataTest {
         assertEquals(42f,safe.vehicleSpeed,0f)
     }
     @Test fun preservesValidPlayerAndVehicleState() {
-        val safe=GameSaveData(playerX=-120f,playerZ=240f,missionIndex=12,inVehicle=true,vehicleX=12f,vehicleZ=56f,vehicleYaw=.7f,vehicleSpeed=18f,storyFlags=setOf("trust_local","source_protected")).sanitized()
+        val safe=GameSaveData(playerX=-120f,playerZ=240f,missionIndex=12,inVehicle=true,vehicleX=12f,vehicleZ=56f,vehicleYaw=.7f,vehicleSpeed=18f,storyFlags=setOf("trust_local","source_protected"),missionTargetX=123f,missionTargetZ=-456f,missionPoiId="poi-123").sanitized()
         assertEquals(-120f,safe.playerX,0f); assertEquals(240f,safe.playerZ,0f)
         assertEquals(12,safe.missionIndex); assertTrue(safe.inVehicle); assertTrue(safe.storyFlags.contains("trust_local"))
+        assertEquals(123f,safe.missionTargetX,0f); assertEquals(-456f,safe.missionTargetZ,0f); assertEquals("poi-123",safe.missionPoiId)
         assertEquals(12f,safe.vehicleX,0f); assertEquals(56f,safe.vehicleZ,0f); assertEquals(.7f,safe.vehicleYaw,0f); assertEquals(18f,safe.vehicleSpeed,0f)
     }
 }
