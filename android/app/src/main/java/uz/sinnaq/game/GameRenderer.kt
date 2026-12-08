@@ -51,7 +51,6 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var surfaceWidth=1; private var surfaceHeight=1
     private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
     private val storyFlags=mutableSetOf<String>()
-    private var currentMissionPoiId:String?=null
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
     private var missionTargetId:String?=null
     private var choicePending=false; private var campaignComplete=false
@@ -65,7 +64,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
         val saved=saveStore.load()
         player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle; playerHealth=saved.playerHealth; storyFlags.addAll(saved.storyFlags)
-        missionTarget=WorldProjection.LocalPoint(saved.missionTargetX,saved.missionTargetZ); currentMissionPoiId=saved.missionPoiId; campaignComplete=saved.campaignComplete
+        missionTarget=WorldProjection.LocalPoint(saved.missionTargetX,saved.missionTargetZ); missionTargetId=saved.missionPoiId; campaignComplete=saved.campaignComplete
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
         terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; districtBoundaryVbo=0; routeVbo=0
@@ -195,7 +194,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val index=worldDataStore.open()
             worldChunkIndex=index
             val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
-            val targetChunks=if(currentMissionPoiId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
+            val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
             val nearby=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
             loadedChunkIds=nearby.map { it.id }.toSet()
             lastStreamX=player.x; lastStreamZ=player.z
@@ -328,7 +327,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun resolveMissionTarget() {
-        if(currentMissionPoiId!=null)return
+        if(missionTargetId!=null)return
         val selected=NativeMissionCatalog.resolveTarget(missionIndex,missionPois,RoadPoint(player.x,player.z),visitedMissionPoiIds)
         if(selected!=null) {
             missionTarget=WorldProjection.LocalPoint(selected.x,selected.z)
@@ -343,7 +342,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun advanceMission() {
         if(missionIndex<NativeMissionCatalog.steps.lastIndex) {
             missionIndex++
-            currentMissionPoiId=null
+            missionTargetId=null
             choicePending=false
             GameTelemetry.choicePrompt=""; GameTelemetry.choiceA=""; GameTelemetry.choiceB=""
             resolveMissionTarget()
