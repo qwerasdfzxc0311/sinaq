@@ -3,6 +3,7 @@ package uz.sinnaq.game
 import android.content.pm.ActivityInfo
 import android.opengl.GLSurfaceView
 import android.view.ViewGroup
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import org.json.JSONObject
@@ -24,6 +25,14 @@ class GameLaunchTest {
             val root = content.getChildAt(0) as ViewGroup
             assertTrue(root.getChildAt(0) is GLSurfaceView)
         }
+    }
+
+    @Test fun rendererLoadsOfflineNukusRoadsAndBuildings() {
+        val deadline=System.currentTimeMillis()+30000
+        while(!GameTelemetry.worldLoaded && System.currentTimeMillis()<deadline) SystemClock.sleep(200)
+        assertTrue(GameTelemetry.worldLoaded)
+        assertTrue(GameTelemetry.loadedRoads>3000)
+        assertTrue(GameTelemetry.loadedBuildings>9000)
     }
 
     @Test fun includesOfflineNukusMapAsset() {
