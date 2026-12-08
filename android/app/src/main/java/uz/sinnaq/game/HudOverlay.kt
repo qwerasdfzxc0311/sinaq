@@ -10,6 +10,7 @@ import android.view.View
 class HudOverlay(context: Context, private val input: GameInput) : View(context) {
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private val density=resources.displayMetrics.density
+    private var settingsOpen=false
     init { isClickable=true }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -32,6 +33,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xFFE5ECE6.toInt(); paint.textSize=8f*d
         canvas.drawText("HP ${GameTelemetry.health}",235f*d,97f*d,paint)
         drawButton(canvas,w*.51f,39f*d,27f*d,"SAQLAW")
+        drawButton(canvas,w*.60f,39f*d,27f*d,"SET")
         if(GameTelemetry.notice.isNotEmpty()) { paint.color=0xFFE5ECE6.toInt(); paint.textSize=10f*d; canvas.drawText(GameTelemetry.notice,w*.43f,h-45f*d,paint) }
         paint.color=0xB0182425.toInt()
         canvas.drawRoundRect(RectF(w-170f*d,14f*d,w-18f*d,86f*d),12f*d,12f*d,paint)
@@ -62,6 +64,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xAA0E1718.toInt(); canvas.drawRoundRect(RectF(w*.38f,h-34f*d,w*.63f,h-10f*d),8f*d,8f*d,paint)
         paint.color=0xFFE0E8E2.toInt(); paint.textSize=9f*d
         canvas.drawText("KAMERA: OŃ JAQTA SÚYREŃ",w*.397f,h-18f*d,paint)
+        if(settingsOpen) drawSettingsPanel(canvas,w,h,d)
         postInvalidateOnAnimation()
     }
     private fun drawDialoguePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
@@ -160,7 +163,62 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xFFEAF0E9.toInt(); paint.textSize=10f*density; paint.isFakeBoldText=true
         canvas.drawText(label,x-paint.measureText(label)/2f,y+4f*density,paint); paint.isFakeBoldText=false
     }
-    override fun onTouchEvent(event:android.view.MotionEvent):Boolean = input.onTouchEvent(event,width,height)
+    private fun drawSettingsPanel(canvas:Canvas,w:Float,h:Float,d:Float) {
+        paint.color=0xCC050A0B.toInt()
+        canvas.drawRect(0f,0f,w,h,paint)
+        val left=w*.29f; val top=h*.13f; val right=w*.71f; val bottom=h*.88f
+        paint.color=0xF01A2828.toInt()
+        canvas.drawRoundRect(RectF(left,top,right,bottom),18f*d,18f*d,paint)
+        paint.color=0xFF8DE0C2.toInt(); paint.textSize=17f*d; paint.isFakeBoldText=true
+        canvas.drawText("O'YIN SOZLAMALARI",left+22f*d,top+32f*d,paint)
+        paint.isFakeBoldText=false; paint.textSize=11f*d; paint.color=0xFFEAF0E9.toInt()
+        val rows=listOf(
+            "Kamera sezgirligi: ${"%.1f".format(GameSettings.lookSensitivity)}   [ − / + ]",
+            "Kamera Y teskari: ${if(GameSettings.invertCameraY) "ON" else "OFF"}",
+            "Vibratsiya: ${if(GameSettings.vibrationEnabled) "ON" else "OFF"}",
+            "Nishonga yordam: ${if(GameSettings.aimAssistEnabled) "ON" else "OFF"}",
+            "Avto-saqlash: ${if(GameSettings.autoSaveEnabled) "ON" else "OFF"}",
+            "Grafika: ${listOf("TEJAMKOR","BALANS","YUQORI")[GameSettings.graphicsQuality]}",
+            "Joystick o'lchami: ${"%.1f".format(GameSettings.joystickSize)}   [ − / + ]"
+        )
+        rows.forEachIndexed { i,label ->
+            val y=top+(75f+i*34f)*d
+            paint.color=0xFF263A38.toInt()
+            canvas.drawRoundRect(RectF(left+12f*d,y-19f*d,right-12f*d,y+8f*d),7f*d,7f*d,paint)
+            paint.color=0xFFEAF0E9.toInt()
+            canvas.drawText(label,left+23f*d,y,paint)
+        }
+        paint.color=0xFF8DE0C2.toInt(); paint.textSize=10f*d; paint.isFakeBoldText=true
+        canvas.drawText("YOPISH",right-70f*d,bottom-16f*d,paint)
+        paint.isFakeBoldText=false
+    }
+    override fun onTouchEvent(event:android.view.MotionEvent):Boolean {
+        if(event.actionMasked!=android.view.MotionEvent.ACTION_DOWN) {
+            if(settingsOpen) return true
+            return input.onTouchEvent(event,width,height)
+        }
+        val x=event.x; val y=event.y; val w=width.toFloat(); val h=height.toFloat(); val d=density
+        if(settingsOpen) {
+            val top=h*.13f
+            val row=((y-top-55f*d)/(34f*d)).toInt()
+            when(row) {
+                0 -> if(x<w*.50f) GameSettings.adjustSensitivity(context,-.4f) else GameSettings.adjustSensitivity(context,.4f)
+                1 -> GameSettings.toggleInvertY(context)
+                2 -> GameSettings.toggleVibration(context)
+                3 -> GameSettings.toggleAimAssist(context)
+                4 -> GameSettings.toggleAutoSave(context)
+                5 -> GameSettings.cycleGraphics(context)
+                6 -> if(x<w*.50f) GameSettings.adjustJoystick(context,-.1f) else GameSettings.adjustJoystick(context,.1f)
+                else -> settingsOpen=false
+            }
+            invalidate()
+            return true
+        }
+        if(x>w*.565f && x<w*.635f && y<62f*d) {
+            settingsOpen=true; invalidate(); return true
+        }
+        return input.onTouchEvent(event,width,height)
+    }
 }
 object GameTelemetry {
     @Volatile var mission:String="Qaytish · Qalaǵa kiriw"
