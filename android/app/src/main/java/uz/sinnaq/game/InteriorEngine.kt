@@ -1,0 +1,122 @@
+package uz.sinnaq.game
+
+import kotlin.math.hypot
+
+data class InteriorObject(
+    val x:Float,val y:Float,val z:Float,
+    val width:Float,val height:Float,val depth:Float,
+    val yaw:Float=0f,
+    val red:Float=.42f,val green:Float=.34f,val blue:Float=.24f
+)
+
+data class InteriorRoom(
+    val name:String,
+    val kind:String,
+    val objects:List<InteriorObject>,
+    val halfWidth:Float=6f,
+    val halfDepth:Float=5f,
+    val wallHeight:Float=3.2f
+)
+
+object InteriorEngine {
+    fun build(place:MissionPoi):InteriorRoom {
+        val kind=place.kind.lowercase()
+        val type=when {
+            kind in setOf("shop","supermarket","convenience","marketplace","pharmacy","clothes","bakery") -> "shop"
+            kind in setOf("restaurant","cafe","fast_food","food_court") -> "restaurant"
+            kind in setOf("bank","atm","bureau_de_change") -> "bank"
+            kind in setOf("hospital","clinic","doctors","dentist") -> "clinic"
+            kind in setOf("school","college","university","kindergarten") -> "school"
+            kind in setOf("police","fire_station") -> "public_service"
+            kind in setOf("hotel","guest_house","hostel") -> "hotel"
+            kind in setOf("museum","arts_centre","gallery","library") -> "culture"
+            else -> "residential"
+        }
+        val objects=mutableListOf<InteriorObject>()
+        fun box(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,r:Float,g:Float,b:Float,yaw:Float=0f) {
+            objects.add(InteriorObject(x,y,z,w,h,d,yaw,r,g,b))
+        }
+
+        // A walkable room with an actual doorway opening on the south wall.
+        box(0f,-.16f,0f,12f,.3f,10f,.31f,.29f,.25f)
+        box(0f,1.6f,-5f,12f,3.2f,.24f,.68f,.61f,.48f)
+        box(-6f,1.6f,0f,.24f,3.2f,10f,.58f,.52f,.42f)
+        box(6f,1.6f,0f,.24f,3.2f,10f,.58f,.52f,.42f)
+        box(-5.1f,1.6f,5f,1.8f,3.2f,.24f,.68f,.61f,.48f)
+        box(5.1f,1.6f,5f,1.8f,3.2f,.24f,.68f,.61f,.48f)
+        box(0f,2.9f,5f,2.4f,.6f,.24f,.68f,.61f,.48f)
+        box(-5.7f,.18f,-4.65f,.55f,.18f,.35f,.25f,.23f,.19f)
+        box(5.7f,.18f,-4.65f,.55f,.18f,.35f,.25f,.23f,.19f)
+
+        when(type) {
+            "shop" -> {
+                box(0f,.62f,2.6f,4.6f,1.15f,.8f,.42f,.25f,.12f)
+                for(i in 0..2) box(-4.7f,.95f,-2.8f+i*1.65f,.75f,1.8f,.55f,.35f,.25f,.15f)
+                for(i in 0..2) box(4.7f,.95f,-2.8f+i*1.65f,.75f,1.8f,.55f,.35f,.25f,.15f)
+                box(-2.5f,1.35f,-4.35f,1.3f,2.5f,.35f,.26f,.34f,.32f)
+            }
+            "restaurant" -> {
+                for(x in listOf(-2.7f,2.7f)) for(z in listOf(-2.1f,1.1f)) {
+                    box(x,.55f,z,1.65f,.16f,1.25f,.38f,.22f,.12f)
+                    box(x-1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
+                    box(x+1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
+                }
+                box(0f,1.3f,-4.55f,3.8f,2.4f,.3f,.28f,.24f,.18f)
+            }
+            "bank" -> {
+                box(0f,.68f,2.5f,7.8f,1.3f,.75f,.34f,.35f,.32f)
+                for(x in listOf(-2.5f,0f,2.5f)) box(x,1.45f,2.1f,.08f,1.1f,.08f,.72f,.65f,.5f)
+                box(0f,1.25f,-4.45f,5.5f,2.2f,.35f,.3f,.33f,.31f)
+            }
+            "clinic" -> {
+                for(x in listOf(-3f,0f,3f)) {
+                    box(x,.32f,-1.4f,2.1f,.45f,3.4f,.78f,.76f,.68f)
+                    box(x,.78f,-2.55f,2.1f,.16f,1.0f,.88f,.88f,.8f)
+                    box(x,.65f,-3.35f,.18f,.9f,.18f,.55f,.55f,.52f)
+                }
+                box(4.8f,.75f,2.4f,1.2f,1.5f,.6f,.7f,.72f,.68f)
+            }
+            "school" -> {
+                for(x in listOf(-3f,0f,3f)) for(z in listOf(-2f,1f)) {
+                    box(x,.55f,z,1.6f,.16f,.9f,.45f,.29f,.16f)
+                    box(x,.95f,z-.42f,.42f,.9f,.4f,.22f,.17f,.12f)
+                }
+                box(0f,1.5f,-4.55f,4.8f,1.4f,.25f,.12f,.24f,.18f)
+            }
+            "public_service" -> {
+                box(0f,.62f,2.4f,6.8f,1.2f,.65f,.32f,.34f,.31f)
+                box(-4.4f,.85f,-3.3f,1.0f,1.7f,1.0f,.28f,.3f,.29f)
+                box(4.4f,.85f,-3.3f,1.0f,1.7f,1.0f,.28f,.3f,.29f)
+            }
+            "hotel" -> {
+                for(x in listOf(-2.6f,2.6f)) {
+                    box(x,.38f,-1.2f,2.4f,.55f,3.6f,.56f,.45f,.34f)
+                    box(x,.78f,-2.35f,2.35f,.22f,1.0f,.86f,.84f,.77f)
+                    box(x+1.5f,.48f,.9f,.7f,.85f,.7f,.3f,.22f,.14f)
+                }
+                box(0f,1.0f,-4.55f,3.2f,1.9f,.35f,.35f,.25f,.16f)
+            }
+            "culture" -> {
+                for(x in listOf(-3f,0f,3f)) {
+                    box(x,.5f,-1.5f,1.8f,.9f,1.2f,.45f,.34f,.22f)
+                    box(x,1.2f,-1.5f,1.3f,.08f,.85f,.8f,.67f,.42f)
+                }
+                box(0f,1.25f,-4.5f,4.5f,2.2f,.3f,.24f,.29f,.25f)
+            }
+            else -> {
+                box(0f,.5f,1.2f,2.8f,.7f,1.3f,.36f,.25f,.17f)
+                box(0f,.48f,-2.2f,2.2f,.8f,1.0f,.48f,.36f,.24f)
+                box(-4.5f,.8f,-3.6f,1.2f,1.6f,.8f,.32f,.24f,.16f)
+                box(4.5f,.7f,1.0f,1.0f,1.4f,.8f,.3f,.25f,.19f)
+            }
+        }
+        return InteriorRoom(place.name.ifBlank { "Imarat ishki bólimi" },type,objects)
+    }
+
+    fun canMove(x:Float,z:Float,room:InteriorRoom):Boolean =
+        x.isFinite() && z.isFinite() && x in (-room.halfWidth+1f)..(room.halfWidth-1f) &&
+            z in (-room.halfDepth+1f)..(room.halfDepth-1f)
+
+    fun atExit(x:Float,z:Float,room:InteriorRoom):Boolean =
+        hypot(x,z-room.halfDepth+.65f)<1.8f
+}
