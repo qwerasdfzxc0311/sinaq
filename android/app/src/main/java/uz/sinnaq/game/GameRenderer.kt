@@ -50,6 +50,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
     private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
+    private var globalMissionPois:List<MissionPoi> = emptyList()
     private val storyFlags=mutableSetOf<String>()
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
     private var missionTargetId:String?=null
@@ -204,6 +205,13 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val chunkSources:List<Pair<String,String?>> = try {
             val index=worldDataStore.open()
             worldChunkIndex=index
+            ensureDistrictIndex()
+            if(globalMissionPois.isEmpty()) {
+                globalMissionPois=worldDataStore.readPlaceIndex().map { poi ->
+                    poi.copy(district=districtIndex?.findAt(poi.x,poi.z))
+                }
+            }
+            if(globalMissionPois.isNotEmpty()) missionPois.addAll(globalMissionPois)
             val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
             val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
             val nearby=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
@@ -304,7 +312,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     if(point.x in minX..(minX+2000f)&&point.z in minZ..(minZ+2000f)) {
                         val id="$asset:${item.optString("id",i.toString())}"
                         val kind=item.optString("kind","")
-                        missionPois.add(MissionPoi(id,item.optString("name",kind),kind,point.x,point.z))
+                        if(globalMissionPois.isEmpty()) missionPois.add(MissionPoi(id,item.optString("name",kind),kind,point.x,point.z))
                         if(i%95==0 && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f))
                             pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,point.x,point.z,i*.37f,(i%8)*PI.toFloat()/4f,0f,.35f+(i%4)*.12f,kind))
                     }
@@ -343,6 +351,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(selected!=null) {
             missionTarget=WorldProjection.LocalPoint(selected.x,selected.z)
             missionTargetId=selected.id
+            GameTelemetry.missionPoiCount=missionPois.size
+            GameTelemetry.missionTargetDistrict=selected.district ?: "District data unavailable"
             visitedMissionPoiIds.add(selected.id)
             GameTelemetry.notice=NativeMissionCatalog.step(missionIndex).objective
         } else {
@@ -408,17 +418,20 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         else GameTelemetry.notice=choice.outcome
     }
 
-    private fun buildDistrictBoundaryVertices():MutableList<Float> {
-        if(districtIndex==null) {
-            try {
-                districtIndex=DistrictBoundaryIndex(DistrictBoundaryStore(context).load())
-                GameTelemetry.districtCount=districtIndex?.size ?: 0
-            } catch(error:Exception) {
-                GameTelemetry.districtCount=0
-                GameTelemetry.notice="ADM2 boundary data unavailable"
-                return mutableListOf()
-            }
+    private fun ensureDistrictIndex() {
+        if(districtIndex!=null)return
+        try {
+            districtIndex=DistrictBoundaryIndex(DistrictBoundaryStore(context).load())
+            GameTelemetry.districtCount=districtIndex?.size ?: 0
+        } catch(error:Exception) {
+            GameTelemetry.districtCount=0
+            GameTelemetry.notice="ADM2 boundary data unavailable"
         }
+    }
+
+    private fun buildDistrictBoundaryVertices():MutableList<Float> {
+        ensureDistrictIndex()
+        if(districtIndex==null)return mutableListOf()
         val out=mutableListOf<Float>()
         val tiles=terrainChunks.toList()
         for(district in districtIndex?.all().orEmpty()) for(ring in district.polygons) {
