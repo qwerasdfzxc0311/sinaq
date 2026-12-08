@@ -172,13 +172,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val atMissionTarget=!campaignComplete&&hypot(player.x-missionTarget.x,player.z-missionTarget.z)<12f
             if(atMissionTarget && (activeStep.actionType!=MissionActionType.DRIVE || inVehicle)) {
                 if(inVehicle && activeStep.actionType!=MissionActionType.DRIVE) {
-                    inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f
-                    player=player.copy(x=player.x+3f,z=player.z+2f)
-                    GameTelemetry.notice="Kólikten túsildi · Ámel basıp tapsırmanı dawam etiń"
+                    if(exitVehicleSafely()) handleMissionInteraction(activeStep)
                 } else handleMissionInteraction(activeStep)
             } else if(inVehicle) {
-                inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f
-                player=player.copy(x=player.x+3f,z=player.z+2f)
+                exitVehicleSafely()
             } else {
                 val nearbyPoi=globalMissionPois.asSequence()
                     .filter { isEnterablePoi(it) }
@@ -271,6 +268,21 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.inVehicle=false
         GameTelemetry.notice="${poi.name}: imarat ishine kirdińiz · Esikke barıp ÁMEL basıń"
     }
+    private fun exitVehicleSafely():Boolean {
+        val exit=VehicleExitPlanner.find(player.x,player.z,player.yaw) { x,z,radius ->
+            isPointBlocked(x,z,radius)
+        }
+        if(exit==null) {
+            GameTelemetry.notice="Kólikten shıǵıw ushın qáwipsiz orın joq"
+            return false
+        }
+        inVehicle=false
+        vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f
+        player=player.copy(x=exit.x,z=exit.z)
+        GameTelemetry.notice="Kólikten qáwipsiz shıǵıldı"
+        return true
+    }
+
     private fun updateInterior(dt:Float,frame:InputFrame) {
         val room=activeInterior ?: return
         if(frame.interact && InteriorEngine.atExit(interiorPlayerX,interiorPlayerZ,room)) {
