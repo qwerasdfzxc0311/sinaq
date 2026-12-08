@@ -32,8 +32,8 @@ Primary deliverable: installable Android APK (Kotlin + OpenGL ES 3). No WebView/
 ## Verified CI and APK
 - Run #14 (48029225174): SUCCESS, native unit tests, APK build and artifact upload.
 - Run #17 (48029557375): SUCCESS, native unit tests, APK build and artifact upload.
-- Artifact #17: SINNAQ-native-debug-apk; APK 2,034,683 bytes; SHA-256 46150b12b979db41c62a0504f80fdd5e35159d6ce9b5bb329fbcfe896f1c3b47; source commit 57c5e2eaeac1f177b8e8c809d5d11a90ed54da2b.
-- Run #180 (48042590033): asset validation, boundary build, full offline world archive, JVM tests and APK assembly succeeded; emulator smoke test was in progress at last check. Final result and artifact upload not yet confirmed.
+- Artifact #17: SINNAQ-native-debug-apk; APK 2,034,683 bytes; SHA-256 46150b12b979db41c62a0504f80fdd5e35159d6ce9b5bb329fbcfe896f1c3b47; source commit 57c5e2eaeac1f177b8e8c809d5d11a90ed54da2b. APK ZIP inspection confirmed it contains only four Nukus-area chunk JSON files and no full-region ZIP; it proves native APK packaging, not full-region offline coverage.
+- Run #180 (48042590033): asset validation, boundary build, full offline world archive, JVM tests and APK assembly succeeded; emulator smoke test was in progress at last check. Final result and full-region APK artifact upload not yet confirmed.
 - Changes after run #180: deterministic hostile spawn planner and global player damage cooldown. They require a subsequent CI run.
 
 ## Current-session implementation
