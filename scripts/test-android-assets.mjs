@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {access, readFile} from 'node:fs/promises';
+const base = 'android/app/src/main/assets/game';
+const html = await readFile(base + '/index.html', 'utf8');
+const css = await readFile(base + '/css/style.css', 'utf8');
+const js = await readFile(base + '/js/game.js', 'utf8');
+await access(base + '/vendor/three.module.js');
+await access(base + '/data/world/manifest.json');
+assert.match(html, /"three":"\.\/vendor\/three\.module\.js"/, 'Three.js must load from packaged local assets');
+assert.doesNotMatch(html, /unpkg\.com|cdn\.jsdelivr\.net/, 'HTML must not depend on a CDN');
+assert.doesNotMatch(css, /fonts\.googleapis\.com/, 'CSS must not require Google Fonts');
+assert.match(js, /from 'three'/, 'Game entry must use the import-map package name');
+assert.match(js, /RegionalWorldStream/, 'Regional world module must remain included');
+console.log('Android offline asset package tests passed');
