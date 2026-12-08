@@ -1,31 +1,59 @@
 # SINNAQ — Qaraqalpaqstan: Aqırǵı shegara
 
-SINNAQ — Qaraqalpaqstan geografiyasınan ilham alǵan, úshinshi shaxstan kórinetuǵın ashıq dúnya oyını. Házirgi branch birinshi texnikalıq vertical-slice: Nókis rayonınıń OpenStreetMap jol hám imarat derekleri, 3D qala kórinisi, qaharman basqarıwı, jayaý NPC'ler, tapsırma skeleti, mezgil/hawa rejimleri.
+SINNAQ — Qaraqalpaqstan geografiyasına baylanǵan úshinshi shaxstan kórinetuǵın ashıq dúnya oyını. Házirgi alfa Nókisten baslap real OpenStreetMap jol, imarat, suw jolı hám POI dereklerin 2 km geografiyalıq chunklar menen júkleydi. Oyın ishindegi NPC, transport, imaratqa kiriw hám tapsırma belgileri usı koordinatalarǵa baylanıstırıladı.
 
 ## Iske túsiriw
-Bul statikalıq ES-module web oyını. GitHub Pages yamasa basqa HTTPS statikalıq hostingte ashıladı. Jergilikli test ushın repository root papkasında:
-`python -m http.server 8000`
-soń `http://localhost:8000` ashıń. `file://` arqalı ashıwǵa bolmaydı, sebebi ES modules hám fetch HTTPS/server talap etedi.
+
+Bul statikalıq ES-module web oyını. Repository root papkasında:
+
+```bash
+python -m http.server 8000
+```
+
+soń brauzerde `http://localhost:8000` ashıń. `file://` arqalı ashılmaydı: ES modules hám `fetch()` HTTP/HTTPS server talap etedi. Three.js 0.160.0 CDN importı sebepli birinshi júklewde internet kerek. Regional OSM chunkları repository ishinde saqlanadı.
 
 ## Basqarıw
+
 - WASD / baǵdar kiltleri — júriw
 - SHIFT — tez júriw
 - SPACE — sekiriw
-- E yamasa «Ámel» — tapsırma menen óz-ara baylanısıw
+- E yamasa «Ámel» — imaratqa kiriw/shıǵıw, NPC menen sóylesiw, mashinaǵa miniw
+- V — mashinadan túsip qalıw
+- G — oyın ishindegi policiya waqıyasın baslaw
+- F — policiya uslaw sinawı
 - Mouse súyrew — kamera
 - Telefonda ekran joysticki, «Juwırıw», «Sekiriw», «Ámel» túymeleri
 
-## Dúnya derekleri
-- Nókis oraylıq koordinatası: 42.4619 N, 59.6166 E.
-- Qala kósheleri hám imarat konturları Overpass API arqalı OpenStreetMap'ten júklenedi. Internet yamasa Overpass bolmasa, procedural demo-qala qollanıladı.
-- OSM derekleri OpenStreetMap contributorlarına tiyisli, ODbL litsenziyası menen. Oyın interfeysinde attribution bar.
-- Házirgi Nókis hawa rayı Open-Meteo API arqalı alınıwı múmkin. Bul rejim internet talap etedi; API non-commercial free access shártlerine boysınıń hám attribution talapların tekseriń.
+## Haqıyqıy geografiyalıq derekler
+
+- OpenStreetMap: jol, imarat footprint, suw jolı hám atı bar POI.
+- Geofabrik Uzbekistan PBF extract; build waqtında júklenedi, SHA-256 hám waqıt `data/world/SOURCE_PROVENANCE.md` ishinde jazıladı.
+- geoBoundaries UZB ADM1 Karakalpakstan poligoni; derek metamaǵlıwmatındaǵı shegara jılı 2017. Bul kadastrlıq yamasa házirgi huqıqıy shegara kepilligi emes.
+- `data/world/manifest.json` — chunk sanı, feature count, koordinata origin hám source metadata.
+- `data/world/places-index.json` — atı, til variantları hám koordinataları menen izlew indeksі.
+- `data/world/chunks/<x>/` — 2 km chunk JSON faylları.
+
+OSM derekleri © OpenStreetMap contributors, ODbL 1.0. Attribution hám share-alike talapları saqlanıwı kerek. GeoBoundaries litsenziyası hám derek jılı provenance faylında kórsetiledi.
+
+## Geografiyalıq gameplay
+
+- Jańa chunklar player koordinatasına jaqın bolǵanda júklenedi, uzaq chunklar bosatıladı.
+- OSM building footprintleri 3D shell retinde kórsetiledi.
+- Player imarat footprinti ishine kirip ketpewi ushın collision tekseriwi bar.
+- Imaratqa kiriw noqatı footprint shetinen esaplanadı. OSM esik koordinatasın bermese, bul tek jaqınlastırılǵan entry point.
+- Imarat ishindegi bólimler procedurally generaciya etiledi; olar real úy ishiniń skanı emes.
+- Jayaý NPC hám sawda xızmetkerleri OSM building/POI koordinataları átirapında payda boladı.
+- Park mashinalar hám ambient traffic OSM jol poliliniyaları boyınsha jaylastırıladı. Traffic házir bir jol segmenti boyınsha alǵa-artqa júredi; bul tolıq jol grafı emes.
+- Tapsırmalar hám GPS baǵdarı atı bar OSM noqatlarına baylanadı.
 
 ## Házirgi sheklewler
-Bul tolıq GTA-kólemindegi oyın emes, alfa vertical-slice. Nókistiń tek sheklengen bólegi júklenedi; OSM building bounding-box meshleri fotorealistik emes. Relyef DEM, tolıq Qaraqalpaqstan tile-streaming, animaciyalı glTF adam/mashina assetleri, fizika, transport, janjal, audio, save/load, keńeytilgen tapsırmalar hám browser-device QA ele islenbedi. Mezgil vizual túslerdi ózgertedi; haqıyqıy jıllıq klimat simulaciyası emes. Live hawa — házirgi meteorologiyalıq maǵlıwmat, oyın ishindegi simulyaciya menen aralastırılmaydı.
 
-## Qollanılǵan texnologiya
-Three.js 0.160.0, WebGL, OpenStreetMap/Overpass, Open-Meteo. Three.js official docs: https://threejs.org/docs/ . OSM copyright: https://www.openstreetmap.org/copyright . Open-Meteo docs: https://open-meteo.com/en/docs
+Bul áli tolıq GTA-kólemindegi production oyın emes. OSM qamrawı awıl hám shól aymaqlarında tolıq bolmawı múmkin. DEM elevation/terrain, Aral qurǵaq tabanınıń naqty relyefi, tolıq road graph routing, lane/junction traffic, transport fizika/damage, animaciyalı glTF adamlar, tolıq shop/economy, save/load, keńeytilgen branching missions, audio/cinematic hám browser/Android runtime QA ele islenbekte. Interyerler generaciya etiledi; real imarat ishki planı emes.
 
-## Status
-Qarań: PROJECT_PROGRESS.md, TEST_REPORT.md hám KNOWN_ISSUES.md. «Implemented» dep jazılǵan modul brauzerde testten ótpegen bolsa, ol PASS dep esaplanbaydı.
+## Tekseriw
+
+- `npm run check` — JS sintaksis hám GeoJSON/POI regression testleri.
+- Regional data workflow — PBF júklew, boundary clip, chunk build, POI index hám manifest validation.
+- Browser hám Samsung/Android real qurılmadaǵı test PASS dep tek olardı haqıyqıy iske túsirip teksergennen keyin jazıladı.
+
+Házirgi jumıs branch: `realistic-nukus-world-foundation`. `main` branch ózgertilmegen; PR #1 draft halda.
