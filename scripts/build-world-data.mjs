@@ -28,7 +28,7 @@ for(let i=0;i<fc.features.length;i++){const f=fc.features[i],p=f.properties||{},
 }
 for(const [id,chunk] of chunks)if(!chunk.roads.length&&!chunk.buildings.length&&!chunk.waterways.length&&!chunk.places.length)chunks.delete(id);
 fs.mkdirSync(out,{recursive:true});
-for(const name of fs.readdirSync(out))if(/^chunk-.*\\.json$/.test(name))fs.unlinkSync(path.join(out,name));
+for(const name of fs.readdirSync(out))if(/^chunk-.*\.json$/.test(name))fs.unlinkSync(path.join(out,name));
 const manifest={schemaVersion:2,status:chunks.size?'ready':'pending',sourceFile:path.basename(input),generatedAt:new Date().toISOString(),source:'OpenStreetMap clipped GeoJSON',license:'ODbL-1.0',attribution:'© OpenStreetMap contributors',origin:ORIGIN,projection:'local equirectangular metres centred on Nukus; chunk geometry retained as WGS84 lon/lat',chunkSizeMeters:SIZE,featureCounts:{...stats},chunks:[]};
 for(const [id,c] of chunks){const file='chunk-'+id+'.json';fs.writeFileSync(path.join(out,file),JSON.stringify(c));manifest.chunks.push({id,url:'./data/world/'+file,bounds:c.bounds,roads:c.roads.length,buildings:c.buildings.length,waterways:c.waterways.length,places:c.places.length})}
 manifest.chunks.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
