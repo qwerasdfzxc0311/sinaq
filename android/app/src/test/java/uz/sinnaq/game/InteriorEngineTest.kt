@@ -28,6 +28,15 @@ class InteriorEngineTest {
         assertTrue(first.objects != second.objects)
     }
 
+    @Test fun everyBuildingTypeGetsTwentyFurniturePiecesAndAnOpenExitLane() {
+        val kinds=listOf("house","supermarket","restaurant","bank","clinic","school","police","hotel","museum")
+        kinds.forEachIndexed { index,kind ->
+            val room=InteriorEngine.build(MissionPoi("type-$index","Test $kind",kind,0f,0f))
+            assertEquals(kind,20,room.objects.count { it.category!="structure" })
+            assertTrue("Exit lane blocked for $kind",InteriorEngine.canMove(0f,4.5f,room))
+        }
+    }
+
     @Test fun playerCanReachDoorButCannotLeaveRoomBounds() {
         val room=InteriorEngine.build(MissionPoi("hotel-1","Guest house","hotel",0f,0f))
         assertTrue(InteriorEngine.canMove(0f,4.5f,room))
