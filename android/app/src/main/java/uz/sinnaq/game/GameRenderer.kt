@@ -20,7 +20,6 @@ import kotlin.math.min
 import kotlin.math.sin
 
 private data class TerrainChunk(val minX:Float,val minZ:Float,val spacing:Float,val heights:IntArray,val width:Int,val height:Int,val nodata:Int)
-private data class BuildingBox(val minX:Float,val maxX:Float,val minZ:Float,val maxZ:Float,val polygon:FloatArray)
 private data class Pedestrian(
     var x:Float,var z:Float,val originX:Float,val originZ:Float,val phase:Float,
     var heading:Float,var stateTimer:Float,val speed:Float,val kind:String
@@ -38,7 +37,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val worldDataStore=WorldDataStore(context)
     private var worldChunkIndex:WorldChunkIndex?=null
     private var saveElapsed=0f
-    private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingBoxes=mutableListOf<BuildingBox>()
+    private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingIndex=BuildingSpatialIndex()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
@@ -154,7 +153,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
 
     private fun loadRegionalWorld() {
         GameTelemetry.worldLoaded=false
-        terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear(); hostiles.clear()
+        terrainChunks.clear(); buildingIndex.clear(); pedestrians.clear(); hostiles.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
         val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
         val chunkSources:List<Pair<String,String?>> = try {
@@ -226,7 +225,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     val footprint=polygon.dropLast(1).ifEmpty{polygon}
                     val flat=FloatArray(footprint.size*2)
                     footprint.forEachIndexed{index,p->flat[index*2]=p.x;flat[index*2+1]=p.z}
-                    buildingBoxes.add(BuildingBox(minBX,maxBX,minBZ,maxBZ,flat))
+                    buildingIndex.add(BuildingBox(buildingIndex.size,minBX,maxBX,minBZ,maxBZ,flat))
                 }
                 val places=chunk.optJSONArray("places")?:JSONArray()
                 for(i in 0 until places.length() step 95) {
@@ -251,7 +250,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
         buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3
         routeVbo=0; routeCount=0; updateRoute()
-        GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingBoxes.size; GameTelemetry.worldLoaded=true
+        GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingIndex.size; GameTelemetry.worldLoaded=true
     }
 
     private fun updateRoute() {
@@ -470,12 +469,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
     private fun isBlocked(x:Float,z:Float):Boolean = isPointBlocked(x,z,if(inVehicle)1.6f else .8f)
-    private fun isPointBlocked(x:Float,z:Float,radius:Float):Boolean {
-        for(box in buildingBoxes) {
-            if(FootprintCollision.blocks(x,z,radius,box.minX,box.maxX,box.minZ,box.maxZ,box.polygon))return true
-        }
-        return false
-    }
+    private fun isPointBlocked(x:Float,z:Float,radius:Float):Boolean = buildingIndex.blocks(x,z,radius)
     private fun uploadBuffer(buffer:FloatBuffer,usage:Int):Int {
         if(buffer.capacity()==0)return 0
         val ids=IntArray(1)
