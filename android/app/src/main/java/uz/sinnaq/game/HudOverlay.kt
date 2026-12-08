@@ -45,6 +45,15 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         canvas.drawText("KAMERA: OŃ TÁREPTI SÚYREŃ",w*.415f,h-18f*d,paint)
         postInvalidateOnAnimation()
     }
+    private fun drawChoicePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
+        paint.color=0xE51A2627.toInt()
+        canvas.drawRoundRect(RectF(w*.25f,h*.27f,w*.75f,h*.48f),14f*d,14f*d,paint)
+        paint.color=0xFFFFFFFF.toInt(); paint.textSize=14f*d; paint.isFakeBoldText=true
+        canvas.drawText(GameTelemetry.choicePrompt,w*.29f,h*.32f,paint)
+        paint.textSize=11f*d; paint.isFakeBoldText=false
+        canvas.drawText("UR: ${GameTelemetry.choiceA}",w*.29f,h*.38f,paint)
+        canvas.drawText("ÁMEL: ${GameTelemetry.choiceB}",w*.29f,h*.44f,paint)
+    }
     private fun drawMiniMap(canvas:Canvas,cx:Float,cy:Float,radius:Float) {
         val save=canvas.save()
         val clip=Path().apply { addCircle(cx,cy,radius,Path.Direction.CW) }
@@ -96,6 +105,10 @@ object GameTelemetry {
     @Volatile var loadedRoads:Int = 0
     @Volatile var loadedBuildings:Int = 0
     @Volatile var health:Int = 100
+    @Volatile var objective:String = ""
+    @Volatile var choicePrompt:String = ""
+    @Volatile var choiceA:String = ""
+    @Volatile var choiceB:String = ""
     @Volatile var availableWorldChunks:Int = 0
     @Volatile var loadedWorldChunks:Int = 0
 }
