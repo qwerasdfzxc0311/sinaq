@@ -1,49 +1,27 @@
-# TEST_REPORT.md
+# SINNAQ test report
 
-## Test Report — SINNAQ
+## Test status: NOT YET RUNTIME-VERIFIED
 
-### Environment
-- Engine: Three.js/WebGL 0.160.0
-- Platform: Desktop (Windows/Mac) va Samsung Android telefonlar
+| Area | Static/code inspection | Browser runtime |
+|---|---|---|
+| ES module entry and imports | Added | Not run |
+| Three.js renderer and resize | Implemented | Not run |
+| Player keyboard movement | Implemented | Not run |
+| Mobile joystick | Implemented | Not run on device |
+| OSM Overpass request | Implemented with fallback | Not run |
+| OSM roads/building conversion | Implemented approximate geometry | Not run |
+| Seasons/weather visuals | Implemented | Not run |
+| Live weather API | Implemented; Open-Meteo endpoint | Not run |
+| NPC roaming | Simple procedural motion | Not run |
+| Mission interaction | Four-step framework | Not run |
+| GitHub Pages | Workflow/hosting configuration pending | Not deployed |
 
-### Test Results
+## Known test risks
+1. Overpass public endpoint can rate-limit, time out, or deny a request; fallback demo city is used.
+2. OSM building shapes are currently reduced to bounding rectangles and roads are line geometry. Not cartographic-grade 3D.
+3. Weather code maps to simplified visual categories; precipitation intensity, wind physics, cloud volume, wet ground and seasonal ecology are not yet modeled.
+4. Current season/weather scenario temperatures are illustrative. Only the Live option uses Open-Meteo current temperature.
+5. No collision mesh, navmesh, terrain elevation, physics engine, save system or automated browser test exists yet.
+6. Must verify on Samsung Android: WebGL context, memory, FPS, touch capture and network timeout behavior.
 
-| Test | Result | Details |
-|------|--------|---------|
-| Repository audit | PASS | README.md, TEST_AGENT.md tekshirildi |
-| PROJECT_MASTER_PLAN.md | PASS | Tayyor |
-| PROJECT_PROGRESS.md | PASS | Yangilangan |
-| NEXT_TASK.md | PASS | Yangilangan |
-| TECHNICAL_ARCHITECTURE.md | PASS | 11 modullar xuddi |
-| CHANGELOG.md | PASS | Tayyor |
-| TEST_AGENT.md | PASS | Fayl yaratildi, integratsiya tekshirildi |
-| index.html | PASS | HTML5, Three.js importmap, UI layer, mobil tugmalar |
-| css/style.css | PASS | Global stil, mobil media query, HUD |
-| js/core.js | PASS | Three.js setup, kamera, renderer, resize loop |
-| js/world-engine.js | PASS | Terrain, 10x10 bloklar, 15 ta Karakalpog'iston hudud markazi |
-| js/character-engine.js | PASS | O'yinchi personaj, kamera follow, ground, NPC |
-| js/mobile-controller.js | PASS | Tugmalar, joystick mesh, state |
-| js/game.js | PASS | Asosiy o'yin sikl, FPS monitoring |
-
-### Pending Tests
-| Test | Result | Details |
-|------|--------|---------|
-| Keyboard control (desktop) | PENDING | Yo'q |
-| Vehicle Engine | PENDING | Yo'q |
-| NPC Engine | PENDING | Yo'q |
-| Combat Engine | PENDING | Yo'q |
-| Mission Engine (10 syujet) | PENDING | Yo'q |
-| Cinematic Engine (intro) | PENDING | Yo'q |
-| Audio Engine | PENDING | Yo'q |
-| Save System | PENDING | Yo'q |
-| LOD / World Streaming | PENDING | Yo'q |
-
-### Known Failures
-- Hozir yo'q — boshlang'ang bosqichda barcha mavjud modullar ishga tushdi.
-
-### Passed Tests
-- Fayllar yaratilishi va tekshirilishi
-- Texnik arxitektura va rejalar tashklif qilish
-- 3D dunyo, Karakalpog'iston xaritasi, boshqariladigan qahramon, mobil boshqaruv
-
----\n\n*Only real test results should be listed here.*
+No runtime PASS claims are made until actual browser/device tests are executed.

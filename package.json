@@ -1,0 +1,13 @@
+{
+  "name": "sinnaq",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check js/core.js && node --check js/world-engine.js && node --check js/character-engine.js && node --check js/mobile-controller.js && node --check js/npc-engine.js && node --check js/mission-engine.js && node --check js/game.js && node --check js/interior-engine.js && node --check js/police-system.js && node --check js/regions.js && node --check js/regional-world-stream.js && node --check scripts/build-world-data.mjs && node --check js/vehicle-engine.js && node --check js/road-navigation.js && node --check js/economy-engine.js && node --check js/vitals-engine.js && node scripts/test-vitals.mjs && node scripts/test-economy.mjs && node scripts/test-road-navigation.mjs && node scripts/test-world-data.mjs && node --check scripts/build-place-index.mjs && node scripts/test-place-index.mjs && node --check scripts/validate-world-data.mjs && node scripts/test-terrain-height.mjs && node --check scripts/prepare-android-assets.mjs && node --check scripts/test-android-assets.mjs && node --check js/story-campaign.js && node --check scripts/test-mission-campaign.mjs && node scripts/test-mission-campaign.mjs && node scripts/test-mobile-controller.mjs",
+    "prepare:android-assets": "node scripts/prepare-android-assets.mjs"
+  },
+  "dependencies": {
+    "three": "0.160.0"
+  }
+}

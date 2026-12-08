@@ -1,103 +1,112 @@
-/* mobile-controller.js — Sensor joystick + touch controls */
-
-import * as THREE from 'three';
-import { Core } from './core.js';
-
 export class MobileController {
-  constructor(core) {
-    this.core = core;
-    this.scene = core.scene;
-    this.camera = core.camera;
-    this.renderer = core.renderer;
+  constructor(character) {
+    this.character = character;
+    this.base = document.getElementById('stick-base');
+    this.stick = document.getElementById('stick');
+    this.run = document.getElementById('run');
+    this.jump = document.getElementById('jump');
+    this.active = false;
+    this.running = false;
+    this.pointerId = null;
+    this.axis = {x: 0, y: 0};
+    this.bind();
+  }
 
-    // Joystick (virtual)
-    const joystickGeo = new THREE.CylinderGeometry(12, 12, 0.5, 8);
-    const joystickMat = new THREE.MeshStandardMaterial({ color: 0x4444aa });
-    const joystickMesh = new THREE.Mesh(joystickGeo, joystickMat);
-    joystickMesh.position.set(0, 1, -2);
-    this.scene.add(joystickMesh);
+  applyMovement() {
+    this.character.setMove(this.axis.x, this.axis.y, this.running);
+  }
 
-    // Buttons
-    const btnGroup = document.getElementById('btn-row');
-    const buttons = [
-      { id: 'btn-run', label: 'Yugurish' },
-      { id: 'btn-crouch', label: 'Sakrash' },
-      { id: 'btn-interact', label: 'O\'tkazish' },
-      { id: 'btn-fire', label: 'Atish' }
-    ];
-    buttons.forEach(b => {
-      const btn = document.createElement('button');
-      btn.className = 'btn';
-      btn.textContent = b.label;
-      btn.onclick = () => this.handleClick(b.id);
-      btnGroup.appendChild(btn);
+  reset() {
+    this.active = false;
+    this.pointerId = null;
+    this.running = false;
+    this.axis.x = 0;
+    this.axis.y = 0;
+    if (this.stick) this.stick.style.transform = 'translate(0,0)';
+    this.character.move.run = false;
+    this.character.move.jump = false;
+    this.applyMovement();
+  }
+
+  bind() {
+    if (!this.base) return;
+
+    const move = event => {
+      if (!this.active) return;
+      if (event.pointerId != null && this.pointerId != null && event.pointerId !== this.pointerId) return;
+      const rect = this.base.getBoundingClientRect();
+      const point = event.touches ? event.touches[0] : event;
+      if (!point) return;
+      const max = Math.max(1, Math.min(rect.width, rect.height) * .34);
+      let x = point.clientX - (rect.left + rect.width / 2);
+      let y = point.clientY - (rect.top + rect.height / 2);
+      const length = Math.hypot(x, y);
+      if (length > max) {
+        x = x / length * max;
+        y = y / length * max;
+      }
+      const normalizedX = x / max;
+      const normalizedY = -y / max;
+      this.axis.x = Math.abs(normalizedX) < 1e-9 ? 0 : normalizedX;
+      this.axis.y = Math.abs(normalizedY) < 1e-9 ? 0 : normalizedY;
+      if (this.stick) this.stick.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+      this.applyMovement();
+    };
+
+    const end = event => {
+      if (event?.pointerId != null && this.pointerId != null && event.pointerId !== this.pointerId) return;
+      this.active = false;
+      this.pointerId = null;
+      this.axis.x = 0;
+      this.axis.y = 0;
+      if (this.stick) this.stick.style.transform = 'translate(0,0)';
+      this.applyMovement();
+    };
+
+    this.base.addEventListener('pointerdown', event => {
+      if (this.active) return;
+      this.active = true;
+      this.pointerId = event.pointerId ?? null;
+      try { this.base.setPointerCapture?.(event.pointerId); } catch {}
+      move(event);
+    });
+    this.base.addEventListener('pointermove', move);
+    this.base.addEventListener('pointerup', end);
+    this.base.addEventListener('pointercancel', end);
+    this.base.addEventListener('lostpointercapture', end);
+
+    const hold = (button, start, stop) => {
+      if (!button) return;
+      button.addEventListener('pointerdown', event => {
+        try { button.setPointerCapture?.(event.pointerId); } catch {}
+        start();
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'pointerleave']) {
+        button.addEventListener(type, stop);
+      }
+    };
+
+    hold(this.run, () => {
+      this.running = true;
+      this.applyMovement();
+    }, () => {
+      this.running = false;
+      this.applyMovement();
     });
 
-    // Touch zones for acceleration / brake / jump / shoot
-    const touchZones = [
-      { x: 0.3, y: 0.7 },   // accelerate
-      { x: 0.7, y: 0.7 },   // brake
-      { x: 0.9, y: 0.3 },   // jump
-      { x: 0.6, y: 0.3 },   // fire
-    ];
+    hold(this.jump, () => {
+      this.character.move.jump = true;
+    }, () => {
+      this.character.move.jump = false;
+    });
 
-    // Simple raycast to detect joystick presses
-    let lastPress = { x: 0, y: 0 };
-    window.addEventListener('pointerdown', e => this.onPointerDown(e));
-    window.addEventListener('pointerup', e => this.onPointerUp(e));
+    document.getElementById('use')?.addEventListener('click', () => {
+      window.dispatchEvent(new Event('sinnaq-interact'));
+    });
 
-    // Store state
-    this.state = { accel: false, brake: false, jump: false, fire: false };
-
-    return { joystickMesh, buttons, state, onPointerDown: onPointerDown.bind(this), onPointerUp: onPointerUp.bind(this) };
-  }
-
-  onResize() {
-    // reposition joystick based on canvas size
-    const w = this.core.canvas.clientWidth || 800;
-    const h = this.core.canvas.clientHeight || 600;
-    this.joystickMesh.position.set(w/2, 1, -h/2);
-  }
-
-  handleClick(id) {
-    switch (id) {
-      case 'btn-run': this.activate('run'); break;
-      case 'btn-crouch': this.activate('crouch'); break;
-      case 'btn-interact': this.activate('interact'); break;
-      case 'btn-fire': this.activate('fire'); break;
-    }
-  }
-
-  activate(action) {
-    if (!this.state[action]) {
-      this.state[action] = true;
-    }
-  }
-
-  update(delta) {
-    // Raycast on joystick mesh
-    const mouse = new THREE.Vector2();
-    function getTouchPos(event) {
-      const rect = this.joystickMesh.getBounds().flatMap((b) => [b.x, b.y]);
-      const t = event.touches ? event.touches[0].clientX / rect.width : 0;
-      const b = event.touches ? event.touches[0].clientY / rect.height : 0;
-      return { x: t, y: b };
-    }
-
-    function checkPress(x, y) {
-      const dx = Math.abs(x - this.joystickMesh.position.x);
-      const dy = Math.abs(y - this.joystickMesh.position.z);
-      if (dx < 10 && dy < 10) {
-        this.state.accel = action === 'accel' ? true : this.state.accel; // placeholder logic
-        // In real impl: toggle or set based on current action
-      }
-    }
-
-    // Simplified: just store latest button states and ignore joystick for now
-    // Full implementation would use Three.js Raycaster against joystick mesh
-  }
-
-  render() {
-    this.renderer.render(this.scene, this.camera);
+    window.addEventListener('blur', () => this.reset());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.reset();
+    });
   }
 }

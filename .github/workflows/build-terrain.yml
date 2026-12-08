@@ -1,0 +1,70 @@
+name: Build Karakalpakstan terrain elevation
+on:
+  push:
+    branches: [realistic-nukus-world-foundation]
+    paths:
+      - '.github/workflows/build-terrain.yml'
+      - 'scripts/build-terrain.py'
+      - 'scripts/validate-world-data.mjs'
+  workflow_dispatch:
+concurrency:
+  group: terrain-build-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: realistic-nukus-world-foundation
+      - name: Install GDAL and raster tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdal-bin python3-gdal python3-numpy jq
+      - name: Download Karakalpakstan reference boundary
+        run: |
+          mkdir -p .terrain-build
+          curl -fLsS --retry 6 --retry-all-errors --retry-delay 5 https://www.geoboundaries.org/api/current/gbOpen/UZB/ADM1/ -o .terrain-build/boundary-metadata.json
+          BOUNDARY_URL=$(jq -er '.gjDownloadURL' .terrain-build/boundary-metadata.json)
+          curl -fL --retry 6 --retry-all-errors --retry-delay 5 "$BOUNDARY_URL" -o .terrain-build/uzbekistan-adm1.geojson
+          jq -e '[.features[] | select((.properties | tostring) | test("Karakalpak|Qaraqalpaq|Qoraqalpog"; "i"))] | length == 1' .terrain-build/uzbekistan-adm1.geojson
+          jq -c '{"type":"Feature","properties":{},"geometry":([.features[] | select((.properties | tostring) | test("Karakalpak|Qaraqalpaq|Qoraqalpog"; "i"))][0].geometry)}' .terrain-build/uzbekistan-adm1.geojson > .terrain-build/karakalpakstan-boundary.geojson
+          sha256sum .terrain-build/karakalpakstan-boundary.geojson
+      - name: Sample public Copernicus GLO-90 elevation into OSM chunks
+        run: |
+          python3 -m py_compile scripts/build-terrain.py
+          python3 scripts/build-terrain.py data/world .terrain-build/karakalpakstan-boundary.geojson
+          test "$(jq -r '.terrain.status' data/world/manifest.json)" = "ready"
+          node scripts/validate-world-data.mjs data/world
+      - name: Record DEM source and processing provenance
+        run: |
+          cat >> data/world/SOURCE_PROVENANCE.md <<'EOF'
+
+          ## Elevation terrain
+          - Source: Copernicus DEM GLO-90, 2021 release, public AWS COG bucket copernicus-dem-90m (EU Central).
+          - Product is a Digital Surface Model (DSM), not a bare-earth cadastral survey; it can include buildings and vegetation.
+          - Source resolution: 3 arc-seconds (approximately 90 m).
+          - Samples are attached to the existing 2 km OSM chunks as 26 x 26 integer-metre grids. -32768 marks no-data, including locations outside the reference boundary or unavailable ocean tiles.
+          - The source does not provide Aral seabed bathymetry. No seabed elevations are fabricated; no-data remains explicit.
+          - Public source registry: https://registry.opendata.aws/copernicus-dem/
+          EOF
+          echo "- DEM boundary geometry SHA-256: $(sha256sum .terrain-build/karakalpakstan-boundary.geojson | cut -d' ' -f1)" >> data/world/SOURCE_PROVENANCE.md
+          echo "- DEM processing timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> data/world/SOURCE_PROVENANCE.md
+      - name: Commit terrain data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/world
+          if git diff --cached --quiet; then echo "No terrain changes"; exit 0; fi
+          git commit -m "Add Copernicus elevation terrain to Karakalpakstan chunks"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin realistic-nukus-world-foundation
+            git rebase origin/realistic-nukus-world-foundation
+            if git push origin HEAD:realistic-nukus-world-foundation; then exit 0; fi
+            sleep 3
+          done
+          echo "Could not publish terrain after five attempts" >&2
+          exit 1

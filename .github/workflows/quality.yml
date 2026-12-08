@@ -1,0 +1,20 @@
+name: SINNAQ quality checks
+on:
+  push:
+    branches: [main, realistic-nukus-world-foundation]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run JavaScript syntax and regression tests
+        run: npm run check

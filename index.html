@@ -1,51 +1,10 @@
-<!DOCTYPE html>
-<html lang="uz" dir="ltr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SINNAQ — Qoraqalpog‘iston: So‘nggi Chegara</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <style>
-    /* Critical inline CSS so page never shows unstyled */
-    body { margin: 0; overflow: hidden; background: #000; font-family: system-ui, sans-serif; }
-    #game-canvas { width: 100vw; height: 100vh; display: block; }
-    #ui-layer { position: absolute; inset: 0; pointer-events: none; }
-    .mobile-controls { display: none; position: absolute; bottom: 20px; left: 0; right: 0; pointer-events: auto; z-index: 10; }
-    @media (max-width: 900px) { .mobile-controls { display: block; } }
-    #loading { position: absolute; inset: 0; background: #000; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 50; font-size: 1.2rem; }
-  </style>
-</head>
-<body>
-  <div id="loading"><div>Yuklanmoqda...</div><div style="font-size:.9rem;opacity:.7">SINNAQ — Qoraqalpog‘iston: So‘nggi Chegara</div></div>
-  <div id="ui-layer">
-    <div id="hud" class="hud" style="pointer-events:none;">
-      <div id="coords" style="position:absolute;top:10px;left:10px;color:#0f0;font-family:monospace;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:4px;">X: 0 Y: 0 Z: 0</div>
-      <div id="fps" style="position:absolute;top:10px;right:10px;color:#0f0;font-family:monospace;background:rgba(0,0,0,.6);padding:6px 10px;border-radius:4px;">FPS: 60</div>
-    </div>
-    <div class="mobile-controls" id="mobile-controls">
-      <div class="joystick" id="joystick"></div>
-      <div class="btn-row">
-        <button class="btn" id="btn-run">Yugurish</button>
-        <button class="btn" id="btn-crouch">Sakrash</button>
-        <button class="btn" id="btn-interact">O‘tkazish</button>
-        <button class="btn" id="btn-fire">Atish</button>
-      </div>
-    </div>
-  </div>
-  <canvas id="game-canvas"></canvas>
-
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
-  <script type="module" src="js/core.js"></script>
-  <script type="module" src="js/world-engine.js"></script>
-  <script type="module" src="js/character-engine.js"></script>
-  <script type="module" src="js/mobile-controller.js"></script>
-  <script type="module" src="js/game.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="kaa"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101b1a"><title>SINNAQ — Aqırǵı shegara</title><link rel="stylesheet" href="css/style.css"></head>
+<body><div id="game"><canvas id="game-canvas"></canvas></div>
+<div id="loading"><div class="loader-mark">S</div><h1>SINNAQ</h1><p>Nókis júklenip atır...</p><div class="load-track"><i id="load-progress"></i></div><small id="load-status">Dúnya tayarlanıp atır</small></div>
+<header class="topbar"><div class="brand"><b>SINNAQ</b><span>QARAQALPAQSTAN · AQIRǴI SHEGARA</span></div><div class="top-meta"><span id="clock">08:00</span><span id="weather-label">Ashıq hawa</span><span id="wallet">250,000 so‘m</span><span id="fps">-- FPS</span></div></header>
+<section class="hud-left"><div class="panel location"><small>HAZIRGI ORIN</small><strong id="place">NÓKIS</strong><span id="coords">42.4619° N · 59.6166° E</span></div><div class="panel mission"><small>AKTIV MÁSELE</small><strong id="mission-title">ÚYGE QAYTIW</strong><p id="mission-desc">Oraylıq kóshege barıp, Aydos penen ushıras.</p><span class="objective" id="objective">◎ Belgige jetip bar</span></div></section>
+<section class="hud-right"><div class="panel status"><div><small>JIL MEZGILI</small><b id="season-name">JAZ</b></div><div><small>HÁWA RAYI</small><b id="temp">+28°C</b></div><div><small>JAǴDAY</small><b id="condition">ASHIQ</b></div></div><div class="panel controls-help"><small>BASQARIW</small><span>W A S D — júriw</span><span>SHIFT — juwırıw</span><span>SPACE — sekiriw</span><span>E — úyge kiriw / shıǵıw / sóylesiw / mashinaǵa miniw</span><span>V — mashinadan túsip qalıw</span><span>G — policiyaǵa xabar (oyın)</span><span>F — qolǵa túsiriw / bólimge alıw</span><span>Mouse / súyrew — kamera</span></div></section>
+<div id="destination-panel" class="panel"><label for="destination-search">BAǴDAR IZLEW</label><input id="destination-search" type="search" placeholder="Qala, awıl, imarat atın jazıń"><div id="destination-results"></div><small id="destination-guidance">Xarita maǵlıwmatı júklenbekte</small></div><div class="bottom-bar"><div class="panel season-panel"><label for="season">MEZGIL</label><select id="season"><option value="summer">Jaz</option><option value="spring">Báhár</option><option value="autumn">Gúz</option><option value="winter">Qıs</option></select><select id="weather"><option value="clear">Ashıq</option><option value="cloudy">Bulıtlı</option><option value="rain">Jawın</option><option value="storm">Dawıl</option><option value="snow">Qar</option><option value="fog">Tuman</option><option value="live">Házirgi haqıyqıy hawa</option></select><button id="time-toggle">Tún / Kún</button><button id="destination-toggle">Baǵdar izlew</button></div><div class="panel map-legend"><span class="dot"></span> Nókis · Qaraqalpaqstan · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a></div></div>
+<div id="vitals-panel" aria-label="Densa sawlıq hám kúsh"><div><span>DENSAWLIQ</span><b id="health-value">100</b><i><em id="health-fill"></em></i></div><div><span>STAMINA</span><b id="stamina-value">100</b><i><em id="stamina-fill"></em></i></div><small>1 suw · 2 nan · 3 dárilik</small><div class="vitals-items"><button id="use-water" type="button">Suw</button><button id="use-bread" type="button">Nan</button><button id="use-first-aid" type="button">Dárilik</button></div></div><div id="touch-ui"><div id="stick-base"><div id="stick"></div></div><div class="touch-actions"><button id="run">Juwırıw</button><button id="jump">Sekiriw</button><button id="use">Ámel</button></div></div><section id="shop-panel" class="panel" aria-label="Dúkan"><header><strong id="shop-title">Dúkan</strong><button id="shop-close" type="button">Jabıw</button></header><div id="shop-wallet"></div><div id="shop-items"></div><small id="shop-message"></small></section><div id="mini-map-panel" aria-label="Kishi karta"><canvas id="mini-map" width="220" height="220"></canvas><span>N · GPS</span></div><section id="story-dialogue" class="panel" hidden aria-live="polite"><small id="story-chapter"></small><strong id="story-speaker">Aydos</strong><p id="story-text"></p><div id="story-choices"></div></section><div id="toast" role="status"></div>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script><script type="module" src="js/game.js"></script></body></html>
