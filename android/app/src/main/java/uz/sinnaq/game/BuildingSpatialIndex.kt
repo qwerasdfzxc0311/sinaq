@@ -2,7 +2,14 @@ package uz.sinnaq.game
 
 import kotlin.math.floor
 
-data class BuildingEntryPoint(\n    val buildingId: Int,\n    val approachX: Float,\n    val approachZ: Float,\n    val distanceMeters: Float\n)\n\ndata class BuildingBox(
+data class BuildingEntryPoint(
+    val buildingId: Int,
+    val approachX: Float,
+    val approachZ: Float,
+    val distanceMeters: Float
+)
+
+data class BuildingBox(
     val id: Int,
     val minX: Float,
     val maxX: Float,
