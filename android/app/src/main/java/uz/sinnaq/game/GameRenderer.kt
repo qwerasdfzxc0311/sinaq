@@ -324,6 +324,15 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             }
         }
         roadGraph.build(roadPaths)
+        if(globalMissionPois.isNotEmpty()) {
+            val savedTarget=missionTargetId?.let { id -> missionPois.firstOrNull { it.id==id } }
+            if(missionTargetId!=null && savedTarget==null) missionTargetId=null
+            if(savedTarget!=null) {
+                missionTarget=WorldProjection.LocalPoint(savedTarget.x,savedTarget.z)
+                GameTelemetry.missionTargetDistrict=savedTarget.district ?: ""
+            }
+            GameTelemetry.missionPoiCount=missionPois.size
+        }
         if(missionTargetId==null) resolveMissionTarget()
         spawnHostiles()
         terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
