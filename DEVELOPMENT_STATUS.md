@@ -225,3 +225,17 @@ The user explicitly clarified that the target is a game installed on an Android 
 2. Verify APK size, ZIP contents, checksum and artifact upload.
 3. Ensure run #32 passes the newly added mobile-controller test and builds the same corrected code into the APK.
 4. Only after artifact upload, provide the APK artifact download link; real Samsung device QA remains separate and pending.
+
+
+## APK strict offline-world behavior — 2026-12-08
+
+- In the installed Android APK origin (`appassets.androidplatform.net`), a failed regional manifest/chunk startup no longer falls through to the synthetic demo-grid city or live OSM network fallback. It sets boot state `failed` and leaves a visible offline-world error on screen.
+- Browser preview retains the existing optional fallback path.
+- Added asset-package assertions that require the Android-origin detection and explicit offline-world failure message.
+- Commits: `079b447e0d1f70eb1b0073452b9006612a2923b0`, `0ece31379a1dc886b4e7d6c0329d74c3042c23ae`, `4ad30041d531dc5fc9bea7667fd522ce906fde50` (regex correction).
+- Android run #28 (`48043817559`) has built the APK successfully and is still executing emulator startup/WebGL/world smoke test; ZIP verification and artifact upload are pending.
+- Android run #35 (`48044665858`) is queued for the strict-offline fallback checks and latest mobile fixes.
+- Quality run #437 (`48044449386`) — **SUCCESS**.
+
+### Resume point
+Continue polling Android run #28 until emulator test completes; then inspect ZIP/size/checksum/artifact. Run #35 must pass strict-offline asset tests and include the final game.js change. Real Samsung device test remains outstanding.
