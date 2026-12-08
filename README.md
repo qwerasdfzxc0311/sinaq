@@ -72,7 +72,7 @@ The native Android build is the product target. The game is intended to become a
 
 | System | Current state | Completion criteria |
 |---|---|---|
-| Third-person walk/run/sprint, jump | Implemented foundation | Stable acceleration, deceleration, slopes, step-up limits and animation transitions |
+| Third-person walk/run/sprint, jump and basic player limb animation | Implemented foundation | Stable acceleration, deceleration, slopes, step-up limits and authored animation transitions |
 | Mobile multi-touch movement and camera | Implemented foundation | No pointer conflicts; camera sensitivity, inversion and joystick size persist |
 | Hold-to-crouch, slower movement and reduced hostile awareness | Implemented foundation | Context-aware controls, collision-safe transitions, stamina/noise and NPC awareness |
 | Climb, vault, ladders, ledges | Planned | Surface/height validation, fall damage and reliable exit states |
