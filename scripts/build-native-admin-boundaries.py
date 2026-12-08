@@ -56,7 +56,8 @@ for feature in features:
     codes.add(code)
     if int(props.get("obl_code", -1)) != 1735:
         raise SystemExit(f"District {name} is not in Karakalpakstan parent code 1735")
-    if props.get("sourceName") != str(props.get("name_en", "")).strip():
+    normalized_source_name = " ".join(str(props.get("name_en", "")).split())
+    if props.get("sourceName") != normalized_source_name:
         raise SystemExit(f"Source-name provenance mismatch for {name}")
 
     geometry = feature.get("geometry") or {}
