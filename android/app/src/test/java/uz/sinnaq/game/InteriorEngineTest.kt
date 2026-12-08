@@ -34,5 +34,6 @@ class InteriorEngineTest {
         assertTrue(InteriorEngine.atExit(0f,4.35f,room))
         assertFalse(InteriorEngine.canMove(6f,0f,room))
         assertFalse(InteriorEngine.atExit(0f,0f,room))
+        assertEquals(20,room.objects.count { it.category!="structure" })
     }
 }
