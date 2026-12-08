@@ -75,12 +75,7 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            for attempt in $(seq 1 60); do
-              if adb shell service check package 2>/dev/null | grep -q "found"; then
-                break
-              fi
-              sleep 2
-            done
+            for attempt in $(seq 1 60); do if adb shell service check package 2>/dev/null | grep -q "found"; then break; fi; sleep 2; done
             adb shell service check package | grep -q "found"
             cd android && gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
