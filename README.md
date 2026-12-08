@@ -1,5 +1,9 @@
 # SINNAQ — Qaraqalpaqstan: Aqırǵı shegara
 
+> **Yakuniy platforma: native Android APK.** Brauzer/Three.js versiyasi hozircha reference prototip; o‘rnatiladigan mahsulot `android/` ichidagi Kotlin + OpenGL ES ilovasi. Native ilova WebView ishlatmaydi va runtime’da CDN talab qilmaydi.
+
+Native build va holat: [`android/README.md`](android/README.md).
+
 SINNAQ — Qaraqalpaqstan geografiyasına baylanǵan úshinshi shaxstan kórinetuǵın ashıq dúnya oyını. Házirgi alfa Nókisten baslap real OpenStreetMap jol, imarat, suw jolı hám POI dereklerin 2 km geografiyalıq chunklar menen júkleydi. Oyın ishindegi NPC, transport, imaratqa kiriw hám tapsırma belgileri usı koordinatalarǵa baylanıstırıladı.
 
 ## Iske túsiriw
