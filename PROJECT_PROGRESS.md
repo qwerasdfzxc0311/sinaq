@@ -198,3 +198,18 @@ This section supersedes older 2026-12-07 notes that said the regional manifest w
 - [ ] No real browser session or Android handset playtest has been completed in this session.
 - [ ] GPS routing is currently limited to loaded chunks; region-wide routing requires route-corridor chunk loading and a persistent full road graph.
 - [ ] Vehicle collision is a simple low-speed response, not full physics or damage simulation.
+
+
+## 2026-12-08: Terrain and mobile gameplay implementation
+- [x] Added touch joystick input forwarding to vehicle throttle and steering; turbo button changes role while driving and jump button is hidden.
+- [x] Added vehicle cleanup when source OSM road chunks unload.
+- [x] Added a 100 m spatial hash for nearby OSM anchors; building collision no longer scans every loaded building on each frame.
+- [x] Added continuous solar lighting and a 24-hour game clock; day/night updates are throttled to once per second.
+- [x] Seasonal ground palette now updates streamed regional ground tiles.
+- [x] Added a Copernicus GLO-90 sampling pipeline: each OSM 2 km chunk receives a 26 x 26 elevation grid, with explicit no-data values outside the boundary or where source coverage is absent.
+- [x] Player movement/jumping, road meshes, building bases, NPCs, vehicles, mission markers, GPS route line and approximate building doors are wired to sampled terrain height.
+- [x] Added a separate GitHub Actions terrain workflow so elevation can be generated without re-downloading the large Uzbekistan OSM PBF.
+- [x] JavaScript quality checks passed after terrain integration changes (run 48020785963; run 48020862147; run 48021023309).
+- [ ] Copernicus terrain generation is running in GitHub Actions; do not claim DEM data is committed until its workflow completes and manifest reports terrain status ready.
+- [ ] Copernicus GLO-90 is a DSM, not bare-earth DTM; Aral seabed bathymetry is not included and remains no-data.
+- [ ] Browser visual/runtime testing and handset testing have not been performed.
