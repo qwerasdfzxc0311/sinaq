@@ -120,6 +120,7 @@ object RocketFlightDynamics {
         val averageThrust=elapsedThrust/dt
         val nextPhase=when {
             current.phase==RocketPhase.LANDED -> RocketPhase.LANDED
+            current.phase==RocketPhase.PAD && current.altitudeMeters<=0.0 -> RocketPhase.PAD
             current.altitudeMeters>=80000.0 && current.horizontalVelocityMps>=orbitalSpeed*.90 -> RocketPhase.LOW_ORBIT
             averageThrust<=0.0 -> RocketPhase.COAST
             else -> RocketPhase.ASCENT
