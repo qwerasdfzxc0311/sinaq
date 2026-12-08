@@ -527,6 +527,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
             }
         }
+        GameTelemetry.targetX=target.x; GameTelemetry.targetZ=target.z
+        GameTelemetry.routeDistanceMeters=hypot(target.x-player.x,target.z-player.z)
+        GameTelemetry.routeMode=if(route!=null) "ROAD" else "DIR"
         GameTelemetry.routePoints=route?.points?:emptyList(); lastRouteAt=elapsed
     }
 
