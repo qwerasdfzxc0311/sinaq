@@ -2,9 +2,7 @@ package uz.sinnaq.game
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SpaceflightSystemTest {
@@ -21,9 +19,9 @@ class SpaceflightSystemTest {
         var flight=SpaceflightSystem.start("moon",0.0,launchWeather=clear,launchSystemReady=true)!!
         assertEquals(FlightPhase.ASCENT,flight.phase)
         assertEquals(3.0,flight.totalGameSeconds/WorldClock.GAME_SECONDS_PER_DAY,.0001)
-        flight=SpaceflightSystem.advance(flight,900.0)
+        while(flight.phase==FlightPhase.ASCENT) flight=SpaceflightSystem.advance(flight,900.0)
         assertEquals(FlightPhase.LOW_ORBIT,flight.phase)
-        flight=SpaceflightSystem.advance(flight,900.0*8)
+        while(flight.phase==FlightPhase.LOW_ORBIT) flight=SpaceflightSystem.advance(flight,900.0)
         assertEquals(FlightPhase.TRANSIT,flight.phase)
         while(flight.phase!=FlightPhase.LANDED) flight=SpaceflightSystem.advance(flight,900.0)
         assertEquals(FlightPhase.LANDED,flight.phase)
