@@ -96,4 +96,6 @@ object GameTelemetry {
     @Volatile var loadedRoads:Int = 0
     @Volatile var loadedBuildings:Int = 0
     @Volatile var health:Int = 100
+    @Volatile var availableWorldChunks:Int = 0
+    @Volatile var loadedWorldChunks:Int = 0
 }
