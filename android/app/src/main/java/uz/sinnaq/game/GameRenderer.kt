@@ -186,7 +186,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val chunkSources:List<Pair<String,String?>> = try {
             val index=worldDataStore.open()
             worldChunkIndex=index
-            val nearby=index.nearby(player.x,player.z,1800f,maxChunks=12)
+            val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
+            val targetChunks=if(currentMissionPoiId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
+            val nearby=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
             loadedChunkIds=nearby.map { it.id }.toSet()
             lastStreamX=player.x; lastStreamZ=player.z
             GameTelemetry.availableWorldChunks=index.size
