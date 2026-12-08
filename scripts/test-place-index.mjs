@@ -17,6 +17,7 @@ assert.equal(run.status,0,run.stderr||run.stdout);
 const updated=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
 const index=JSON.parse(fs.readFileSync(path.join(dir,'places-index.json'),'utf8'));
 assert.equal(index.count,2);
+assert.ok(index.places.every(p=>Array.isArray(p.names)&&p.names.includes(p.name)));
 assert.equal(updated.namedPlaceCount,2);
 assert.equal(updated.placeIndexUrl,'./data/world/places-index.json');
 assert.equal(updated.placeIndexSha256.length,64);
