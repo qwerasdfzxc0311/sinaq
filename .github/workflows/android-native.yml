@@ -62,6 +62,8 @@ jobs:
       - name: Run Android emulator smoke tests
         uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 15
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
@@ -69,7 +71,7 @@ jobs:
           profile: pixel_2
           emulator-boot-timeout: 600
           disable-animations: true
-          disable-linux-hardware-acceleration: false
+          disable-linux-hardware-acceleration: true
           script: cd android && gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
