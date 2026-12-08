@@ -2,8 +2,24 @@ name: SINNAQ native Android build
 on:
   push:
     branches: [android-native-game]
+    paths:
+      - 'android/**'
+      - 'data/world/**'
+      - 'scripts/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-native.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'android/**'
+      - 'data/world/**'
+      - 'scripts/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android-native.yml'
 permissions:
   contents: read
 concurrency:
