@@ -36,6 +36,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val saveStore=GameSaveStore(context)
     private val worldDataStore=WorldDataStore(context)
     private var worldChunkIndex:WorldChunkIndex?=null
+    private var loadedChunkIds:Set<String> = emptySet()
+    private var lastStreamX=Float.NaN; private var lastStreamZ=Float.NaN; private var lastStreamCheck=-10f
     private var saveElapsed=0f
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingIndex=BuildingSpatialIndex()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
@@ -61,6 +63,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle; playerHealth=saved.playerHealth; storyFlags.addAll(saved.storyFlags)
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
+        terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; routeVbo=0
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
         lastFrameNanos=System.nanoTime()
@@ -134,6 +137,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             if(!isBlocked(candidate.x,candidate.z)) player=candidate
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
         }
+        maybeStreamWorld()
         updatePedestrians(dt)
         updateHostiles(dt)
         if(!inVehicle) {
@@ -170,6 +174,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun loadRegionalWorld() {
+        deleteWorldBuffers()
         GameTelemetry.worldLoaded=false
         terrainChunks.clear(); buildingIndex.clear(); pedestrians.clear(); hostiles.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
@@ -178,11 +183,15 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val index=worldDataStore.open()
             worldChunkIndex=index
             val nearby=index.nearby(player.x,player.z,1800f,maxChunks=12)
+            loadedChunkIds=nearby.map { it.id }.toSet()
+            lastStreamX=player.x; lastStreamZ=player.z
             GameTelemetry.availableWorldChunks=index.size
             GameTelemetry.loadedWorldChunks=nearby.size
             check(nearby.isNotEmpty()) { "No regional world chunks near the saved player position" }
             nearby.map { it.file to worldDataStore.readChunk(it) }
         } catch(error:Exception) {
+            loadedChunkIds=emptySet()
+            lastStreamX=player.x; lastStreamZ=player.z
             GameTelemetry.notice="REGIONAL DATA: ${error.message ?: "unavailable"}"
             listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
                 .map { it to null }
@@ -307,6 +316,35 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         storyFlags.add(choice.flag)
         GameTelemetry.notice=choice.outcome
         advanceMission()
+    }
+
+    private fun maybeStreamWorld() {
+        val index=worldChunkIndex ?: return
+        if(elapsed-lastStreamCheck<1f)return
+        lastStreamCheck=elapsed
+        if(!lastStreamX.isFinite()||!lastStreamZ.isFinite()) {
+            lastStreamX=player.x; lastStreamZ=player.z
+            return
+        }
+        if(hypot(player.x-lastStreamX,player.z-lastStreamZ)<700f)return
+        val desired=index.nearby(player.x,player.z,1800f,maxChunks=12)
+        if(desired.isEmpty()) {
+            lastStreamX=player.x; lastStreamZ=player.z
+            return
+        }
+        val desiredIds=desired.map{it.id}.toSet()
+        if(desiredIds!=loadedChunkIds) loadRegionalWorld()
+        else {
+            lastStreamX=player.x; lastStreamZ=player.z
+        }
+    }
+
+    private fun deleteWorldBuffers() {
+        val ids=intArrayOf(terrainVbo,roadVbo,buildingVbo,roofVbo,facadeVbo,waterVbo,routeVbo)
+            .filter{it>0}.toIntArray()
+        if(ids.isNotEmpty())GLES20.glDeleteBuffers(ids.size,ids,0)
+        terrainVbo=0;roadVbo=0;buildingVbo=0;roofVbo=0;facadeVbo=0;waterVbo=0;routeVbo=0
+        terrainCount=0;roadCount=0;buildingCount=0;roofCount=0;facadeCount=0;waterCount=0;routeCount=0
     }
 
     private fun updateRoute() {
