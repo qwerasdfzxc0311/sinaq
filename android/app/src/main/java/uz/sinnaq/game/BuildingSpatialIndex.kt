@@ -2,7 +2,7 @@ package uz.sinnaq.game
 
 import kotlin.math.floor
 
-data class BuildingBox(
+data class BuildingEntryPoint(\n    val buildingId: Int,\n    val approachX: Float,\n    val approachZ: Float,\n    val distanceMeters: Float\n)\n\ndata class BuildingBox(
     val id: Int,
     val minX: Float,
     val maxX: Float,
@@ -52,6 +52,45 @@ class BuildingSpatialIndex(private val cellSize: Float = 64f) {
             }
         }
         return result
+    }
+
+    fun nearestEntry(x: Float, z: Float, maxDistance: Float): BuildingEntryPoint? {
+        if (!x.isFinite() || !z.isFinite() || !maxDistance.isFinite() || maxDistance <= 0f) return null
+        val limitSquared = maxDistance * maxDistance
+        var best: BuildingEntryPoint? = null
+        var bestSquared = limitSquared
+        for (box in candidates(x, z, maxDistance)) {
+            val polygon = box.polygon
+            val centerX = (box.minX + box.maxX) * .5f
+            val centerZ = (box.minZ + box.maxZ) * .5f
+            for (i in polygon.indices step 2) {
+                val next = (i + 2) % polygon.size
+                val ax = polygon[i]
+                val az = polygon[i + 1]
+                val bx = polygon[next]
+                val bz = polygon[next + 1]
+                val dx = bx - ax
+                val dz = bz - az
+                val lengthSquared = dx * dx + dz * dz
+                val t = if (lengthSquared <= 1e-8f) 0f else
+                    (((x - ax) * dx + (z - az) * dz) / lengthSquared).coerceIn(0f, 1f)
+                val edgeX = ax + dx * t
+                val edgeZ = az + dz * t
+                val distanceSquared = (x - edgeX) * (x - edgeX) + (z - edgeZ) * (z - edgeZ)
+                if (distanceSquared < bestSquared) {
+                    val outwardX = edgeX - centerX
+                    val outwardZ = edgeZ - centerZ
+                    val length = kotlin.math.hypot(outwardX, outwardZ).coerceAtLeast(.001f)
+                    bestSquared = distanceSquared
+                    best = BuildingEntryPoint(
+                        box.id, edgeX + outwardX / length * 1.15f,
+                        edgeZ + outwardZ / length * 1.15f,
+                        kotlin.math.sqrt(distanceSquared)
+                    )
+                }
+            }
+        }
+        return best
     }
 
     fun blocks(x: Float, z: Float, radius: Float): Boolean {
