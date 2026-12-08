@@ -5,6 +5,13 @@ import kotlin.math.sin
 import kotlin.math.cos
 data class MotionState(val x: Float, val z: Float, val yaw: Float = 0f)
 object PlayerMotion {
+    fun movementSpeed(sprinting:Boolean,crouched:Boolean):Float = when {
+        crouched -> 1.55f
+        sprinting -> 7.2f
+        else -> 3.6f
+    }
+
+    fun awarenessDistance(crouched:Boolean):Float = if(crouched) 18f else 34f
     fun step(state: MotionState, moveX: Float, moveY: Float, heading: Float, speedMetersPerSecond: Float, deltaSeconds: Float): MotionState {
         val dt = deltaSeconds.coerceIn(0f, 0.05f)
         var mx = moveX.coerceIn(-1f, 1f)
