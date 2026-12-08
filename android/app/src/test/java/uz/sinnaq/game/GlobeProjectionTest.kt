@@ -29,7 +29,8 @@ class GlobeProjectionTest {
 
     @Test fun earthCompletesOneRotationPerGameDay() {
         assertEquals(0.0,GlobeProjection.earthRotationRadians(0.0),1e-8)
-        assertEquals(2.0*kotlin.math.PI,GlobeProjection.earthRotationRadians(WorldClock.GAME_SECONDS_PER_DAY),1e-8)
+        assertEquals(0.0,GlobeProjection.earthRotationRadians(WorldClock.GAME_SECONDS_PER_DAY),1e-8)
+        assertEquals(kotlin.math.PI,GlobeProjection.earthRotationRadians(WorldClock.GAME_SECONDS_PER_DAY/2.0),1e-8)
         val point=GlobeProjection.toSphere(0.0,0.0)!!
         val rotated=GlobeProjection.rotate(point,kotlin.math.PI/2)
         assertTrue(kotlin.math.abs(rotated.z)>6000.0)
