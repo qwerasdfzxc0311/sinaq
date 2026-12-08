@@ -44,8 +44,12 @@ public final class GameLaunchTest {
                 + "const boot=window.__SINNAQ_BOOT__||{state:'missing'};"
                 + "const c=document.getElementById('game-canvas');"
                 + "const gl=c&&(c.getContext('webgl2')||c.getContext('webgl'));"
+                + "const storageKey='__SINNAQ_EMULATOR_STORAGE__';"
+                + "localStorage.setItem(storageKey,'ok');"
+                + "const storage=localStorage.getItem(storageKey)==='ok';"
+                + "localStorage.removeItem(storageKey);"
                 + "NativeTest.report(JSON.stringify({ok:r.ok,chunks:(m.chunks||[]).length,"
-                + "three:t.REVISION,canvas:!!c,webgl:!!gl,boot}));"
+                + "three:t.REVISION,canvas:!!c,webgl:!!gl,storage,boot}));"
                 + "}catch(e){NativeTest.report('ERROR:'+String(e&&e.stack||e));}})();";
         target.postDelayed(() -> target.evaluateJavascript(script, null), 1800);
         assertTrue("Game startup did not report back within 35 seconds",
@@ -59,6 +63,7 @@ public final class GameLaunchTest {
         assertEquals("160", result.getString("three"));
         assertTrue("Game canvas must exist", result.getBoolean("canvas"));
         assertTrue("WebGL must be available on the emulator", result.getBoolean("webgl"));
+        assertTrue("WebView DOM storage must be available for game saves", result.getBoolean("storage"));
         JSONObject boot = result.getJSONObject("boot");
         assertEquals("Game must finish its startup path", "ready", boot.getString("state"));
         assertTrue("Regional offline world must be enabled in APK", boot.getBoolean("regionalEnabled"));
