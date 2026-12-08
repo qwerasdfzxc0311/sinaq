@@ -1,0 +1,119 @@
+{
+  "region": "Republic of Karakalpakstan",
+  "regionCode": 1735,
+  "districtCount": 17,
+  "administrativeUnits": "16 districts plus Nukus city",
+  "sourceRepository": "https://github.com/negeloT/uzbekistan_borders",
+  "sourceCommit": "1df25e4df1ef582905bfb3f6e5c56a608953deb3",
+  "sourceFile": "LVL_3/GEOJSON_LVL_3/UZB_OSM_BORDER_LVL_3.geojson",
+  "sourceLicense": "CC BY 4.0",
+  "underlyingMapDataLicense": "OpenStreetMap ODbL 1.0",
+  "attribution": "Tolegen Akynzhanov; OpenStreetMap contributors",
+  "sourceNote": "Reference administrative geometry from the pinned 2025 OSM-derived Uzbekistan level-3 boundary dataset; not a cadastral/legal survey.",
+  "districts": [
+    {
+      "displayName": "Amudaryo tumani",
+      "sourceName": "Amudarya district",
+      "osmId": "2095807",
+      "code": 1735204
+    },
+    {
+      "displayName": "Beruniy tumani",
+      "sourceName": "Beruniy district",
+      "osmId": "2095997",
+      "code": 1735207
+    },
+    {
+      "displayName": "Bo‘zatov tumani",
+      "sourceName": "Bozatau district",
+      "osmId": "10041797",
+      "code": 1735209
+    },
+    {
+      "displayName": "Chimboy tumani",
+      "sourceName": "Chimbay district",
+      "osmId": "2095789",
+      "code": 1735240
+    },
+    {
+      "displayName": "Ellikqal’a tumani",
+      "sourceName": "Ellikkala district",
+      "osmId": "2095999",
+      "code": 1735250
+    },
+    {
+      "displayName": "Kegeyli tumani",
+      "sourceName": "Kegeyli district",
+      "osmId": "2095788",
+      "code": 1735212
+    },
+    {
+      "displayName": "Mo‘ynoq tumani",
+      "sourceName": "Muynak district",
+      "osmId": "2094483",
+      "code": 1735222
+    },
+    {
+      "displayName": "Nukus shahri",
+      "sourceName": "Nukus city",
+      "osmId": "7284021",
+      "code": 1735401
+    },
+    {
+      "displayName": "Nukus tumani",
+      "sourceName": "Nukus district",
+      "osmId": "2094540",
+      "code": 1735225
+    },
+    {
+      "displayName": "Qanliko‘l tumani",
+      "sourceName": "Kanlykul district",
+      "osmId": "2094502",
+      "code": 1735218
+    },
+    {
+      "displayName": "Qo‘ng‘irot tumani",
+      "sourceName": "Kungrad district",
+      "osmId": "2094349",
+      "code": 1735215
+    },
+    {
+      "displayName": "Qorao‘zak tumani",
+      "sourceName": "Karauzak district",
+      "osmId": "2095797",
+      "code": 1735211
+    },
+    {
+      "displayName": "Shumanay tumani",
+      "sourceName": "Shumanai district",
+      "osmId": "2094497",
+      "code": 1735243
+    },
+    {
+      "displayName": "Taxiatosh tumani",
+      "sourceName": "Takhiatash district",
+      "osmId": "7505068",
+      "code": 1735228
+    },
+    {
+      "displayName": "Taxtako‘pir tumani",
+      "sourceName": "Takhtakupyr district",
+      "osmId": "2095849",
+      "code": 1735230
+    },
+    {
+      "displayName": "To‘rtko‘l tumani",
+      "sourceName": "Turtkul district",
+      "osmId": "2095998",
+      "code": 1735233
+    },
+    {
+      "displayName": "Xo‘jayli tumani",
+      "sourceName": "Khojeyli district",
+      "osmId": "2094524",
+      "code": 1735236
+    }
+  ],
+  "expectedCount": 17,
+  "validatedCount": 17
+}
