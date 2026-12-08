@@ -90,7 +90,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.frameTimeMs=rawFrameMs
         if(rawFrameMs>GameTelemetry.maxFrameTimeMs)GameTelemetry.maxFrameTimeMs=rawFrameMs
         val dt=(rawFrameMs/1000f).coerceIn(0f,.05f)
-        fpsWindowSeconds+=dt; fpsWindowFrames++
+        fpsWindowSeconds+=rawFrameMs/1000f; fpsWindowFrames++
         if(fpsWindowSeconds>=1f) {
             GameTelemetry.fps=(fpsWindowFrames/fpsWindowSeconds).toInt()
             val runtime=Runtime.getRuntime()
