@@ -8,11 +8,13 @@ import java.io.FileOutputStream
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.zip.ZipFile
+import kotlin.math.abs
 
 class WorldDataStore(context: Context) : AutoCloseable {
     private val appContext = context.applicationContext
     private val lock = Any()
     private var archive: ZipFile? = null
+    private var placeIndexCache: List<MissionPoi>? = null
     lateinit var index: WorldChunkIndex
         private set
     var generatedAt: String = ""
@@ -79,6 +81,38 @@ class WorldDataStore(context: Context) : AutoCloseable {
         zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 
+    fun readPlaceIndex(): List<MissionPoi> = synchronized(lock) {
+        placeIndexCache?.let { return@synchronized it }
+        val zip = archive ?: error("WorldDataStore is not open")
+        val entry = zip.getEntry("places-index.json") ?: return@synchronized emptyList()
+        require(!entry.isDirectory && entry.size in 1..24_000_000L) { "Invalid global place index asset" }
+        val root = zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+        val source = root.optJSONArray("places") ?: error("Global place index has no places array")
+        require(source.length() <= 50_000) { "Global place index exceeds the supported feature limit" }
+        val result = ArrayList<MissionPoi>(source.length())
+        val seen = HashSet<String>(source.length())
+        for (i in 0 until source.length()) {
+            val item = source.optJSONObject(i) ?: continue
+            val coordinates = item.optJSONArray("coordinates") ?: continue
+            if (coordinates.length() < 2) continue
+            val lon = coordinates.optDouble(0, Double.NaN)
+            val lat = coordinates.optDouble(1, Double.NaN)
+            if (!lon.isFinite() || !lat.isFinite()) continue
+            val point = WorldProjection.toLocal(lon, lat)
+            if (!point.x.isFinite() || !point.z.isFinite() ||
+                abs(point.x) > 500_000f || abs(point.z) > 500_000f) continue
+            val chunkId = item.optString("chunkId", "")
+            val featureId = item.optString("id", i.toString())
+            val id = if (chunkId.isBlank()) featureId else "$chunkId:$featureId"
+            if (!seen.add(id)) continue
+            val kind = item.optString("kind", "place")
+            val name = item.optString("name", "").ifBlank { kind }
+            result.add(MissionPoi(id, name, kind, point.x, point.z))
+        }
+        placeIndexCache = result
+        result
+    }
+
     private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
         FileInputStream(file).use { input ->
@@ -96,5 +130,6 @@ class WorldDataStore(context: Context) : AutoCloseable {
     override fun close() {
         archive?.close()
         archive = null
+        placeIndexCache = null
     }
 }
