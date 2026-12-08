@@ -17,8 +17,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Validate bundled real-world map data
         run: node scripts/test-native-world-assets.mjs
+      - name: Build complete offline Qoraqalpog‘iston world archive
+        run: python scripts/build_native_world_bundle.py
       - name: Bundle all offline regional chunks for Android
         run: python3 scripts/build-native-world-bundle.py
       - uses: actions/setup-java@v4
