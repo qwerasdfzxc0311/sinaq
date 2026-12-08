@@ -16,6 +16,7 @@ with open(os.path.join(WORLD,"manifest.json"),encoding="utf-8") as f:
     manifest=json.load(f)
 with open(BOUNDARY,encoding="utf-8") as f:
     boundary_json=json.load(f)
+if boundary_json.get('type')=='Feature': boundary_json=boundary_json['geometry']
 boundary=ogr.CreateGeometryFromJson(json.dumps(boundary_json))
 if boundary is None:
     raise RuntimeError("Could not parse Karakalpakstan boundary geometry")
@@ -50,7 +51,7 @@ def sample(lon,lat):
     arr,gt,nd=tile
     px=(lon-gt[0])/gt[1]
     py=(lat-gt[3])/gt[5]
-    col=int(round(px)); row=int(round(py))
+    col=int(math.floor(px)); row=int(math.floor(py))
     if row<0 or col<0 or row>arr.shape[0] or col>arr.shape[1]: return NODATA
     row=min(row,arr.shape[0]-1);col=min(col,arr.shape[1]-1)
     value=float(arr[row,col])
