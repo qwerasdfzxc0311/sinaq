@@ -141,3 +141,44 @@ Not yet production-ready: photorealistic art/characters, robust vehicle physics,
 
 ## Session handoff rule
 On every new chat: read this native section and the Notion project log; inspect current `android-native-game` HEAD and latest Android Actions run; continue from the first unfinished task. Work through code, tests, fixes and next tasks without waiting for user confirmation. Update this file and the same Notion page after each meaningful stage. Never claim completion or a passing test without evidence.
+
+
+## Native gameplay and full-region offline bundle — 2026-12-08
+
+### Full offline world data
+- The native renderer already supports `WorldDataStore`, `WorldChunkIndex`, nearby 2 km chunk selection, and streaming when the player moves more than 700 m.
+- The source manifest contains 13,566 chunks across approximately 564 km × 564 km, with 61,784 roads, 169,340 buildings, 11,514 waterways, 4,830 water areas and 12,964 places.
+- Added `scripts/build_native_world_bundle.py`: validates all manifest chunk paths, packages all chunks into `android/app/src/main/assets/world/world-data.zip`, copies the manifest, and writes a SHA-256 sidecar and bundle info. The ZIP is generated in CI, not committed as a huge binary.
+- Android workflow now runs the Python bundle step before Gradle build. It also enables KVM for emulator tests after the first emulator attempt failed because software CPU emulation was disabled.
+
+### Native game systems added
+- Native road graph A*, 3D GPS route and HUD minimap; static geometry is uploaded to GPU VBOs.
+- Player movement, sprint, jump, polygon-aware building collision and vehicle collision.
+- NPC wandering near OSM POIs, simple context dialogue and hostile NPC AI.
+- Melee combat hit cone, range, cooldown, enemy health and player health.
+- Vehicle acceleration, braking, reverse, speed-sensitive steering, drag and persistent vehicle position/speed.
+- Versioned save system: player position, camera, mission progress, health, vehicle state, active mission POI, campaign completion and story branch flags; 15-second autosave plus manual save control.
+- Ten-chapter native mission catalog with 30 steps, OSM POI-based destinations and two-option branches at selected story beats.
+- Polygon collision, road graph, vehicle dynamics, combat, mission catalog and save data have JVM regression tests.
+
+### Mission streaming consistency
+- Active mission POI identity and coordinates are saved so a restart does not silently move the active destination.
+- Streaming keeps the active mission destination chunk loaded alongside the player’s nearby chunks; visited POI IDs survive chunk reloads.
+
+### CI and emulator verification
+- Run #40 (`48031325987`) completed native Node data validation, Gradle JVM tests and APK assembly successfully. Its emulator smoke step did not boot because the action disabled Linux hardware acceleration and the runner reported software CPU emulation was unsupported. This was an emulator-runner configuration failure, not an app test failure.
+- Workflow was changed to `disable-linux-hardware-acceleration: false` to use KVM.
+- A full-region bundle build step was added after run #40. Its result is not yet confirmed.
+- Latest native code includes mission, combat, vehicle dynamics, full-region bundle, stable POI target and campaign save changes. It needs a fresh completed Android Actions run before being marked verified.
+- Physical Samsung device install/FPS/thermal/memory QA remains outstanding.
+
+### Next actions
+1. Ensure the latest Android Actions run executes on the current branch; inspect Python bundle output, Gradle tests, APK size and emulator boot.
+2. If KVM emulator boots, run instrumentation tests verifying Activity launch, offline map asset and full 13,566-chunk index load. If hosted runner cannot boot, preserve the failure evidence and keep physical-device QA as a separate required gate.
+3. Retrieve the newest successful APK artifact and bind it to its exact commit SHA.
+4. Continue improving the 10-chapter missions with full dialogue, branching consequences, cutscenes and audio; current catalog is a functional mission foundation, not a finished story.
+5. Add district boundary polygons and verified village-to-district relationships; the current OSM/DEM chunk grid is not an administrative boundary dataset.
+6. Continue vehicle, NPC and combat QA, then add full interior, economy, garage, police and graphics settings.
+
+### Current branch discipline
+Keep `android-native-game` as the native product branch, keep `main` unchanged, and keep PR #2 Draft until the APK, runtime and device checks are reviewed. Read this file and the Notion page at every new chat; continue without waiting for confirmation, but never claim a failed or unrun test passed.
