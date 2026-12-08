@@ -17,7 +17,7 @@ Browser/Three.js remains a separate reference branch: `realistic-nukus-world-fou
 
 ## Verified APK evidence
 - Native Actions run #14 (48029225174): SUCCESS, APK uploaded.
-- Native Actions run #17 (48029557375): SUCCESS, APK uploaded. Artifact `SINNAQ-native-debug-apk`, 2,034,683-byte APK, SHA-256 `46150b12b979db41c62a0504f80fdd5e35159d6ce9b5bb329fbcfe896f1c3b47`, built from commit `57c5e2eaeac1f177b8e8c809d5d11a90ed54da2b`.
+- Native Actions run #17 (48029557375): SUCCESS, APK uploaded. Artifact `SINNAQ-native-debug-apk`, 2,034,683-byte APK, SHA-256 `46150b12b979db41c62a0504f80fdd5e35159d6ce9b5bb329fbcfe896f1c3b47`, built from commit `57c5e2eaeac1f177b8e8c809d5d11a90ed54da2b`. ZIP inspection confirms this older APK includes only four Nukus chunks, not the full-region archive.
 - Latest run #180 (`48042590033`) is running against the full-region/global-mission-index changes. Asset validation, boundary generation, full offline archive build, JVM unit tests and APK assembly passed; Android emulator smoke test is in progress. Do not call run #180 passed until emulator and artifact upload complete.
 - Later combat fallback/damage cooldown commits are newer than run #180 and require the next native CI run.
 
