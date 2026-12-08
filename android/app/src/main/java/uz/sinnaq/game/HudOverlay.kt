@@ -34,11 +34,13 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         drawButton(canvas,w*.51f,39f*d,27f*d,"SAQLAW")
         if(GameTelemetry.notice.isNotEmpty()) { paint.color=0xFFE5ECE6.toInt(); paint.textSize=10f*d; canvas.drawText(GameTelemetry.notice,w*.43f,h-45f*d,paint) }
         paint.color=0xB0182425.toInt()
-        canvas.drawRoundRect(RectF(w-170f*d,14f*d,w-18f*d,66f*d),12f*d,12f*d,paint)
+        canvas.drawRoundRect(RectF(w-170f*d,14f*d,w-18f*d,86f*d),12f*d,12f*d,paint)
         paint.color=0xFFFFFFFF.toInt(); paint.textSize=14f*d; paint.isFakeBoldText=true
         canvas.drawText(if(GameTelemetry.inVehicle) "TRANSPORT" else "PIYADA",w-155f*d,37f*d,paint)
         paint.textSize=11f*d; paint.isFakeBoldText=false
         canvas.drawText("${GameTelemetry.speedKmh} km/soat",w-155f*d,55f*d,paint)
+        paint.color=0xFFB8D6C5.toInt(); paint.textSize=9f*d
+        canvas.drawText("${GameTelemetry.fps} FPS · ${GameTelemetry.heapMb} MB",w-155f*d,74f*d,paint)
         val (mx,my)=input.joystick(); val cx=w*.18f; val cy=h*.78f; val radius=w*.105f
         paint.color=0x553A4B4B; canvas.drawCircle(cx,cy,radius,paint)
         paint.color=0x99DCE9DE.toInt(); canvas.drawCircle(cx+mx*radius*.72f,cy-my*radius*.72f,radius*.34f,paint)
@@ -184,4 +186,10 @@ object GameTelemetry {
     @Volatile var targetZ:Float = 0f
     @Volatile var routeDistanceMeters:Float = 0f
     @Volatile var routeMode:String = "DIR"
+    @Volatile var fps:Int = 0
+    @Volatile var heapMb:Int = 0
+    @Volatile var frameTimeMs:Float = 0f
+    @Volatile var maxFrameTimeMs:Float = 0f
+    @Volatile var worldLoadMs:Float = 0f
+    @Volatile var streamReadMs:Float = 0f
 }
