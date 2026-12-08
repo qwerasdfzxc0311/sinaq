@@ -13,7 +13,7 @@ Run from the repository root:
 3. cd android
 4. gradle :app:testDebugUnitTest :app:assembleDebug
 
-The first script fetches pinned geoBoundaries ADM1/ADM2 source files, verifies their SHA-256 hashes and produces the Karakalpakstan district polygons plus provenance. The second script validates every regional chunk against the manifest, feature totals, coordinate extent and DEM grid, then creates the compressed offline ZIP archive and SHA-256 sidecar in Android assets.
+The first script fetches pinned geoBoundaries ADM1/ADM2 source files, verifies their SHA-256 hashes, selects the 2020 ADM2 polygons inside the Karakalpakstan parent, then supplements missing Bozatau and Taxiatosh boundaries from current OpenStreetMap administrative relations. It requires 17 units (16 districts plus Nukus city) and writes source/license provenance. The second script validates every regional chunk against the manifest, feature totals, coordinate extent and DEM grid, then creates the compressed offline ZIP archive and SHA-256 sidecar in Android assets.
 
 GitHub Actions runs the same preparation, JVM tests, APK build and Android emulator smoke tests. The installable debug APK is uploaded as the SINNAQ-native-debug-apk artifact.
 
@@ -27,7 +27,7 @@ Debug builds are for installation/testing; a Play Store release requires a separ
 - Full offline regional world source: 13,566 2 km chunks, 61,784 roads, 169,340 building footprints, 11,514 waterways, 4,830 water areas and 12,964 place features.
 - ZIP-backed world storage with SHA-256 verification, random-access chunk reads and player-nearby chunk selection. The renderer reloads its nearby chunk set as the player travels.
 - Copernicus DEM GLO-90 DSM terrain samples, OSM roads/building shells/water features and OSM place records.
-- geoBoundaries ADM2 district polygons for Karakalpakstan, current-district HUD label and local terrain-draped boundary lines.
+- 17 administrative units (16 districts plus Nukus city) from geoBoundaries ADM2 2020 and current OSM supplements for Bozatau and Taxiatosh; current-district HUD label and local terrain-draped boundary lines.
 - Third-person player movement, jump, sprint, touch joystick and camera drag.
 - Polygon-aware building collision using a spatial hash; concave roof/water polygon triangulation.
 - Native A* road routing, GPS route line and HUD minimap.
@@ -39,7 +39,7 @@ Debug builds are for installation/testing; a Play Store release requires a separ
 
 - OSM data is © OpenStreetMap contributors and licensed under ODbL 1.0. Attribution and share-alike obligations must be preserved.
 - Elevation uses Copernicus DEM GLO-90 DSM, not a bare-earth survey. No Aral seabed bathymetry is included; do not fabricate underwater terrain.
-- District boundaries use geoBoundaries Uzbekistan ADM2 (2020; upstream OCHA ROCCA, CC BY 3.0 IGO), joined to the Republic of Karakalpakstan ADM1 parent name. They are reference boundaries, not a 2026 cadastral/legal survey. Source and license metadata are packaged with the app.
+- District boundaries use geoBoundaries Uzbekistan ADM2 (2020; upstream OCHA ROCCA, CC BY 3.0 IGO) plus current OpenStreetMap administrative relations for Bozatau and Taxiatosh (ODbL 1.0). They are reference boundaries, not a 2026 cadastral/legal survey. Source and license metadata are packaged with the app.
 - OSM coverage of remote desert/village tracks may be incomplete. Missing roads/buildings must not be invented as surveyed facts.
 
 ## Not release-ready yet
