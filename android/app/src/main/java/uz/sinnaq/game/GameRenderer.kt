@@ -46,7 +46,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
-    private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false; private var playerCrouched=false
+    private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false; private var playerCrouched=false; private var stamina=StaminaState(); private var sprinting=false
     private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
     private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var lastPlayerDamageAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
@@ -144,7 +144,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun updateGame(dt:Float) {
         val frame=input.consume()
         playerCrouched=!inVehicle && frame.crouch
-        GameTelemetry.stance=if(inVehicle) "TRANSPORT" else if(playerCrouched) "YASHIRIN" else if(frame.sprint) "JÚGIRIW" else "TIK"
+        val staminaResult=StaminaSystem.step(stamina,frame.sprint,playerCrouched,hypot(frame.moveX,frame.moveY)>.08f && !inVehicle,dt)
+        stamina=staminaResult.state; sprinting=staminaResult.sprinting
+        GameTelemetry.stamina=stamina.value
+        GameTelemetry.stance=if(inVehicle) "TRANSPORT" else if(playerCrouched) "YASHIRIN" else if(sprinting) "JÚGIRIW" else "TIK"
         saveElapsed+=dt
         if(frame.save) saveNow()
         if(saveElapsed>=15f && GameSettings.autoSaveEnabled) { saveNow(); saveElapsed=0f }
@@ -213,7 +216,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw
             displaySpeed=vehicleSpeed
         } else {
-            val footSpeed=PlayerMotion.movementSpeed(frame.sprint,playerCrouched)
+            val footSpeed=PlayerMotion.movementSpeed(sprinting,playerCrouched)
             val candidate=PlayerMotion.step(player,frame.moveX,frame.moveY,cameraYaw,footSpeed,dt)
             if(!isBlocked(candidate.x,candidate.z)) player=candidate
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
