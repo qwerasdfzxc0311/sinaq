@@ -237,9 +237,15 @@ def osm_district_name(raw_name: str) -> str | None:
 
 def fetch_osm_district_relations() -> list:
     regex = "Taxiatosh|Takhiatash|Taqiyatas|Takhiyatash|Bozatau|Bozataw|Bozatov|Тахиаташ|Бозатау"
+    all_parent_points = [point for ring in parent_rings for point in ring]
+    min_lon = min(float(point[0]) for point in all_parent_points) - .05
+    max_lon = max(float(point[0]) for point in all_parent_points) + .05
+    min_lat = min(float(point[1]) for point in all_parent_points) - .05
+    max_lat = max(float(point[1]) for point in all_parent_points) + .05
+    bbox = f"({min_lat:.5f},{min_lon:.5f},{max_lat:.5f},{max_lon:.5f})"
     query = (
         '[out:json][timeout:90];'
-        f'relation["boundary"="administrative"]["name"~"(?i)({regex})"](40.0,54.0,47.0,65.0);'
+        f'relation["boundary"="administrative"]["name"~"{regex}",i]{bbox};'
         'out geom;'
     )
     body = urllib.parse.urlencode({"data": query}).encode("utf-8")
@@ -247,6 +253,7 @@ def fetch_osm_district_relations() -> list:
     for endpoint in (
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
         "https://overpass.nchc.org.tw/api/interpreter",
     ):
         try:
