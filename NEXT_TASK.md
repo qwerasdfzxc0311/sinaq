@@ -10,7 +10,7 @@
 
 ## Priority sequence
 1. Open and run the game from an HTTPS/localhost server. Verify WebGL, initial chunk loading, Nukus visuals, chunk transitions, collisions, building entry/exit, NPC dialogue, vehicle enter/drive/exit and POI destination search. Fix any runtime issues found.
-2. Add real DEM elevation for all Karakalpakstan (Copernicus DEM or equivalent licensed source), including Aral seabed/dried basin and Ustyurt plateau. Add terrain LOD and align roads/water/buildings vertically.
+2. Complete and validate the Copernicus GLO-90 terrain build. Inspect missing/no-data tiles, DSM artefacts and elevation ranges; then add separate Aral bathymetry and terrain LOD. Keep no-data explicit rather than fabricating seabed height.
 3. Build a connected road graph from OSM ways: split intersections, snap shared nodes, preserve road class/direction and route with A*/Dijkstra.
 4. Upgrade vehicle system with lane offsets, road-aware steering, junction behavior, vehicle-to-vehicle/building collision, traffic rules, parking and garages.
 5. Improve NPC navigation along sidewalks/roads, crossings, schedules, crowd LOD, merchant inventory, shops and economy.
@@ -20,4 +20,4 @@
 9. Profile browser and Android performance, chunk memory and mobile controls; test on Samsung S22 Ultra. Do not mark features complete without runtime evidence.
 
 ## Accuracy limits
-The map is based on OSM and a 2017 geoBoundaries reference polygon, not a cadastral survey or current legal border. OSM coverage may omit rural features. Ground is currently flat; no DEM is present. Interiors are generated. Building entry points are approximations. Traffic is segment-following rather than a full road-network simulator.
+The map is based on OSM and a 2017 geoBoundaries reference polygon, not a cadastral survey or current legal border. OSM coverage may omit rural features. Copernicus GLO-90 terrain sampling pipeline is implemented; generated terrain must be confirmed in the manifest before considering it complete. GLO-90 is DSM data, and Aral seabed bathymetry remains unavailable. Interiors are generated. Building entry points are approximations. Traffic is segment-following rather than a full road-network simulator.
