@@ -14,7 +14,10 @@ data class GameSaveData(
     val vehicleYaw:Float=0f,
     val vehicleSpeed:Float=0f,
     val playerHealth:Int=100,
-    val storyFlags:Set<String> = emptySet()
+    val storyFlags:Set<String> = emptySet(),
+    val missionTargetX:Float=-280f,
+    val missionTargetZ:Float=115f,
+    val missionPoiId:String?=null
 ) {
     fun sanitized():GameSaveData = copy(
         playerX=playerX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-43f,
@@ -27,7 +30,10 @@ data class GameSaveData(
         vehicleYaw=vehicleYaw.takeIf{it.isFinite()}?.coerceIn(-1000f,1000f)?:0f,
         vehicleSpeed=vehicleSpeed.takeIf{it.isFinite()}?.coerceIn(-8f,42f)?:0f,
         playerHealth=playerHealth.coerceIn(0,100),
-        storyFlags=storyFlags.filter{it.length<=80}.take(64).toSet()
+        storyFlags=storyFlags.filter{it.length<=80}.take(64).toSet(),
+        missionTargetX=missionTargetX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-280f,
+        missionTargetZ=missionTargetZ.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:115f,
+        missionPoiId=missionPoiId?.takeIf{it.length<=200}
     )
 }
 
@@ -47,7 +53,10 @@ class GameSaveStore(context:Context) {
             vehicleYaw=preferences.getFloat("vehicle_yaw",0f),
             vehicleSpeed=preferences.getFloat("vehicle_speed",0f),
             playerHealth=preferences.getInt("player_health",100),
-            storyFlags=preferences.getStringSet("story_flags",emptySet())?.toSet()?:emptySet()
+            storyFlags=preferences.getStringSet("story_flags",emptySet())?.toSet()?:emptySet(),
+            missionTargetX=preferences.getFloat("mission_target_x",-280f),
+            missionTargetZ=preferences.getFloat("mission_target_z",115f),
+            missionPoiId=preferences.getString("mission_poi_id",null)
         ).sanitized()
     }
     fun save(data:GameSaveData) {
@@ -66,6 +75,9 @@ class GameSaveStore(context:Context) {
             .putFloat("vehicle_speed",safe.vehicleSpeed)
             .putInt("player_health",safe.playerHealth)
             .putStringSet("story_flags",safe.storyFlags)
+            .putFloat("mission_target_x",safe.missionTargetX)
+            .putFloat("mission_target_z",safe.missionTargetZ)
+            .putString("mission_poi_id",safe.missionPoiId)
             .apply()
     }
 }
