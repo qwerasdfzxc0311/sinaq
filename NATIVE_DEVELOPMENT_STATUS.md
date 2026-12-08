@@ -182,3 +182,10 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Added JVM tests for first-clear candidate selection, all-candidates-blocked and invalid coordinates.
 - Commits: caa4fb4511bf9e5268cfed83f68ca94f46f9bed7, e868536f5424a020a292bff937a2a30ea9571444, 73d0cc8db7c2cb5ae89c98a35127343ae0583e9d.
 - Run #271 (48096267920) passed Kotlin compilation and APK assembly but still failed the residential layout-variation test after the first aisle correction. The residential side fixtures now retain deterministic variant offsets while preserving the center exit lane (commit e4d6353218dc5ab8988cd8491be7d687ca07eddd). Run #277 (48096975427) is queued to validate the complete current code.
+
+## Player locomotion animation foundation — 2026-12-08
+
+- Added gait-driven arm and leg swing, body bob and subtle idle breathing to the player model. Sprint uses a faster/larger gait; crouch uses a lower silhouette and reduced limb motion.
+- Added optional local pitch rotation to box transforms so limbs can swing without changing existing world-object draw calls.
+- This is still a procedural cuboid character rig, not a skeletal mesh, motion-capture animation or production character asset. CI and emulator verification are pending.
+- Commit: 21fa7cba50658bdc5e18aed10c42a24b63e173a0.
