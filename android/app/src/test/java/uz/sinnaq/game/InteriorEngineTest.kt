@@ -33,7 +33,9 @@ class InteriorEngineTest {
         kinds.forEachIndexed { index,kind ->
             val room=InteriorEngine.build(MissionPoi("type-$index","Test $kind",kind,0f,0f))
             assertEquals(kind,20,room.objects.count { it.category!="structure" })
-            assertTrue("Exit lane blocked for $kind",InteriorEngine.canMove(0f,4.5f,room))
+            listOf(4.5f,3f,1.5f,0f,-1.5f,-2.5f).forEach { z ->
+                assertTrue("Center aisle blocked for $kind at z=$z",InteriorEngine.canMove(0f,z,room))
+            }
         }
     }
 
