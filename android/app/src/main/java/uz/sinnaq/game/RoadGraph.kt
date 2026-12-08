@@ -53,7 +53,7 @@ class RoadGraph(private val snapMeters:Float=9f,private val maxSnapMeters:Float=
         distance[from.first.key]=0f
         open.add(QueueEntry(from.first.key,heuristic(from.first.key)))
         while(open.isNotEmpty()) {
-            val current=open.poll()
+            val current=open.poll() ?: break
             if(!closed.add(current.key))continue
             if(current.key==to.first.key)break
             val base=distance[current.key]?:continue
