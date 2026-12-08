@@ -176,6 +176,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun loadRegionalWorld() {
         deleteWorldBuffers()
         GameTelemetry.worldLoaded=false
+        GameTelemetry.loadedWorldChunks=0; GameTelemetry.failedWorldChunks=0
         terrainChunks.clear(); buildingIndex.clear(); pedestrians.clear(); hostiles.clear(); missionPois.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
         val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
@@ -196,6 +197,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
                 .map { it to null }
         }
+        var parsedChunkCount=0; var failedChunkCount=0
         for((asset,bundledText) in chunkSources) {
             try {
                 val text=bundledText ?: context.assets.open(asset).bufferedReader().use{it.readText()}
@@ -267,8 +269,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                             pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,point.x,point.z,i*.37f,(i%8)*PI.toFloat()/4f,0f,.35f+(i%4)*.12f,kind))
                     }
                 }
-            } catch(_:Exception) {
-                // One corrupt optional chunk must not stop the Android app from launching.
+                parsedChunkCount++
+            } catch(error:Exception) {
+                failedChunkCount++
+                GameTelemetry.notice="Chunk load failed: $asset"
             }
         }
         roadGraph.build(roadPaths)
@@ -283,7 +287,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
         buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3
         routeVbo=0; routeCount=0; updateRoute()
-        GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingIndex.size; GameTelemetry.worldLoaded=true
+        GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingIndex.size
+        GameTelemetry.loadedWorldChunks=parsedChunkCount; GameTelemetry.failedWorldChunks=failedChunkCount
+        GameTelemetry.worldLoaded=parsedChunkCount>0
+        if(parsedChunkCount==0) GameTelemetry.notice="World data failed to load"
     }
 
     private fun resolveMissionTarget() {
