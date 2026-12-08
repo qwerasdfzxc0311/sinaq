@@ -42,6 +42,14 @@ object GameSettings {
         vibrationEnabled=!vibrationEnabled
         persist(context,"vibration"){it.putBoolean("vibration",vibrationEnabled)}
     }
+    fun toggleAutoSave(context:Context) {
+        autoSaveEnabled=!autoSaveEnabled
+        persist(context,"auto_save"){it.putBoolean("auto_save",autoSaveEnabled)}
+    }
+    fun adjustCameraDistance(context:Context,delta:Float) {
+        cameraDistance=(cameraDistance+delta).coerceIn(7f,15f)
+        persist(context,"camera_distance"){it.putFloat("camera_distance",cameraDistance)}
+    }
     fun adjustJoystick(context:Context,delta:Float) {
         joystickSize=(joystickSize+delta).coerceIn(.8f,1.3f)
         persist(context,"joystick_size"){it.putFloat("joystick_size",joystickSize)}
