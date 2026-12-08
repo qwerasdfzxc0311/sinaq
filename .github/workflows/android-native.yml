@@ -24,8 +24,6 @@ jobs:
         run: node scripts/test-native-world-assets.mjs
       - name: Build complete offline Qoraqalpog‘iston world archive
         run: python scripts/build_native_world_bundle.py
-      - name: Bundle all offline regional chunks for Android
-        run: python3 scripts/build-native-world-bundle.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
