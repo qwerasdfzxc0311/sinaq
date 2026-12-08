@@ -12,3 +12,4 @@ Attribution: © OpenStreetMap contributors.
 Source provenance and source extract checksum: ../../../../data/world/SOURCE_PROVENANCE.md in the repository.
 The bundled geometry is a clipped regional subset of the repository's world dataset. Preserve attribution and ODbL share-alike obligations for derivative database distributions.
 Elevation source: Copernicus DEM GLO-90 DSM; no Aral seabed bathymetry is included.
+Karakalpakstan administrative boundaries: Tolegen Akynzhanov, uzbekistan_borders, pinned commit 1df25e4df1ef582905bfb3f6e5c56a608953deb3, CC BY 4.0; underlying OpenStreetMap contributors data, ODbL 1.0. Source: https://github.com/negeloT/uzbekistan_borders
