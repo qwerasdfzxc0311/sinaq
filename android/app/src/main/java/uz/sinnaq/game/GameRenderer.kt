@@ -263,7 +263,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         }
         if(frame.jump) GameTelemetry.notice="Imarat ishinde sekiriw"
         if(frame.attack) GameTelemetry.notice="Bul jerde urıw háreketi qollanılmaydı"
-        if(InteriorEngine.atExit(interiorPlayerX,interiorPlayerZ,room)) GameTelemetry.missionPrompt="Esik aldında: ÁMEL basıp sırtqa shıǵıń"
+        GameTelemetry.missionPrompt=if(InteriorEngine.atExit(interiorPlayerX,interiorPlayerZ,room)) "Esik aldında: ÁMEL basıp sırtqa shıǵıń" else ""
     }
 
     fun saveNow() {
