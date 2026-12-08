@@ -187,3 +187,24 @@ The user explicitly clarified that the target is a game installed on an Android 
 4. Keep the native-vs-WebView renderer distinction explicit; do not claim full native 3D until the renderer is actually ported.
 5. Continue improving regional terrain/chunk performance, collision, NPC/vehicle behavior, campaign content, combat and district/village geography.
 6. Update Notion and this file with exact commit, run IDs, artifact link, checksums and test limitations.
+
+
+## APK workflow debugging — 2026-12-08 15:47+05
+
+- User reconfirmed final deliverable: installable Android game APK; not a standalone HTML file. Keep the existing Android Gradle app and bundled offline game assets.
+- Android build run #27 (`48043605414`) passed offline asset preparation and all game logic regression tests, then failed at Java compilation.
+- Exact compiler error: `MainActivity.java:62` attempted to override final `WebViewClientCompat.onReceivedError(WebView, WebResourceRequest, WebResourceError)`.
+- Fixed by using `android.webkit.WebViewClient` while retaining `WebViewAssetLoader` request interception and main-frame error logging.
+- Fix commit: `f320b3d55a2ec492ade91220dfec471590dd2da8`.
+- New Android APK run #28 (`48043817559`) is running on the corrected commit; build/emulator/APK artifact result is not yet confirmed.
+- Quality run #419 (`48043605390`) exposed missing dependency install before the campaign test imports Three.js. Updated `.github/workflows/quality.yml` to run `npm install --no-audit --no-fund` before `npm run check`.
+- Quality fix commit: `db826be71f0ee6493d4b54cc3deec2d9171096ae`; quality run #423 (`48043732058`) completed SUCCESS, including the full regression suite.
+- APK workflow diagnostics commit: `ec39ae6468100b1ff98ecdb0e6c844f5083d8f94` adds Gradle stacktraces, APK size reporting and ZIP inspection for local game entry/Three.js/world manifest.
+- Current APK is a native Android launcher/Activity with a secure local WebViewAssetLoader hosting the bundled Three.js renderer. It is installable Android packaging, but not a fully native Android 3D renderer. Game progress currently uses WebView DOM storage/localStorage; do not claim a separate Kotlin SharedPreferences save layer is integrated.
+- Notion project log updated with this clarification, exact failure, fix commit, CI run IDs and next steps.
+
+### Immediate continuation
+1. Inspect Android run #28 until final. If build fails, read the exact compiler/Gradle log and fix it on this branch.
+2. If build succeeds, verify emulator startup test, packaged asset ZIP listing, APK bytes/MiB, checksum and uploaded artifact.
+3. Do not claim APK is available until artifact upload is successful and the artifact can be downloaded.
+4. Continue independent Android lifecycle/touch/offline and game-system work while CI executes; keep Samsung device QA clearly marked pending until actually tested.
