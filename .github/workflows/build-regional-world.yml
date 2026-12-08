@@ -88,4 +88,6 @@ jobs:
           git add data/world
           if git diff --cached --quiet; then echo "No generated data changes"; exit 0; fi
           git commit -m "Add source-backed Karakalpakstan world chunks"
+          git fetch origin realistic-nukus-world-foundation
+          git rebase origin/realistic-nukus-world-foundation
           git push origin HEAD:realistic-nukus-world-foundation
