@@ -36,6 +36,7 @@ EXPECTED = {
     "bozatau": "Bo‘zatov",
     "ellikqala": "Ellikqal’a",
     "ellikkala": "Ellikqal’a",
+    "ellikkala": "Ellikqal’a",
     "kegeyli": "Kegeyli",
     "chimbay": "Chimboy",
     "karauzyak": "Qorao‘zak",
@@ -47,8 +48,10 @@ EXPECTED = {
     "nukus": "Nukus",
     "taxiatosh": "Taxiatosh",
     "takhtakupyr": "Taxtako‘pir",
+    "takhtakupir": "Taxtako‘pir",
     "turtkul": "To‘rtko‘l",
     "khodjeili": "Xo‘jayli",
+    "khojeyli": "Xo‘jayli",
     "shumanay": "Shumanay",
 }
 
