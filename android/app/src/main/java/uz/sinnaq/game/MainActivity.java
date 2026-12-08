@@ -31,6 +31,7 @@ public final class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
         webView = new WebView(this);
+        webView.setId(View.generateViewId());
         webView.setBackgroundColor(Color.rgb(16, 27, 26));
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
