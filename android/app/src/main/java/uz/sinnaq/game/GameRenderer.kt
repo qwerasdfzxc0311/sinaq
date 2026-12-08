@@ -35,6 +35,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
     private val saveStore=GameSaveStore(context)
+    private val worldDataStore=WorldDataStore(context)
+    private var worldChunkIndex:WorldChunkIndex?=null
     private var saveElapsed=0f
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingBoxes=mutableListOf<BuildingBox>()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
@@ -155,10 +157,20 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear(); hostiles.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
         val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
-        val assets=listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
-        for(asset in assets) {
+        val chunkSources:List<Pair<String,String?>> = try {
+            val index=worldDataStore.open()
+            worldChunkIndex=index
+            val nearby=index.nearby(player.x,player.z,1800f,maxChunks=12)
+            check(nearby.isNotEmpty()) { "No regional world chunks near the saved player position" }
+            nearby.map { it.file to worldDataStore.readChunk(it) }
+        } catch(error:Exception) {
+            GameTelemetry.notice="REGIONAL DATA: ${error.message ?: "unavailable"}"
+            listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
+                .map { it to null }
+        }
+        for((asset,bundledText) in chunkSources) {
             try {
-                val text=context.assets.open(asset).bufferedReader().use{it.readText()}
+                val text=bundledText ?: context.assets.open(asset).bufferedReader().use{it.readText()}
                 val chunk=JSONObject(text); val bounds=chunk.getJSONArray("bounds")
                 val minX=bounds.getDouble(0).toFloat(); val minZ=bounds.getDouble(1).toFloat()
                 val terrain=chunk.optJSONObject("terrain")
