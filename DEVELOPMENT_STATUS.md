@@ -74,3 +74,13 @@ Next: inspect the DEM generation pipeline for row/column orientation; then add r
 - `data/world/places-index.json` contains 7,662 named OSM places/POIs with coordinates and available name variants. The regional manifest separately reports 12,964 place feature records, including unnamed/place-kind records.
 - Next geography task: obtain and validate authoritative ADM2 district boundary polygons and village/settlement points, preserve source/license/provenance, and render/select districts without inventing coordinates or assuming that OSM administrative coverage is complete.
 - GitHub Actions run #362 (`48027125929`) on this status update completed successfully.
+
+## Android packaging foundation — 2026-12-08
+
+- Added native Android Gradle project under `android/app`, with package `uz.sinnaq.game`, debug package suffix `.debug`, min SDK 26, compile/target SDK 35 and Java 17.
+- Added Android WebView host using AndroidX WebViewAssetLoader at a secure local HTTPS origin. JavaScript, DOM storage and hardware-accelerated rendering are enabled; file access and mixed content are disabled.
+- Added pinned Three.js dependency `three@0.160.0`; Android assets are prepared from the existing game modules and `data/world` folder. Import map is changed to a local vendor module and Google Fonts are removed from the packaged copy.
+- Added offline asset package checks and GitHub Actions workflow `.github/workflows/android-apk.yml`. Workflow prepares the assets, runs existing logic checks, builds `:app:assembleDebug`, verifies APK output and uploads the debug APK artifact.
+- Regional manifest currently has 13,566 chunk records. All chunk JSON and place index are included in the asset copy; this makes APK size/build duration a key verification point.
+- Build run `48031272947` (#4) was still in progress at the time of this update. Do not mark APK built until the workflow finishes, artifact exists and is downloadable.
+- This is the native Android packaging foundation, not yet a device-tested release. Samsung device installation, WebGL rendering, touch controls, memory/FPS, offline boot and save persistence remain to be verified.
