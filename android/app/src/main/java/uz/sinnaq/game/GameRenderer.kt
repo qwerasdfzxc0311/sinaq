@@ -393,7 +393,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             campaignComplete=true
             choicePending=false
             GameTelemetry.choicePrompt=""; GameTelemetry.choiceA=""; GameTelemetry.choiceB=""
-            val ending=if("ending_unity" in storyFlags) "Birlesken keleshек tańlandı" else "Óz betinshelikti qorǵaw jolı tańlandı"
+            val ending=if("ending_unity" in storyFlags) "Birlesken keleshek tańlandı" else "Óz betinshelikti qorǵaw jolı tańlandı"
             GameTelemetry.mission="10/10 · Sońǵı shegara"
             GameTelemetry.objective=ending
             GameTelemetry.notice="Sońǵı shegara · kampaniya tamamlandı · $ending"
