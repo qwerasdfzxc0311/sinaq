@@ -248,3 +248,20 @@ The boundary builder now supplements the 2020 ADM2 polygons with current OSM adm
 Run #142 (`48035508419`) failed in the world bundle coordinate validator because the earlier fixed latitude/longitude extent was too narrow for a valid water-area feature at latitude 46.001246. The canonical bundle builder was changed to derive coordinate bounds from the actual chunk manifest with a 2 km margin. This corrected version has not yet completed CI.
 
 The next CI run must verify: (1) Overpass returns valid closed polygons for Bozatau and Taxiatosh; (2) exactly 17 expected district/city units are present; (3) all 13,566 world chunks validate and ZIP CRC passes; (4) JVM tests, APK build and Android emulator tests pass. If an OSM relation is missing or incomplete, do not fabricate a boundary; keep the build failing and locate a verified source.
+
+
+### District source replaced with complete pinned dataset — 2026-12-08
+
+The geoBoundaries/Overpass experiment was discarded. geoBoundaries 2020 contained only 15 Karakalpakstan polygons, and Overpass endpoints returned 502/400 errors in CI. No boundary is being fabricated.
+
+A complete 17-feature level-3 GeoJSON asset is now committed directly at:
+- `android/app/src/main/assets/world/karakalpakstan-admin2.geojson`
+- `android/app/src/main/assets/world/ADMIN_BOUNDARY_PROVENANCE.json`
+
+Source: `negeloT/uzbekistan_borders`, pinned commit `1df25e4df1ef582905bfb3f6e5c56a608953deb3`. The filtered region code is 1735 and contains 16 districts plus Nukus city, including Bo‘zatov and Taxiatosh. Canonical Uzbek Latin display labels are stored alongside original source names and OSM relation IDs. Dataset license: CC BY 4.0; underlying OSM data: ODbL 1.0. The full attribution is in Android assets.
+
+`scripts/build-native-admin-boundaries.py` is now a deterministic offline validator; it does not contact geoBoundaries or Overpass during APK builds. It checks exactly 17 expected names, unique OSM IDs/codes, closed polygon rings, coordinate bounds, source commit, and attribution. `DistrictBoundaryStore` and `GameLaunchTest` both require all 17 units.
+
+Run #150 failed because the old world-bundle coordinate envelope rejected a valid water-area point at 46.001246° latitude. Run #151 and #155 failed during the temporary geoBoundaries/Overpass network pipeline. Those network steps have been removed and the complete 17-feature asset is committed. Runs #152–#156 were cancelled by subsequent pushes. Run #157 (`48037473935`) is pending on the latest commit `c0e363ba4031e356c3e9f4402ea563a1be2ef25b`; final CI result is not yet known.
+
+Next CI must confirm the offline boundary validator, full 13,566-chunk archive validation/CRC, JVM tests, APK build, emulator smoke tests and uploaded APK artifact. Physical Samsung device QA remains pending.
