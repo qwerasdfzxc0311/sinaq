@@ -25,8 +25,8 @@ private data class Pedestrian(val x:Float,val z:Float,val phase:Float)
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
-    private lateinit var cubeBuffer:FloatBuffer; private lateinit var terrainBuffer:FloatBuffer; private lateinit var roadBuffer:FloatBuffer
-    private lateinit var buildingBuffer:FloatBuffer; private lateinit var waterBuffer:FloatBuffer; private lateinit var routeBuffer:FloatBuffer
+    private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
+    private var buildingVbo=0; private var waterVbo=0; private var routeVbo=0
     private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var waterCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
@@ -48,7 +48,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         positionAttribute=GLES20.glGetAttribLocation(program,"aPosition")
         mvpUniform=GLES20.glGetUniformLocation(program,"uMvp")
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
-        cubeBuffer=makeBuffer(cubeVertices()); loadRegionalWorld()
+        cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
         lastFrameNanos=System.nanoTime()
     }
@@ -70,13 +70,13 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val camY=playerY+4.2f+cameraPitch*5f
         Matrix.setLookAtM(view,0,camX,camY,camZ,player.x,playerY+1f,player.z,0f,1f,0f)
         Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
-        drawStatic(terrainBuffer,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
-        drawStatic(roadBuffer,roadCount,GLES20.GL_TRIANGLES,.24f,.25f,.24f,1f)
-        drawStatic(routeBuffer,routeCount,GLES20.GL_LINES,.10f,.92f,.72f,1f)
+        drawStatic(terrainVbo,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
+        drawStatic(roadVbo,roadCount,GLES20.GL_TRIANGLES,.24f,.25f,.24f,1f)
+        drawStatic(routeVbo,routeCount,GLES20.GL_LINES,.10f,.92f,.72f,1f)
         val target=missionTargets[missionIndex]
         drawBox(target.x,terrainAt(target.x,target.z)+2.2f,target.z,.55f,4.4f,.55f,0f,.12f,.88f,.70f)
-        drawStatic(buildingBuffer,buildingCount,GLES20.GL_TRIANGLES,.70f,.63f,.48f,1f)
-        drawStatic(waterBuffer,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
+        drawStatic(buildingVbo,buildingCount,GLES20.GL_TRIANGLES,.70f,.63f,.48f,1f)
+        drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
         if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
         drawPedestrians()
@@ -183,11 +183,13 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             }
         }
         roadGraph.build(roadPaths)
-        terrainBuffer=makeBuffer(terrainVertices); roadBuffer=makeBuffer(roadVertices)
-        buildingBuffer=makeBuffer(buildingVertices); waterBuffer=makeBuffer(waterVertices)
+        terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
+        roadVbo=uploadBuffer(makeBuffer(roadVertices),GLES20.GL_STATIC_DRAW)
+        buildingVbo=uploadBuffer(makeBuffer(buildingVertices),GLES20.GL_STATIC_DRAW)
+        waterVbo=uploadBuffer(makeBuffer(waterVertices),GLES20.GL_STATIC_DRAW)
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
         buildingCount=buildingVertices.size/3; waterCount=waterVertices.size/3
-        routeBuffer=makeBuffer(emptyList()); routeCount=0; updateRoute()
+        routeVbo=0; routeCount=0; updateRoute()
     }
 
     private fun updateRoute() {
@@ -199,7 +201,17 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             addVertex(vertices,a.x,terrainAt(a.x,a.z)+.42f,a.z)
             addVertex(vertices,b.x,terrainAt(b.x,b.z)+.42f,b.z)
         }
-        routeBuffer=makeBuffer(vertices); routeCount=vertices.size/3; GameTelemetry.routePoints=route?.points?:emptyList(); lastRouteAt=elapsed
+        val routeData=makeBuffer(vertices)
+        routeCount=vertices.size/3
+        if(routeCount>0) {
+            if(routeVbo==0) routeVbo=uploadBuffer(routeData,GLES20.GL_DYNAMIC_DRAW)
+            else {
+                GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,routeVbo)
+                GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER,routeData.capacity()*4,routeData,GLES20.GL_DYNAMIC_DRAW)
+                GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
+            }
+        }
+        GameTelemetry.routePoints=route?.points?:emptyList(); lastRouteAt=elapsed
     }
 
     private fun coordinate(value:JSONArray)=WorldProjection.toLocal(value.optDouble(0),value.optDouble(1))
@@ -251,12 +263,14 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
     private fun addVertex(o:MutableList<Float>,x:Float,y:Float,z:Float){o.add(x);o.add(y);o.add(z)}
 
-    private fun drawStatic(buffer:FloatBuffer,count:Int,mode:Int,r:Float,g:Float,b:Float,a:Float) {
-        if(count==0)return
-        buffer.position(0); GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,viewProjection,0)
-        GLES20.glUniform4f(colorUniform,r,g,b,a); GLES20.glEnableVertexAttribArray(positionAttribute)
-        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,buffer)
+    private fun drawStatic(vbo:Int,count:Int,mode:Int,r:Float,g:Float,b:Float,a:Float) {
+        if(count==0||vbo==0)return
+        GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,viewProjection,0)
+        GLES20.glUniform4f(colorUniform,r,g,b,a); GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,vbo)
+        GLES20.glEnableVertexAttribArray(positionAttribute)
+        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
         GLES20.glDrawArrays(mode,0,count); GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
     private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float) {
         drawBox(x,y+.95f,z,.55f,1.05f,.34f,yaw,.16f,.30f,.34f)
@@ -286,14 +300,25 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         Matrix.rotateM(model,0,yaw*180f/PI.toFloat(),0f,1f,0f); Matrix.scaleM(model,0,sx,sy,sz)
         Matrix.multiplyMM(mvp,0,viewProjection,0,model,0)
         GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0); GLES20.glUniform4f(colorUniform,r,g,b,1f)
-        cubeBuffer.position(0); GLES20.glEnableVertexAttribArray(positionAttribute)
-        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,cubeBuffer)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,cubeVbo)
+        GLES20.glEnableVertexAttribArray(positionAttribute)
+        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36); GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
     private fun isBlocked(x:Float,z:Float):Boolean {
         val radius=if(inVehicle)1.6f else .8f
         for(box in buildingBoxes) if(x>=box.minX-radius&&x<=box.maxX+radius&&z>=box.minZ-radius&&z<=box.maxZ+radius)return true
         return false
+    }
+    private fun uploadBuffer(buffer:FloatBuffer,usage:Int):Int {
+        if(buffer.capacity()==0)return 0
+        val ids=IntArray(1)
+        GLES20.glGenBuffers(1,ids,0)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,ids[0])
+        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER,buffer.capacity()*4,buffer,usage)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
+        return ids[0]
     }
     private fun makeBuffer(values:List<Float>):FloatBuffer {
         val raw=ByteBuffer.allocateDirect(values.size*4).order(ByteOrder.nativeOrder()); val result=raw.asFloatBuffer()
