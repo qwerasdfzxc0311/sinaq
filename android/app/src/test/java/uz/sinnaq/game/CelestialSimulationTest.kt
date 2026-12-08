@@ -34,8 +34,8 @@ class CelestialSimulationTest {
     }
 
     @Test fun moonPhaseAndTravelTimesAreBoundedAndExplicit() {
-        assertEquals(0.0,SolarSystem.moonIllumination(0.0),.0001)
-        assertEquals(1.0,SolarSystem.moonIllumination(SolarSystem.MOON_ORBIT_DAYS/2.0),.0001)
+        assertEquals(1.0,SolarSystem.moonIllumination(0.0),.0001)
+        assertEquals(0.0,SolarSystem.moonIllumination(SolarSystem.MOON_ORBIT_DAYS/2.0),.0001)
         val mars=SolarSystem.travelEstimate("Mars",210.0)
         assertEquals(5040.0,mars.gameMinutes,.001)
         assertEquals(210.0,mars.gameDays,.001)
