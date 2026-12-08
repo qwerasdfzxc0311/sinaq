@@ -12,7 +12,11 @@ data class CelestialBody(
     val orbitRadiusAu:Double,
     val orbitalPeriodDays:Double,
     val radiusKm:Double,
-    val phaseRadians:Double=0.0
+    val phaseRadians:Double=0.0,
+    val eccentricity:Double=0.0,
+    val inclinationDegrees:Double=0.0,
+    val longitudeAscendingNodeDegrees:Double=0.0,
+    val argumentPeriapsisDegrees:Double=0.0
 )
 data class ClimateState(
     val season:String,
@@ -54,33 +58,68 @@ object SolarSystem {
     const val EARTH_YEAR_DAYS=365.256
     const val EARTH_AXIAL_TILT_DEGREES=23.439
     const val MOON_ORBIT_DAYS=27.321661
+    const val SYNODIC_MONTH_DAYS=29.53059
     private val bodies=listOf(
-        CelestialBody("mercury","Merkuriy",.387098,87.969,2439.7),
-        CelestialBody("venus","Venera",.723332,224.701,6051.8),
-        CelestialBody("earth","Yer",1.0,EARTH_YEAR_DAYS,6371.0),
-        CelestialBody("mars","Mars",1.523679,686.980,3389.5),
-        CelestialBody("jupiter","Yupiter",5.2044,4332.59,69911.0),
-        CelestialBody("saturn","Saturn",9.5826,10759.22,58232.0),
-        CelestialBody("uranus","Uran",19.2184,30688.5,25362.0),
-        CelestialBody("neptune","Neptun",30.11,60182.0,24622.0)
+        CelestialBody("mercury","Merkuriy",.387098,87.969,2439.7,174.796*Math.PI/180.0,.2056,7.005,48.331,29.124),
+        CelestialBody("venus","Venera",.723332,224.701,6051.8,50.115*PI/180.0,.0068,3.3947,76.68,54.884),
+        CelestialBody("earth","Yer",1.0,EARTH_YEAR_DAYS,6371.0,357.517*PI/180.0,.0167,0.00005,-11.26064,114.20783),
+        CelestialBody("mars","Mars",1.523679,686.980,3389.5,19.373*PI/180.0,.0934,1.850,49.558,286.502),
+        CelestialBody("jupiter","Yupiter",5.2044,4332.59,69911.0,20.02*PI/180.0,.0489,1.303,100.464,273.867),
+        CelestialBody("saturn","Saturn",9.5826,10759.22,58232.0,317.02*PI/180.0,.0565,2.489,113.665,339.392),
+        CelestialBody("uranus","Uran",19.2184,30688.5,25362.0,142.2386*PI/180.0,.0463,.773,74.006,96.998),
+        CelestialBody("neptune","Neptun",30.11,60182.0,24622.0,256.228*PI/180.0,.0095,1.770,131.784,273.187)
     )
     fun bodies():List<CelestialBody> = bodies
-    fun position(body:CelestialBody,gameDay:Double):OrbitalPosition {
-        val safeDay=if(gameDay.isFinite()) gameDay else 0.0
-        val angle=2.0*PI*safeDay/body.orbitalPeriodDays+body.phaseRadians
-        return OrbitalPosition(body.orbitRadiusAu*cos(angle),0.0,body.orbitRadiusAu*sin(angle))
+    /**
+     * Keplerian two-body approximation in heliocentric ecliptic coordinates.
+     * Elements are approximate J2000 values; perturbations and light-time are not modeled.
+     */
+    fun solveEccentricAnomaly(meanAnomalyRadians:Double,eccentricity:Double):Double? {
+        if(!meanAnomalyRadians.isFinite() || !eccentricity.isFinite() || eccentricity !in 0.0..<1.0) return null
+        val mean=((meanAnomalyRadians%(2.0*PI))+2.0*PI)%(2.0*PI)
+        var eccentric=if(eccentricity<.8) mean else PI
+        repeat(16) {
+            val correction=(eccentric-eccentricity*sin(eccentric)-mean)/(1.0-eccentricity*cos(eccentric))
+            eccentric-=correction
+            if(kotlin.math.abs(correction)<1e-13) return eccentric
+        }
+        return eccentric
     }
+
+    fun position(body:CelestialBody,gameDay:Double):OrbitalPosition {
+        val day=if(gameDay.isFinite())gameDay else 0.0
+        val mean=body.phaseRadians+2.0*PI*day/body.orbitalPeriodDays
+        val eccentricAnomaly=solveEccentricAnomaly(mean,body.eccentricity) ?: return OrbitalPosition(0.0,0.0,0.0)
+        val a=body.orbitRadiusAu
+        val xOrb=a*(cos(eccentricAnomaly)-body.eccentricity)
+        val yOrb=a*sqrt(1.0-body.eccentricity*body.eccentricity)*sin(eccentricAnomaly)
+        val argument=body.argumentPeriapsisDegrees*PI/180.0
+        val node=body.longitudeAscendingNodeDegrees*PI/180.0
+        val inclination=body.inclinationDegrees*PI/180.0
+        val xPeri=cos(argument)*xOrb-sin(argument)*yOrb
+        val yPeri=sin(argument)*xOrb+cos(argument)*yOrb
+        val x=cos(node)*xPeri-sin(node)*cos(inclination)*yPeri
+        val y=sin(inclination)*yPeri
+        val z=sin(node)*xPeri+cos(node)*cos(inclination)*yPeri
+        return OrbitalPosition(x,y,z)
+    }
+
     fun moonPosition(gameDay:Double):OrbitalPosition {
         val day=if(gameDay.isFinite())gameDay else 0.0
-        val earthAngle=2.0*PI*day/EARTH_YEAR_DAYS
-        val moonAngle=2.0*PI*day/MOON_ORBIT_DAYS
-        val radius=384400.0/149597870.7
-        return OrbitalPosition(cos(earthAngle)+radius*cos(moonAngle),0.0,sin(earthAngle)+radius*sin(moonAngle))
+        val earth=position(bodies.first { it.id=="earth" },day)
+        val moonElements=CelestialBody(
+            "moon","Ay",384400.0/149597870.7,MOON_ORBIT_DAYS,1737.4,
+            115.3654*PI/180.0,.0549,5.145,125.08,318.15
+        )
+        val relative=position(moonElements,day)
+        return OrbitalPosition(earth.xAu+relative.xAu,earth.yAu+relative.yAu,earth.zAu+relative.zAu)
     }
+
     fun moonIllumination(gameDay:Double):Double {
-        val phase=2.0*PI*(if(gameDay.isFinite())gameDay else 0.0)/MOON_ORBIT_DAYS
+        val phase=2.0*PI*(if(gameDay.isFinite())gameDay else 0.0)/SYNODIC_MONTH_DAYS
         return (1.0+cos(phase))/2.0
     }
+
     fun solarElevationFactor(gameDay:Double,hourOfDay:Double,latitudeDegrees:Double):Double {
         val day=((if(gameDay.isFinite())gameDay else 0.0)%EARTH_YEAR_DAYS+EARTH_YEAR_DAYS)%EARTH_YEAR_DAYS
         val declination=EARTH_AXIAL_TILT_DEGREES*PI/180.0*cos(2.0*PI*(day-172.0)/EARTH_YEAR_DAYS)
