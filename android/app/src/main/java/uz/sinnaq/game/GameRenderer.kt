@@ -180,7 +180,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 val buildingEntry=buildingIndex.nearestEntry(player.x,player.z,12f)
                 val buildingDistance=buildingEntry?.distanceMeters ?: Float.POSITIVE_INFINITY
                 when {
-                    nearbyPoi!=null && poiDistance<10f && poiDistance<=min(vehicleDistance,buildingDistance) -> enterInterior(nearbyPoi)
+                    nearbyPoi!=null && poiDistance<10f && poiDistance<=vehicleDistance -> enterInterior(nearbyPoi)
                     buildingEntry!=null && buildingDistance<8f && buildingDistance<vehicleDistance && buildingDistance<poiDistance -> {
                         val genericBuilding=MissionPoi(
                             "footprint-${buildingEntry.buildingId}",
