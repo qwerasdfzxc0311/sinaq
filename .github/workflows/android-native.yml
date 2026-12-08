@@ -22,6 +22,8 @@ jobs:
           python-version: '3.12'
       - name: Validate bundled real-world map data
         run: node scripts/test-native-world-assets.mjs
+      - name: Fetch and validate Karakalpakstan ADM2 boundaries
+        run: python scripts/build-native-admin-boundaries.py
       - name: Build complete offline Qoraqalpog‘iston world archive
         run: python scripts/build_native_world_bundle.py
       - uses: actions/setup-java@v4
