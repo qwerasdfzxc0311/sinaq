@@ -11,8 +11,10 @@ class InteriorEngineTest {
         val clinic=InteriorEngine.build(MissionPoi("clinic-1","City clinic","clinic",0f,0f))
         assertEquals("shop",shop.kind)
         assertEquals("clinic",clinic.kind)
-        assertTrue(shop.objects.size>=12)
-        assertTrue(clinic.objects.size>=12)
+        assertTrue(shop.objects.size>=25)
+        assertTrue(clinic.objects.size>=25)
+        assertEquals(20,shop.objects.count { it.category!="furniture" })
+        assertEquals(20,clinic.objects.count { it.category!="furniture" })
     }
 
     @Test fun residentialInteriorsHaveDeterministicPoiSpecificLayouts() {
