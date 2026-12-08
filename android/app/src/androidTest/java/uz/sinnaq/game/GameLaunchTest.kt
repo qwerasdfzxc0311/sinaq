@@ -55,5 +55,7 @@ class GameLaunchTest {
         assertTrue("Nearby offline chunks must be loaded",GameTelemetry.loadedWorldChunks>=4)
         assertEquals("No regional chunk may be silently skipped",0,GameTelemetry.failedWorldChunks)
         assertTrue("Karakalpakstan ADM2 boundaries must be loaded",GameTelemetry.districtCount>=17)
+        assertTrue("Global offline POI index must cover the region",GameTelemetry.missionPoiCount>=7000)
+        assertEquals("First campaign chapter must target Nukus city", "Nukus shahri",GameTelemetry.missionTargetDistrict)
     }
 }
