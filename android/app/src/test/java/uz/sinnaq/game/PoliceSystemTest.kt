@@ -34,7 +34,8 @@ class PoliceSystemTest {
             result = PoliceSystem.tick(result.state, 1f, 0f, 30f, false)
         }
         assertFalse(result.state.pursuitActive)
-        assertEquals(0, result.state.wantedLevel)
+        assertEquals(3, result.state.wantedLevel)
+        assertEquals(62.5f, result.state.heat, 0.01f)
     }
 
     @Test fun arrestedPlayerCannotAccumulateNewWantedHeat() {
