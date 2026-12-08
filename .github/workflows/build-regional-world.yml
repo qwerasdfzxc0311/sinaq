@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/build-regional-world.yml'
       - 'scripts/build-world-data.mjs'
+      - 'scripts/build-place-index.mjs'
+      - 'scripts/validate-world-data.mjs'
   workflow_dispatch:
     inputs:
       commit_generated_data:
@@ -53,6 +55,8 @@ jobs:
       - name: Build clipped 2 km chunks
         run: |
           node scripts/build-world-data.mjs .world-build/karakalpakstan.geojson data/world
+          node scripts/build-place-index.mjs data/world
+          node scripts/validate-world-data.mjs data/world
           test -s data/world/manifest.json
           node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('data/world/manifest.json')); if(m.status!=='ready'||!m.chunks.length) process.exit(1); console.log(m.featureCounts)"
       - name: Record source provenance
