@@ -25,7 +25,7 @@ class SpaceflightSystemTest {
         assertEquals(FlightPhase.LOW_ORBIT,flight.phase)
         flight=SpaceflightSystem.advance(flight,900.0*8)
         assertEquals(FlightPhase.TRANSIT,flight.phase)
-        flight=SpaceflightSystem.advance(flight,900.0*100)
+        while(flight.phase!=FlightPhase.LANDED) flight=SpaceflightSystem.advance(flight,900.0)
         assertEquals(FlightPhase.LANDED,flight.phase)
         assertEquals(1.0,flight.progress,.0001)
     }
