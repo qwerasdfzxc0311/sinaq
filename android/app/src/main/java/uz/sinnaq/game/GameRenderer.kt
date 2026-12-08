@@ -244,7 +244,6 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     val ring=PolygonTriangulator.normalize(polygon)
                     val triangles=PolygonTriangulator.triangulate(ring)
                     if(triangles.isEmpty() || ring.size<3) continue
-                    if(ring.size<3) continue
                     val centerX=ring.map{it.x}.average().toFloat()
                     val centerZ=ring.map{it.z}.average().toFloat()
                     val waterY=terrainAt(centerX,centerZ)+.20f
@@ -270,7 +269,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     val levels=tags.optString("building:levels","").toFloatOrNull()
                     val height=(levels?.times(3f)?: (3.4f+(item.optString("id").hashCode().absoluteValue%4)*.75f)).coerceIn(2.8f,36f)
                     addBuilding(buildingVertices,roofVertices,facadeVertices,polygon,terrainAt(centerX,centerZ)+.10f,height)
-                    val footprint=polygon.dropLast(1).ifEmpty{polygon}
+                    val footprint=PolygonTriangulator.normalize(polygon)
                     val flat=FloatArray(footprint.size*2)
                     footprint.forEachIndexed{index,p->flat[index*2]=p.x;flat[index*2+1]=p.z}
                     buildingIndex.add(BuildingBox(buildingIndex.size,minBX,maxBX,minBZ,maxBZ,flat))
