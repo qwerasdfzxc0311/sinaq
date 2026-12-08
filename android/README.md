@@ -6,11 +6,15 @@ This directory contains the installable Android game target. It is a native Kotl
 
 Requirements: JDK 17, Android SDK platform 35, Android build-tools 35.0.0, Gradle 8.9.
 
-From this directory:
+From the repository root, first generate the complete offline world archive, then build:
 
 ```bash
+python scripts/build_native_world_bundle.py
+cd android
 gradle :app:testDebugUnitTest :app:assembleDebug
 ```
+
+The archive builder packages every chunk listed in `data/world/manifest.json` into `android/app/src/main/assets/world/world-data.zip`, writes the manifest and SHA-256 sidecar, and verifies every source chunk exists. GitHub Actions performs this step automatically.
 
 APK output:
 
