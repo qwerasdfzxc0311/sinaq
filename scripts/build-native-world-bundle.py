@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Build a compressed, random-access archive of all committed Karakalpakstan world chunks."""
+"""Validate and bundle every committed Karakalpakstan world chunk for offline Android use."""
 from __future__ import annotations
 import hashlib
 import json
-import os
+import math
 from pathlib import Path
 import sys
 import zipfile
@@ -20,39 +20,96 @@ chunks = manifest.get("chunks")
 if manifest.get("status") != "ready" or not isinstance(chunks, list) or not chunks:
     raise SystemExit("World manifest is not ready or has no chunk list")
 
-ASSETS.mkdir(parents=True, exist_ok=True)
-temporary = ARCHIVE.with_suffix(".zip.tmp")
-seen = set()
+FEATURES = {
+    "roads": 2,
+    "buildings": 4,
+    "waterways": 2,
+    "waterAreas": 4,
+    "places": 2,
+}
+totals = {key: 0 for key in FEATURES}
+seen_ids = set()
+seen_files = set()
 missing = []
 total_bytes = 0
+
+def valid_coordinate(point: object, context: str) -> None:
+    if not isinstance(point, list) or len(point) < 2:
+        raise SystemExit(f"Invalid coordinate in {context}")
+    try:
+        lon, lat = float(point[0]), float(point[1])
+    except (TypeError, ValueError):
+        raise SystemExit(f"Non-numeric coordinate in {context}")
+    if not math.isfinite(lon) or not math.isfinite(lat) or not (55.0 < lon < 65.0 and 38.0 < lat < 46.0):
+        raise SystemExit(f"Coordinate outside Karakalpakstan source extent in {context}: {point}")
+
+ASSETS.mkdir(parents=True, exist_ok=True)
+temporary = ARCHIVE.with_suffix(".zip.tmp")
 with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED,
                      compresslevel=9, allowZip64=True) as bundle:
     for item in chunks:
         relative = item.get("file")
+        chunk_id = item.get("id")
         if not isinstance(relative, str) or not relative.startswith("chunks/") or ".." in Path(relative).parts:
             raise SystemExit(f"Unsafe or missing chunk path in manifest: {relative!r}")
-        if relative in seen:
-            raise SystemExit(f"Duplicate chunk path in manifest: {relative}")
-        seen.add(relative)
+        if relative in seen_files or chunk_id in seen_ids:
+            raise SystemExit(f"Duplicate chunk path or ID in manifest: {relative}")
+        seen_files.add(relative)
+        seen_ids.add(chunk_id)
         source = (WORLD / relative).resolve()
         if WORLD.resolve() not in source.parents or not source.is_file():
             missing.append(relative)
             continue
-        size = source.stat().st_size
-        total_bytes += size
+        with source.open("r", encoding="utf-8") as handle:
+            chunk = json.load(handle)
+        if chunk.get("id") != chunk_id:
+            raise SystemExit(f"Chunk ID mismatch: manifest {chunk_id}, file {relative} has {chunk.get('id')}")
+        bounds = chunk.get("bounds")
+        expected_bounds = item.get("bounds")
+        if not isinstance(bounds, list) or len(bounds) != 4 or not isinstance(expected_bounds, list) or len(expected_bounds) != 4:
+            raise SystemExit(f"Invalid bounds in {relative}")
+        if any(abs(float(a) - float(b)) > 0.01 for a, b in zip(bounds, expected_bounds)):
+            raise SystemExit(f"Chunk bounds mismatch: {relative}")
+        for key, minimum_points in FEATURES.items():
+            features = chunk.get(key)
+            if not isinstance(features, list):
+                raise SystemExit(f"Missing {key} array in {relative}")
+            totals[key] += len(features)
+            for feature in features:
+                coords = feature.get("coordinates") if isinstance(feature, dict) else None
+                if not isinstance(coords, list) or len(coords) < minimum_points:
+                    raise SystemExit(f"Invalid {key} geometry in {relative}")
+                for point in coords:
+                    valid_coordinate(point, f"{relative}:{key}")
+        terrain = chunk.get("terrain")
+        if not isinstance(terrain, dict):
+            raise SystemExit(f"Missing DEM grid in {relative}")
+        width, height = int(terrain.get("width", 0)), int(terrain.get("height", 0))
+        heights = terrain.get("heights")
+        if width < 2 or height < 2 or not isinstance(heights, list) or len(heights) != width * height:
+            raise SystemExit(f"Invalid DEM sample grid in {relative}")
+        if any(not isinstance(value, int) for value in heights):
+            raise SystemExit(f"Non-integer DEM sample in {relative}")
+        total_bytes += source.stat().st_size
         bundle.write(source, arcname=relative)
     if missing:
         raise SystemExit(f"Missing {len(missing)} chunk files; first: {missing[:5]}")
+    expected_counts = manifest.get("featureCounts", {})
+    for key, actual in totals.items():
+        expected = expected_counts.get(key)
+        if expected is not None and int(expected) != actual:
+            raise SystemExit(f"{key} total mismatch: manifest={expected}, validated={actual}")
     for optional in ("places-index.json", "SOURCE_PROVENANCE.md"):
         source = WORLD / optional
         if source.is_file():
             bundle.write(source, arcname=optional)
-if len(seen) != len(chunks):
-    raise SystemExit(f"Chunk manifest mismatch: {len(seen)} indexed vs {len(chunks)}")
 
+if len(seen_ids) != len(chunks):
+    raise SystemExit(f"Chunk manifest mismatch: {len(seen_ids)} indexed vs {len(chunks)}")
 temporary.replace(ARCHIVE)
-manifest_copy = ASSETS / "manifest.json"
-manifest_copy.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+(ASSETS / "manifest.json").write_text(
+    json.dumps(manifest, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8"
+)
 attribution = ASSETS / "ATTRIBUTION.txt"
 if not attribution.exists():
     attribution.write_text(
@@ -66,10 +123,12 @@ with zipfile.ZipFile(ARCHIVE, "r") as bundle:
     corrupt = bundle.testzip()
     if corrupt:
         raise SystemExit(f"ZIP CRC validation failed at {corrupt}")
-    if len([name for name in bundle.namelist() if name.startswith("chunks/") and name.endswith(".json")]) != len(chunks):
-        raise SystemExit("Archive chunk count does not match the manifest")
+    archived_chunks = [name for name in bundle.namelist() if name.startswith("chunks/") and name.endswith(".json")]
+    if len(archived_chunks) != len(chunks):
+        raise SystemExit(f"Archive chunk count mismatch: {len(archived_chunks)} vs {len(chunks)}")
 print(json.dumps({
     "chunks": len(chunks),
+    "features": totals,
     "uncompressedBytes": total_bytes,
     "archiveBytes": ARCHIVE.stat().st_size,
     "compressionRatio": round(ARCHIVE.stat().st_size / max(1, total_bytes), 4),
