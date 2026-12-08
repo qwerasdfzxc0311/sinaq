@@ -43,6 +43,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var loadedChunkIds:Set<String> = emptySet()
     private var lastStreamX=Float.NaN; private var lastStreamZ=Float.NaN; private var lastStreamCheck=-10f
     private var saveElapsed=0f
+    private var worldTimeSeconds=WorldClock.GAME_SECONDS_PER_DAY*100.0
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingIndex=BuildingSpatialIndex()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private var lastRouteAt=-10f
@@ -104,10 +105,17 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             GameTelemetry.heapMb=((runtime.totalMemory()-runtime.freeMemory())/(1024L*1024L)).toInt()
             fpsWindowSeconds=0f; fpsWindowFrames=0
         }
-        lastFrameNanos=now; elapsed+=dt; updateGame(dt)
-        val daylight=(.5f+.5f*sin((elapsed/240f)*2f*PI.toFloat()-PI.toFloat()/2f)).coerceIn(.12f,1f)
-        ambientLight=.55f+.45f*daylight
-        GLES20.glClearColor(.30f*daylight,.48f*daylight,.57f*daylight,1f)
+        lastFrameNanos=now; elapsed+=dt; worldTimeSeconds=WorldClock.advance(worldTimeSeconds,dt.toDouble()); updateGame(dt)
+        val gameDay=WorldClock.dayIndex(worldTimeSeconds).toDouble()
+        val gameHour=WorldClock.hourOfDay(worldTimeSeconds)
+        val daylight=SolarSystem.solarElevationFactor(gameDay,gameHour,42.46).toFloat()
+        val climate=SolarSystem.climate(gameDay,42.46)
+        val weather=SolarSystem.weather(gameDay,gameHour,42.46)
+        GameTelemetry.clockLabel=WorldClock.formattedTime(worldTimeSeconds)
+        GameTelemetry.seasonLabel=climate.season
+        GameTelemetry.weatherLabel=weather.label
+        ambientLight=.16f+.84f*daylight
+        GLES20.glClearColor((.018f+.30f*daylight),(.025f+.48f*daylight),(.075f+.57f*daylight),1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val groundY=terrainAt(player.x,player.z)
         val playerY=groundY+verticalOffset
