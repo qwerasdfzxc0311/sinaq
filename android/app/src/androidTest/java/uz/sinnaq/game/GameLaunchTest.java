@@ -5,7 +5,6 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.runner.AndroidJUnit4ClassRunner;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -31,12 +30,7 @@ public final class GameLaunchTest {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         MainActivity activity = (MainActivity) instrumentation.startActivitySync(intent);
         Bridge bridge = new Bridge();
-        WebView web = activity.findViewById(activity.getWindow().getDecorView()
-                .findViewById(android.R.id.content).getId());
-        if (web == null) {
-            android.view.ViewGroup root = activity.findViewById(android.R.id.content);
-            web = (WebView) root.getChildAt(0);
-        }
+        WebView web = activity.findViewById(MainActivity.GAME_WEBVIEW_ID);
         assertNotNull("Native Activity must host a WebView", web);
         WebView target = web;
         target.addJavascriptInterface(bridge, "NativeTest");
