@@ -213,3 +213,12 @@ This section supersedes older 2026-12-07 notes that said the regional manifest w
 - [ ] Copernicus terrain generation is running in GitHub Actions; do not claim DEM data is committed until its workflow completes and manifest reports terrain status ready.
 - [ ] Copernicus GLO-90 is a DSM, not bare-earth DTM; Aral seabed bathymetry is not included and remains no-data.
 - [ ] Browser visual/runtime testing and handset testing have not been performed.
+
+
+## 2026-12-08: Functional merchant economy
+- [x] Added wallet in Uzbek so‘m, five purchasable merchant goods and item inventory counts.
+- [x] Merchant NPC interaction opens a shop with affordability checks and purchase feedback.
+- [x] Mission completion awards in-game currency; wallet, inventory and recent transactions are saved locally.
+- [x] Added responsive shop UI and wallet HUD.
+- [x] Added automated economy tests for purchases, insufficient funds, mission rewards and save restoration; GitHub quality checks passed (run 48021525589).
+- [ ] Inventory items are tracked and purchasable; consuming items, player health/stamina, vehicle fuel consumption and repair service remain future gameplay systems.
