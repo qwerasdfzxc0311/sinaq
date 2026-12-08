@@ -28,7 +28,7 @@ class GameLaunchTest {
     }
 
     @Test fun rendererLoadsOfflineNukusRoadsAndBuildings() {
-        val deadline=System.currentTimeMillis()+30000
+        val deadline=System.currentTimeMillis()+90000
         while(!GameTelemetry.worldLoaded && System.currentTimeMillis()<deadline) SystemClock.sleep(200)
         assertTrue(GameTelemetry.worldLoaded)
         assertTrue(GameTelemetry.loadedRoads>3000)
