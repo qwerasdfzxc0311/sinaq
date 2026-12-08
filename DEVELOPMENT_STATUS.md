@@ -1,0 +1,46 @@
+# SINNAQ Development Status
+
+Last updated: 2026-12-08
+Repository: https://github.com/qwerasdfzxc0311/sinaq
+Active branch: realistic-nukus-world-foundation
+Default branch: main (leave unchanged during feature work)
+
+## Current scope
+Continue the existing Karakalpakstan open-world game in this repository. Do not replace it with a mockup or unrelated prototype. Preserve real OSM geography, district/village coverage, streamed world chunks, and the existing Three.js module architecture.
+
+## Repository audit baseline
+The active branch contains a Three.js 0.160.0 ES-module game. The regional manifest reports 61,784 road records, 169,340 building records, 11,514 waterways, 4,830 water areas, and 12,964 place records. Data is divided into 2 km chunks. OSM-derived data is attributed under ODbL; provenance records the Geofabrik extract, geoBoundaries ADM1 (2017), and Copernicus DEM GLO-90 DSM. Aral seabed bathymetry is not included and must not be fabricated.
+
+Existing modules include regional streaming, character movement, NPC spawning/dialogue, vehicles, road routing, four-step mission skeleton, procedural interiors, basic police pursuit, economy, vitals, local save/load, weather, minimap and mobile controls. These are foundations, not evidence of a complete production game. Combat, cinematic/audio, full 10-chapter branching story, advanced NPC schedules, realistic vehicle physics, district-specific authored content, and real-device QA remain incomplete.
+
+## Changes made in this session
+- Added `js/terrain-height.js` to convert DEM metre samples into PlaneGeometry local-Z offsets. With the existing `rotation.x = -Math.PI / 2`, positive local Z maps to positive world Y.
+- Updated `js/regional-world-stream.js` to use the helper instead of negating every valid DEM elevation.
+- Added `scripts/test-terrain-height.mjs` covering positive elevation, negative elevation, no-data and invalid samples.
+- Added the new regression test to `npm run check` in `package.json`.
+
+## Commits on the active branch
+- `a9262bbe2ba1dd16568e8af799db176c2bd26a49` — add terrain height conversion helper
+- `a2881ed5091fb521e0f12caca02751ad3b33b35a` — add terrain orientation regression test
+- `d96c18db6504453046827f1a7184a7ce2144820c` — correct DEM terrain height orientation
+- `7769d24951efb5a85d8e0ec9a88546c4a3c83125` — include terrain test in project checks
+
+## Verification status
+- GitHub Actions run 48026674351 (run #350, “SINNAQ quality checks”) was observed in progress after the package.json update.
+- Do not mark CI as passed until its final conclusion is fetched.
+- `npm run check` has not been run in a local runtime in this session.
+- No browser or Samsung Android real-device test has been performed.
+- DEM row/column orientation against the terrain-generation pipeline still needs confirmation. The height sign correction is committed, but visual terrain validation remains open.
+
+## Next tasks
+1. Fetch the final status and logs for GitHub Actions run 48026674351. Fix failures before adding more systems.
+2. Inspect the DEM generation workflow and confirm row/column order, chunk ID mapping and interpolation agree with the render mesh.
+3. Add regression coverage for chunk lifecycle, terrain sampling, collision, and streaming boundaries.
+4. Profile chunk geometry/memory and reduce mobile rendering cost without dropping geographic fidelity.
+5. Improve vehicle physics and road-following traffic, then add pedestrian pathing and NPC state machines.
+6. Replace the four-step mission skeleton with the agreed 10-chapter original story and branching mission state.
+7. Build dedicated combat, cinematic and audio systems; integrate them into touch and keyboard controls.
+8. Add district/village content coverage checks, save migration, graphics settings, browser smoke tests, and Android device tests.
+
+## Session discipline
+Each session must compare the active branch HEAD with this file, inspect the current GitHub Actions result, and continue from the first unfinished task. Record exact changed files, commit SHAs, CI outcome, device-test status, and remaining blockers. Never claim a test passed unless it was actually run and its result was checked.
