@@ -47,7 +47,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false
     private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
-    private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
+    private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var lastPlayerDamageAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
     private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
     private var globalMissionPois:List<MissionPoi> = emptyList()
@@ -659,8 +659,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 enemy.z+=cos(elapsed*.7f+enemy.phase)*.28f*dt
             }
             if(isPointBlocked(enemy.x,enemy.z,.45f)) { enemy.x-=dx/max(distance,.001f)*1.8f*dt; enemy.z-=dz/max(distance,.001f)*1.8f*dt }
-            if(distance<1.75f && elapsed-enemy.lastHitTime>1.2f) {
+            if(distance<1.75f && CombatEngine.damageWindowReady(elapsed,lastPlayerDamageAt)) {
                 playerHealth=(playerHealth-8).coerceAtLeast(0)
+                lastPlayerDamageAt=elapsed
                 enemy.lastHitTime=elapsed
                 GameTelemetry.notice="Qarsılas hujımı · HP: $playerHealth"
             }
