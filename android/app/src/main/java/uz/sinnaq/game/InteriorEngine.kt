@@ -37,7 +37,7 @@ object InteriorEngine {
         val objects=mutableListOf<InteriorObject>()
         val variant=(place.id.hashCode().ushr(1)%3).toInt()
         val shift=when(variant){0->-0.65f;1->0f;else->0.65f}
-        fun box(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,r:Float,g:Float,b:Float,yaw:Float=0f,category:String="furniture") {
+        fun box(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,r:Float,g:Float,b:Float,yaw:Float=0f,category:String="structure") {
             objects.add(InteriorObject(x,y,z,w,h,d,yaw,r,g,b,category))
         }
         // 24 reusable furniture/decor forms; each interior receives a type-appropriate subset.
@@ -165,7 +165,12 @@ object InteriorEngine {
 
     fun canMove(x:Float,z:Float,room:InteriorRoom):Boolean =
         x.isFinite() && z.isFinite() && x in (-room.halfWidth+1f)..(room.halfWidth-1f) &&
-            z in (-room.halfDepth+1f)..(room.halfDepth-.3f)
+            z in (-room.halfDepth+1f)..(room.halfDepth-.3f) &&
+            room.objects.none { item ->
+                item.category!="structure" &&
+                    kotlin.math.abs(x-item.x)<item.width*.5f+.38f &&
+                    kotlin.math.abs(z-item.z)<item.depth*.5f+.38f
+            }
 
     fun atExit(x:Float,z:Float,room:InteriorRoom):Boolean =
         hypot(x,z-room.halfDepth+.65f)<1.8f
