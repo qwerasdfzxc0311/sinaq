@@ -66,12 +66,13 @@ object InteriorEngine {
                 "hotel" -> setOf("bed","wardrobe","bedside_table","armchair","desk","office_chair","tv_stand","television","rug","floor_lamp","plant_pot","mirror")
                 else -> setOf("sofa","armchair","bed","wardrobe","bedside_table","dining_table","chair","kitchen_counter","refrigerator","stove","sink","bookshelf","tv_stand","television","desk","office_chair","rug","floor_lamp","plant_pot","wall_clock","mirror","shoe_rack")
             }
-            furniture24.filter { it.first in allowed }.forEachIndexed { index,item ->
-                val (name,wh,depth)=item
+            val selected=furniture24.filter { it.first in allowed }
+            repeat(20) { index ->
+                val (name,wh,depth)=selected[index%selected.size]
                 val column=index%4
                 val row=index/4
-                val x=-4.1f+column*2.65f+shift*.35f
-                val z=-3.8f+row*1.45f
+                val x=-4.0f+column*2.65f+shift*.35f
+                val z=-3.55f+row*1.62f
                 val (width,height)=wh
                 val palette=when(name) {
                     "rug" -> Triple(.48f,.22f,.13f)
