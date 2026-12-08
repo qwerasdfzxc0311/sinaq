@@ -58,6 +58,7 @@ jobs:
           node scripts/build-world-data.mjs .world-build/karakalpakstan.geojson data/world
           node scripts/build-place-index.mjs data/world
           python3 scripts/build-terrain.py data/world .world-build/karakalpakstan-boundary.geojson
+          test "$(jq -r '.terrain.status' data/world/manifest.json)" = "ready"
           node scripts/validate-world-data.mjs data/world
           test -s data/world/manifest.json
           node --input-type=module -e "import fs from 'node:fs'; const m=JSON.parse(fs.readFileSync('data/world/manifest.json')); if(m.status!=='ready'||!m.chunks.length) process.exit(1); console.log(m.featureCounts)"
