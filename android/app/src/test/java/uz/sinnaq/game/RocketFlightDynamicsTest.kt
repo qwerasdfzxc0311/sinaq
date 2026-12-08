@@ -22,10 +22,14 @@ class RocketFlightDynamicsTest {
         assertEquals(RocketPhase.ASCENT,result.state.phase)
     }
 
-    @Test fun zeroThrottleOnPadDoesNotCreateFreeFlight() {
-        val result=RocketFlightDynamics.step(vehicle,RocketState(fuelKg=8000.0),0.0,0.0,.1)!!
-        assertEquals(RocketPhase.LANDED,result.state.phase)
-        assertEquals(0.0,result.state.altitudeMeters,0.0)
+    @Test fun zeroThrottleOnPadKeepsRocketReadyForLaunch() {
+        val waiting=RocketFlightDynamics.step(vehicle,RocketState(fuelKg=8000.0),0.0,0.0,.1)!!
+        assertEquals(RocketPhase.PAD,waiting.state.phase)
+        assertEquals(0.0,waiting.state.altitudeMeters,0.0)
+        assertEquals(0.0,waiting.state.verticalVelocityMps,0.0)
+        val launched=RocketFlightDynamics.step(vehicle,waiting.state,1.0,0.0,.1)!!
+        assertEquals(RocketPhase.ASCENT,launched.state.phase)
+        assertTrue(launched.state.altitudeMeters>0.0)
     }
 
     @Test fun pitchAndThrottleAreBoundedAndFuelCannotBecomeNegative() {
