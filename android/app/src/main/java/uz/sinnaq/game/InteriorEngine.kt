@@ -15,7 +15,8 @@ data class InteriorRoom(
     val objects:List<InteriorObject>,
     val halfWidth:Float=6f,
     val halfDepth:Float=5f,
-    val wallHeight:Float=3.2f
+    val wallHeight:Float=3.2f,
+    val layoutVariant:Int=0
 )
 
 object InteriorEngine {
@@ -33,6 +34,8 @@ object InteriorEngine {
             else -> "residential"
         }
         val objects=mutableListOf<InteriorObject>()
+        val variant=(place.id.hashCode().ushr(1)%3).toInt()
+        val shift=when(variant){0->-0.65f;1->0f;else->0.65f}
         fun box(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,r:Float,g:Float,b:Float,yaw:Float=0f) {
             objects.add(InteriorObject(x,y,z,w,h,d,yaw,r,g,b))
         }
@@ -50,13 +53,13 @@ object InteriorEngine {
 
         when(type) {
             "shop" -> {
-                box(0f,.62f,2.6f,4.6f,1.15f,.8f,.42f,.25f,.12f)
-                for(i in 0..2) box(-4.7f,.95f,-2.8f+i*1.65f,.75f,1.8f,.55f,.35f,.25f,.15f)
-                for(i in 0..2) box(4.7f,.95f,-2.8f+i*1.65f,.75f,1.8f,.55f,.35f,.25f,.15f)
+                box(shift,.62f,2.6f,4.6f,1.15f,.8f,.42f,.25f,.12f)
+                for(i in 0..2) box(-4.7f,.95f,-2.8f+i*1.65f+shift,.75f,1.8f,.55f,.35f,.25f,.15f)
+                for(i in 0..2) box(4.7f,.95f,-2.8f+i*1.65f-shift,.75f,1.8f,.55f,.35f,.25f,.15f)
                 box(-2.5f,1.35f,-4.35f,1.3f,2.5f,.35f,.26f,.34f,.32f)
             }
             "restaurant" -> {
-                for(x in listOf(-2.7f,2.7f)) for(z in listOf(-2.1f,1.1f)) {
+                for(x in listOf(-2.7f+shift,2.7f-shift)) for(z in listOf(-2.1f,1.1f)) {
                     box(x,.55f,z,1.65f,.16f,1.25f,.38f,.22f,.12f)
                     box(x-1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
                     box(x+1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
@@ -104,13 +107,13 @@ object InteriorEngine {
                 box(0f,1.25f,-4.5f,4.5f,2.2f,.3f,.24f,.29f,.25f)
             }
             else -> {
-                box(0f,.5f,1.2f,2.8f,.7f,1.3f,.36f,.25f,.17f)
-                box(0f,.48f,-2.2f,2.2f,.8f,1.0f,.48f,.36f,.24f)
+                box(shift,.5f,1.2f,2.8f,.7f,1.3f,.36f,.25f,.17f)
+                box(-shift,.48f,-2.2f,2.2f,.8f,1.0f,.48f,.36f,.24f)
                 box(-4.5f,.8f,-3.6f,1.2f,1.6f,.8f,.32f,.24f,.16f)
                 box(4.5f,.7f,1.0f,1.0f,1.4f,.8f,.3f,.25f,.19f)
             }
         }
-        return InteriorRoom(place.name.ifBlank { "Imarat ishki bólimi" },type,objects)
+        return InteriorRoom(place.name.ifBlank { "Imarat ishki bólimi" },type,objects,layoutVariant=variant)
     }
 
     fun canMove(x:Float,z:Float,room:InteriorRoom):Boolean =
