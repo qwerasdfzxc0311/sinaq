@@ -26,12 +26,13 @@ private data class Pedestrian(val x:Float,val z:Float,val phase:Float)
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
     private lateinit var cubeBuffer:FloatBuffer; private lateinit var terrainBuffer:FloatBuffer; private lateinit var roadBuffer:FloatBuffer
-    private lateinit var buildingBuffer:FloatBuffer; private lateinit var waterBuffer:FloatBuffer
-    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var waterCount=0
+    private lateinit var buildingBuffer:FloatBuffer; private lateinit var waterBuffer:FloatBuffer; private lateinit var routeBuffer:FloatBuffer
+    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var waterCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingBoxes=mutableListOf<BuildingBox>()
-    private val pedestrians=mutableListOf<Pedestrian>()
+    private val pedestrians=mutableListOf<Pedestrian>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
+    private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false
     private val vehicleX=-18f; private val vehicleZ=105f; private val vehicleYaw=0f
@@ -71,6 +72,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
         drawStatic(terrainBuffer,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
         drawStatic(roadBuffer,roadCount,GLES20.GL_TRIANGLES,.24f,.25f,.24f,1f)
+        drawStatic(routeBuffer,routeCount,GLES20.GL_LINES,.10f,.92f,.72f,1f)
+        val target=missionTargets[missionIndex]
+        drawBox(target.x,terrainAt(target.x,target.z)+2.2f,target.z,.55f,4.4f,.55f,0f,.12f,.88f,.70f)
         drawStatic(buildingBuffer,buildingCount,GLES20.GL_TRIANGLES,.70f,.63f,.48f,1f)
         drawStatic(waterBuffer,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
         if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
@@ -100,13 +104,14 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val target=missionTargets[missionIndex]
         if(hypot(player.x-target.x,player.z-target.z)<10f&&missionIndex<missionTargets.lastIndex) missionIndex++
         GameTelemetry.mission=missionNames[missionIndex]
+        if(elapsed-lastRouteAt>2f) updateRoute()
         GameTelemetry.inVehicle=inVehicle
         GameTelemetry.speedKmh=if(hypot(frame.moveX,frame.moveY)<.05f)0 else (speed*min(1f,hypot(frame.moveX,frame.moveY))*3.6f).toInt()
     }
 
     private fun loadRegionalWorld() {
         terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear()
-        val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>()
+        val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
         val buildingVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
         val assets=listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
         for(asset in assets) {
@@ -126,8 +131,14 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 for(i in 0 until roads.length()) {
                     val item=roads.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
                     val width=roadWidth(item.optJSONObject("tags")?:JSONObject())
-                    for(j in 1 until coords.length()) {
-                        val a=coordinate(coords.optJSONArray(j-1)?:continue); val b=coordinate(coords.optJSONArray(j)?:continue)
+                    val path=ArrayList<RoadPoint>(coords.length())
+                    for(j in 0 until coords.length()) {
+                        val point=coordinate(coords.optJSONArray(j)?:continue)
+                        path.add(RoadPoint(point.x,point.z))
+                    }
+                    if(path.size>=2) roadPaths.add(path)
+                    for(j in 1 until path.size) {
+                        val a=path[j-1]; val b=path[j]
                         addRoadRibbon(roadVertices,a.x,a.z,b.x,b.z,width)
                     }
                 }
@@ -170,10 +181,24 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 // One corrupt optional chunk must not stop the Android app from launching.
             }
         }
+        roadGraph.build(roadPaths)
         terrainBuffer=makeBuffer(terrainVertices); roadBuffer=makeBuffer(roadVertices)
         buildingBuffer=makeBuffer(buildingVertices); waterBuffer=makeBuffer(waterVertices)
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
         buildingCount=buildingVertices.size/3; waterCount=waterVertices.size/3
+        routeBuffer=makeBuffer(emptyList()); routeCount=0; updateRoute()
+    }
+
+    private fun updateRoute() {
+        val target=missionTargets[missionIndex]
+        val route=roadGraph.findRoute(RoadPoint(player.x,player.z),RoadPoint(target.x,target.z))
+        val vertices=mutableListOf<Float>()
+        if(route!=null) for(i in 1 until route.points.size) {
+            val a=route.points[i-1]; val b=route.points[i]
+            addVertex(vertices,a.x,terrainAt(a.x,a.z)+.42f,a.z)
+            addVertex(vertices,b.x,terrainAt(b.x,b.z)+.42f,b.z)
+        }
+        routeBuffer=makeBuffer(vertices); routeCount=vertices.size/3; lastRouteAt=elapsed
     }
 
     private fun coordinate(value:JSONArray)=WorldProjection.toLocal(value.optDouble(0),value.optDouble(1))
