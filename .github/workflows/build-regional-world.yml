@@ -88,6 +88,12 @@ jobs:
           git add data/world
           if git diff --cached --quiet; then echo "No generated data changes"; exit 0; fi
           git commit -m "Add source-backed Karakalpakstan world chunks"
-          git fetch origin realistic-nukus-world-foundation
-          git rebase origin/realistic-nukus-world-foundation
-          git push origin HEAD:realistic-nukus-world-foundation
+          for attempt in 1 2 3 4 5; do
+            git fetch origin realistic-nukus-world-foundation
+            git rebase origin/realistic-nukus-world-foundation
+            if git push origin HEAD:realistic-nukus-world-foundation; then exit 0; fi
+            echo "Push raced with another branch update (attempt $attempt); retrying rebase"
+            sleep 2
+          done
+          echo "Could not publish generated world data after five attempts" >&2
+          exit 1
