@@ -21,6 +21,6 @@ assert.ok(manifest.featureCounts.buildings>1,'building footprint should be clipp
 assert.equal(manifest.featureCounts.places,1,'named place anchor should be retained');
 const M=111320,C=Math.cos(42.4619*Math.PI/180),origin={lon:59.6166,lat:42.4619};
 const project=([lon,lat])=>[(lon-origin.lon)*M*C,-(lat-origin.lat)*M];
-for(const meta of manifest.chunks){const chunk=JSON.parse(fs.readFileSync(path.join(out,'chunk-'+meta.id+'.json'),'utf8'));for(const feature of [...chunk.roads,...chunk.buildings])for(const [lon,lat] of feature.coordinates){const [x,z]=project([lon,lat]);assert.ok(x>=meta.bounds[0]-.1&&x<=meta.bounds[2]+.1,meta.id+' x outside chunk');assert.ok(z>=meta.bounds[1]-.1&&z<=meta.bounds[3]+.1,meta.id+' z outside chunk')}}
+for(const meta of manifest.chunks){const chunk=JSON.parse(fs.readFileSync(path.join(out,meta.file||('chunk-'+meta.id+'.json')),'utf8'));for(const feature of [...chunk.roads,...chunk.buildings])for(const [lon,lat] of feature.coordinates){const [x,z]=project([lon,lat]);assert.ok(x>=meta.bounds[0]-.1&&x<=meta.bounds[2]+.1,meta.id+' x outside chunk');assert.ok(z>=meta.bounds[1]-.1&&z<=meta.bounds[3]+.1,meta.id+' z outside chunk')}}
 console.log('World-data pipeline test passed:',manifest.chunks.length,'chunks');
 fs.rmSync(root,{recursive:true,force:true});
