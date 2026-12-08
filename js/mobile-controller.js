@@ -45,8 +45,10 @@ export class MobileController {
         x = x / length * max;
         y = y / length * max;
       }
-      this.axis.x = x / max;
-      this.axis.y = -y / max;
+      const normalizedX = x / max;
+      const normalizedY = -y / max;
+      this.axis.x = Math.abs(normalizedX) < 1e-9 ? 0 : normalizedX;
+      this.axis.y = Math.abs(normalizedY) < 1e-9 ? 0 : normalizedY;
       if (this.stick) this.stick.style.transform = 'translate(' + x + 'px,' + y + 'px)';
       this.applyMovement();
     };
