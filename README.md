@@ -1,68 +1,65 @@
 # SINNAQ — Qaraqalpaqstan: Aqırǵı shegara
 
-> **Yakuniy platforma: native Android APK.** Brauzer/Three.js versiyasi hozircha reference prototip; o‘rnatiladigan mahsulot `android/` ichidagi Kotlin + OpenGL ES ilovasi. Native ilova WebView ishlatmaydi va runtime’da CDN talab qilmaydi.
+> **Yakuniy platforma — telefonga ornatılatuǵın native Android APK.** Oyin Kotlin + OpenGL ES menen isleydi; HTML/WebView emes. Browser/Three.js nusqası tek reference prototip bolıp qaladı.
 
-Native build va holat: [`android/README.md`](android/README.md).
+Native build, qurılıs talapları hám APK shıǵarıw: [android/README.md](android/README.md).
 
-SINNAQ — Qaraqalpaqstan geografiyasına baylanǵan úshinshi shaxstan kórinetuǵın ashıq dúnya oyını. Házirgi alfa Nókisten baslap real OpenStreetMap jol, imarat, suw jolı hám POI dereklerin 2 km geografiyalıq chunklar menen júkleydi. Oyın ishindegi NPC, transport, imaratqa kiriw hám tapsırma belgileri usı koordinatalarǵa baylanıstırıladı.
+## Native Android build
 
-## Iske túsiriw
+Repository root papkasında:
 
-Bul statikalıq ES-module web oyını. Repository root papkasında:
+1. python scripts/build-native-admin-boundaries.py
+2. python scripts/build_native_world_bundle.py
+3. cd android
+4. gradle :app:testDebugUnitTest :app:assembleDebug
+
+APK: android/app/build/outputs/apk/debug/app-debug.apk. GitHub Actions native APK artifactin hám emulator smoke test natıyjesin saqlaydı. Fizikalıq Samsung qurılmada sinaw bólek talap etiledi.
+
+## Native oyınnıń házirgi negizi
+
+- 13 566 geografiyalıq 2 km chunk, 61 784 jol, 169 340 imarat footprinti, 11 514 suw jolı, 4 830 suw maydanı hám 12 964 place feature.
+- Offline ZIP world archive, SHA-256 tekseriwi, player jaqınında chunk júklew hám uzaq aymaqqa júrgen sayın streaming.
+- Copernicus DEM GLO-90 DSM relyefi, OSM jolları, imarat qabıqları, suw hám POI.
+- 17 administrativ birlik: 16 tuman hám Nukus qalası. Bo‘zatov hám Taxiatosh ta kiritilgen; tuman shegaraları native HUD hám jergilikli 3D xəritada kórsetiledi.
+- Native third-person háreket, touch joystick, kamera, sekiriw, sprint, transport, NPC, melee combat, mission katalogı, GPS/A*, minimap hám local save.
+- 10 bob hám 30 mission qádeminen turatuǵın original story foundation.
+
+Bul alfa build. Tolıq production deńgeyi, fotorealistik imarat/adam assetleri, tolıq transport fizika, kúshli NPC schedule, ranged combat, cinematic/audio hám fizikalıq qurılma QA ele islenbekte. Hár test PASS dep tek haqıyqıy orınlanǵannan keyin jazıladı.
+
+## Browser reference prototip (ornatılatuǵın ónim emes)
+
+Bul statikalıq ES-module web prototip. Repository root papkasında:
 
 ```bash
 python -m http.server 8000
 ```
 
-soń brauzerde `http://localhost:8000` ashıń. `file://` arqalı ashılmaydı: ES modules hám `fetch()` HTTP/HTTPS server talap etedi. Three.js 0.160.0 CDN importı sebepli birinshi júklewde internet kerek. Regional OSM chunkları repository ishinde saqlanadı.
+soń brauzerde `http://localhost:8000` ashıń. `file://` arqalı ashılmaydı: ES modules hám `fetch()` HTTP/HTTPS server talap etedi. Three.js 0.160.0 CDN importı sebepli birinshi júklewde internet kerek.
 
-## Basqarıw
+### Basqarıw
 
 - WASD / baǵdar kiltleri — júriw
 - SHIFT — tez júriw
 - SPACE — sekiriw
-- E yamasa «Ámel» — imaratqa kiriw/shıǵıw, NPC menen sóylesiw, mashinaǵa miniw, sawdagar menen dúkan ashıw
+- E yamasa «Ámel» — imaratqa kiriw/shıǵıw, NPC menen sóylesiw, mashinaǵa miniw
 - V — mashinadan túsip qalıw
-- G — oyın ishindegi policiya waqıyasın baslaw
-- F — policiya uslaw sinawı
 - Mouse / telefonda canvas súyrew — kamera burıw
-- Mouse ógizigi — kamera aralıǵın ózgertiw
-- Oyın progressi, player ornı hám tapsırma avtomat saqlanadı (localStorage)
-- Telefonda ekran joysticki: piyoda háreket, mashinaǵa gaz/ruль, «Juwırıw/Turbo», «Sekiriw», «Ámel/Tús» túymeleri
+- Telefonda ekran joysticki — piyoda háreket hám kamera
 
-## Haqıyqıy geografiyalıq derekler
+## Geografiyalıq derekler hám litsenziya
 
-- OpenStreetMap: jol, imarat footprint, suw jolı hám atı bar POI.
-- Geofabrik Uzbekistan PBF extract; build waqtında júklenedi, SHA-256 hám waqıt `data/world/SOURCE_PROVENANCE.md` ishinde jazıladı.
-- geoBoundaries UZB ADM1 Karakalpakstan poligoni; derek metamaǵlıwmatındaǵı shegara jılı 2017. Bul kadastrlıq yamasa házirgi huqıqıy shegara kepilligi emes.
+- OpenStreetMap contributors: jol, imarat footprinti, suw jolı hám atı bar POI. ODbL 1.0; attribution hám share-alike talapları saqlanadı.
+- Karakalpakstan administrativ shegaraları: Tolegen Akynzhanov, uzbekistan_borders, pinned commit `1df25e4df1ef582905bfb3f6e5c56a608953deb3`, CC BY 4.0; underlying OSM geometriyası ODbL 1.0. 17 birlik, 16 tuman + Nukus qalası.
+- Elevation: Copernicus DEM GLO-90 DSM. Bul bare-earth survey emes; Aral teńizi astı bathymetry deregi joq.
 - `data/world/manifest.json` — chunk sanı, feature count, koordinata origin hám source metadata.
-- `data/world/places-index.json` — atı, til variantları hám koordinataları menen izlew indeksі.
-- `data/world/chunks/<x>/` — 2 km chunk JSON faylları.
+- `data/world/places-index.json` — atı, til variantları hám koordinataları menen izlew indeksi.
 
-OSM derekleri © OpenStreetMap contributors, ODbL 1.0. Attribution hám share-alike talapları saqlanıwı kerek. GeoBoundaries litsenziyası hám derek jılı provenance faylında kórsetiledi.
+Administrativ shegaralar reference geometriya; 2026 jılǵı kadastrlıq yamasa huqıqıy survey dep kórsetilmeydi. OSM awıl hám shól jollarınıń qamrawı tolıq bolmawı múmkin; joq derekler toqıp shıǵarılmaydı.
 
-## Geografiyalıq gameplay
+## Tekseriw hám jumıs branchı
 
-- Jańa chunklar player koordinatasına jaqın bolǵanda júklenedi, uzaq chunklar bosatıladı.
-- OSM building footprintleri 3D shell retinde kórsetiledi.
-- Player imarat footprinti ishine kirip ketpewi ushın collision tekseriwi bar.
-- Imaratqa kiriw noqatı footprint shetinen esaplanadı. OSM esik koordinatasın bermese, bul tek jaqınlastırılǵan entry point.
-- Imarat ishindegi bólimler procedurally generaciya etiledi; olar real úy ishiniń skanı emes.
-- Jayaý NPC hám sawda xızmetkerleri OSM building/POI koordinataları átirapında payda boladı.
-- Park mashinalar hám ambient traffic OSM jol poliliniyaları boyınsha jaylastırıladı. Traffic házir bir jol segmenti boyınsha alǵa-artqa júredi; bul tolıq jol grafı emes.
-- Sawdagarlar menen dúkan ashıladı: suw, nan, dárilik qutı, janılǵı kanistrı hám karta satıp alıw; wallet UZS menen esaplanadı. Tapsırma sıylıqları qarjı qosadı, inventory hám tranzakciyalar local save ishinde saqlanadı.
-- Densa sawlıq hám stamina júyesi: sprint kúsh jumsaydı, suw/nan/dárilik zatları sawlıq yamasa kúsh qaytaradı; joqarı tezliktegi mashina soǵılıwı zıyan keltiredi.
-- Live minimap jaqın OSM jolların, oyınshı baǵdarın hám tapsırma noqatın kórsetedi.
-- Tapsırmalar hám GPS baǵdarı atı bar OSM noqatlarına baylanadı. GPS baǵdarı júklengen jol torında A* algoritmi negizindegi jol izlewdi qollanadı; jol grafı jetispegen yamasa noqat jol torınan alıs bolsa, oyın jalǵan jol sızbaydı. Oyın progressi, player ornı hám tapsırma avtomat saqlanadı.
+- `npm run check` — browser reference prototipiniń JavaScript sintaksis/regression testleri.
+- Native Android CI — district asset validator, 13 566 chunk archive validation, JVM tests, APK build hám emulator smoke test.
+- Browser, emulator hám Samsung real qurılma PASS dep tek haqıyqıy iske túsirip teksergennen keyin jazıladı.
 
-## Házirgi sheklewler
-
-Bul áli tolıq GTA-kólemindegi production oyın emes. OSM qamrawı awıl hám shól aymaqlarında tolıq bolmawı múmkin. Copernicus GLO-90 terrain data pipeline qosılıp atır; terrain qatlamı GitHub Actions arqalı qurılıp, hár 2 km chunkqa 26×26 biyiklik úlgisi jazıladı. DEM — DSM, yaǵnıy ósimlik/imarat betlerin de qamtıwı múmkin; Aral teńizi astı bathymetry bul derekte joq. Tolıq road graph routing, lane/junction traffic, transport fizika/damage, animaciyalı glTF adamlar, tolıq shop/economy, keńeytilgen branching missions, audio/cinematic hám browser/Android runtime QA ele islenbekte. Interyerler generaciya etiledi; real imarat ishki planı emes.
-
-## Tekseriw
-
-- `npm run check` — JS sintaksis hám GeoJSON/POI regression testleri.
-- Regional data workflow — PBF júklew, boundary clip, chunk build, POI index hám manifest validation.
-- Browser hám Samsung/Android real qurılmadaǵı test PASS dep tek olardı haqıyqıy iske túsirip teksergennen keyin jazıladı.
-
-Házirgi jumıs branch: `realistic-nukus-world-foundation`. `main` branch ózgertilmegen; PR #1 draft halda.
+Házirgi native jumıs branchı: `android-native-game`. Native PR #2 Draft halda; merge etilmegen. `main` branch ózgertilmegen. Browser reference branchı: `realistic-nukus-world-foundation`.
