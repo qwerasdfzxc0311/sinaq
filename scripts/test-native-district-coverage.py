@@ -60,8 +60,14 @@ for feature in boundary_doc.get("features", []):
                           min(r[1] for r in rings), max(r[2] for r in rings),
                           min(r[3] for r in rings), max(r[4] for r in rings)))
 
+place_records = places_doc.get("places", [])
+if len(place_records) < 7000:
+    raise SystemExit(f"Expected at least 7,000 named OSM POIs, found {len(place_records)}")
+if places_doc.get("count") not in (None, len(place_records)):
+    raise SystemExit("Global POI index count metadata does not match the actual records")
+
 counts = {name: 0 for name, *_ in districts}
-for place in places_doc.get("places", []):
+for place in place_records:
     coordinates = place.get("coordinates")
     if not isinstance(coordinates, list) or len(coordinates) < 2:
         continue
@@ -101,7 +107,7 @@ if missing or unknown:
 if len(set(route)) != 17:
     raise SystemExit(f"Campaign route must visit all 17 units; found {len(set(route))}")
 
-print("District POI coverage and campaign route validation passed")
+print(f"District POI coverage and campaign route validation passed ({len(place_records)} global POIs)")
 for name in sorted(counts):
     print(f"{name}: {counts[name]} indexed POIs")
 print(f"Campaign missions: {len(route)} across {len(set(route))} administrative units")
