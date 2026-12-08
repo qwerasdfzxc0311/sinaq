@@ -40,7 +40,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false
-    private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f
+    private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
     private var missionIndex=0; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
     private val missionTargets=arrayOf(WorldProjection.LocalPoint(-280f,115f),WorldProjection.LocalPoint(180f,-260f),WorldProjection.LocalPoint(420f,360f))
@@ -55,7 +55,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
         val saved=saveStore.load()
         player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle
-        vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw
+        vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
@@ -98,18 +98,27 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(saveElapsed>=15f) { saveNow(); saveElapsed=0f }
         cameraYaw+=frame.lookX; cameraPitch=(cameraPitch+frame.lookY).coerceIn(-.25f,.75f)
         if(frame.interact) {
-            if(inVehicle) { inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; player=player.copy(x=player.x+3f,z=player.z+2f) }
-            else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) { inVehicle=true; player=player.copy(x=vehicleX,z=vehicleZ) }
+            if(inVehicle) { inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f; player=player.copy(x=player.x+3f,z=player.z+2f) }
+            else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) { inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ) }
             else {
                 val nearby=pedestrians.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
                 if(nearby!=null&&hypot(nearby.x-player.x,nearby.z-player.z)<5f) GameTelemetry.notice=dialogueFor(nearby)
             }
         }
-        val speed=if(inVehicle)15f else if(frame.sprint)7.2f else 3.6f
-        val heading=if(inVehicle)player.yaw+frame.moveX*dt*1.65f else cameraYaw
-        val candidate=PlayerMotion.step(player,frame.moveX,frame.moveY,heading,speed,dt)
-        if(!isBlocked(candidate.x,candidate.z)) player=candidate
-        if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
+        var displaySpeed=0f
+        if(inVehicle) {
+            val dynamics=VehicleDynamics.step(VehicleState(player.x,player.z,player.yaw,vehicleSpeed),frame.moveY,frame.moveX,frame.jump,dt)
+            val candidate=MotionState(dynamics.state.x,dynamics.state.z,dynamics.state.yaw)
+            if(!isBlocked(candidate.x,candidate.z)) { player=candidate; vehicleSpeed=dynamics.state.speed }
+            else vehicleSpeed=dynamics.state.speed*.35f
+            vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw
+            displaySpeed=vehicleSpeed
+        } else {
+            val footSpeed=if(frame.sprint)7.2f else 3.6f
+            val candidate=PlayerMotion.step(player,frame.moveX,frame.moveY,cameraYaw,footSpeed,dt)
+            if(!isBlocked(candidate.x,candidate.z)) player=candidate
+            displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
+        }
         updatePedestrians(dt)
         if(!inVehicle) {
             if(frame.jump&&grounded) { verticalVelocity=6.2f; grounded=false }
@@ -125,11 +134,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(elapsed-lastRouteAt>2f) updateRoute()
         GameTelemetry.inVehicle=inVehicle
         GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z
-        GameTelemetry.speedKmh=if(hypot(frame.moveX,frame.moveY)<.05f)0 else (speed*min(1f,hypot(frame.moveX,frame.moveY))*3.6f).toInt()
+        GameTelemetry.speedKmh=(kotlin.math.abs(displaySpeed)*3.6f).toInt()
     }
 
     fun saveNow() {
-        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw))
+        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed))
         GameTelemetry.notice="SAQLANDI"
     }
 
