@@ -25,6 +25,7 @@ private data class Pedestrian(
     var heading:Float,var stateTimer:Float,val speed:Float,val kind:String
 )
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
+private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
@@ -51,6 +52,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var surfaceWidth=1; private var surfaceHeight=1
     private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
     private var globalMissionPois:List<MissionPoi> = emptyList()
+    @Volatile private var streamLoading=false
+    @Volatile private var pendingChunkLoad:PendingChunkLoad?=null
+    private var lastStreamTargetId:String?=null
     private val storyFlags=mutableSetOf<String>()
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
     private var missionTargetId:String?=null
@@ -156,6 +160,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             if(!isBlocked(candidate.x,candidate.z)) player=candidate
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
         }
+        applyPendingChunkLoad()
         maybeStreamWorld()
         if(elapsed-lastDistrictAt>.5f) {
             GameTelemetry.districtName=districtIndex?.findAt(player.x,player.z) ?: "Qoraqalpog‘iston"
@@ -195,7 +200,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.notice="SAQLANDI"
     }
 
-    private fun loadRegionalWorld() {
+    private fun loadRegionalWorld(preloaded:PendingChunkLoad?=null) {
         deleteWorldBuffers()
         GameTelemetry.worldLoaded=false
         GameTelemetry.loadedWorldChunks=0; GameTelemetry.failedWorldChunks=0
@@ -216,11 +221,13 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
             val nearby=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
             loadedChunkIds=nearby.map { it.id }.toSet()
+            lastStreamTargetId=missionTargetId
             lastStreamX=player.x; lastStreamZ=player.z
             GameTelemetry.availableWorldChunks=index.size
             GameTelemetry.loadedWorldChunks=nearby.size
             check(nearby.isNotEmpty()) { "No regional world chunks near the saved player position" }
-            nearby.map { it.file to worldDataStore.readChunk(it) }
+            if(preloaded!=null && preloaded.ids==loadedChunkIds) preloaded.sources
+            else nearby.map { it.file to worldDataStore.readChunk(it) }
         } catch(error:Exception) {
             loadedChunkIds=emptySet()
             lastStreamX=player.x; lastStreamZ=player.z
@@ -489,21 +496,50 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         lastStreamCheck=elapsed
         if(!lastStreamX.isFinite()||!lastStreamZ.isFinite()) {
             lastStreamX=player.x; lastStreamZ=player.z
+            lastStreamTargetId=missionTargetId
             return
         }
-        if(hypot(player.x-lastStreamX,player.z-lastStreamZ)<700f)return
+        val playerMoved=hypot(player.x-lastStreamX,player.z-lastStreamZ)>=700f
+        val targetChanged=missionTargetId!=lastStreamTargetId
+        if(!playerMoved&&!targetChanged)return
+        if(streamLoading||pendingChunkLoad!=null)return
         val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
         val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
         val desired=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
         if(desired.isEmpty()) {
             lastStreamX=player.x; lastStreamZ=player.z
+            lastStreamTargetId=missionTargetId
             return
         }
         val desiredIds=desired.map{it.id}.toSet()
-        if(desiredIds!=loadedChunkIds) loadRegionalWorld()
-        else {
+        if(desiredIds==loadedChunkIds) {
             lastStreamX=player.x; lastStreamZ=player.z
+            lastStreamTargetId=missionTargetId
+            return
         }
+        streamLoading=true
+        val snapshot=desired.toList()
+        Thread({
+            val sources=snapshot.map { chunk ->
+                chunk.file to runCatching { worldDataStore.readChunk(chunk) }.getOrNull()
+            }
+            pendingChunkLoad=PendingChunkLoad(desiredIds,sources)
+            streamLoading=false
+        },"SINNAQ-WorldChunkRead").apply { isDaemon=true; start() }
+    }
+
+    private fun applyPendingChunkLoad() {
+        val pending=pendingChunkLoad ?: return
+        val index=worldChunkIndex ?: return
+        val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
+        val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
+        val currentIds=(playerChunks+targetChunks).distinctBy{it.id}.take(12).map{it.id}.toSet()
+        if(currentIds!=pending.ids) {
+            pendingChunkLoad=null
+            return
+        }
+        pendingChunkLoad=null
+        loadRegionalWorld(pending)
     }
 
     private fun deleteWorldBuffers() {
