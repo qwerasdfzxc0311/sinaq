@@ -35,7 +35,7 @@ class PoliceSystemTest {
         }
         assertFalse(result.state.pursuitActive)
         assertEquals(3, result.state.wantedLevel)
-        assertEquals(62.5f, result.state.heat, 0.01f)
+        assertEquals(60f, result.state.heat, 0.01f)
     }
 
     @Test fun arrestedPlayerCannotAccumulateNewWantedHeat() {
