@@ -21,7 +21,9 @@ soń brauzerde `http://localhost:8000` ashıń. `file://` arqalı ashılmaydı: 
 - V — mashinadan túsip qalıw
 - G — oyın ishindegi policiya waqıyasın baslaw
 - F — policiya uslaw sinawı
-- Mouse / telefonda canvas súyrew — kamera burıw\n- Mouse ógizigi — kamera aralıǵın ózgertiw\n- Oyın progressi, player ornı hám tapsırma avtomat saqlanadı (localStorage)
+- Mouse / telefonda canvas súyrew — kamera burıw
+- Mouse ógizigi — kamera aralıǵın ózgertiw
+- Oyın progressi, player ornı hám tapsırma avtomat saqlanadı (localStorage)
 - Telefonda ekran joysticki, «Juwırıw», «Sekiriw», «Ámel» túymeleri
 
 ## Haqıyqıy geografiyalıq derekler
@@ -44,7 +46,7 @@ OSM derekleri © OpenStreetMap contributors, ODbL 1.0. Attribution hám share-al
 - Imarat ishindegi bólimler procedurally generaciya etiledi; olar real úy ishiniń skanı emes.
 - Jayaý NPC hám sawda xızmetkerleri OSM building/POI koordinataları átirapında payda boladı.
 - Park mashinalar hám ambient traffic OSM jol poliliniyaları boyınsha jaylastırıladı. Traffic házir bir jol segmenti boyınsha alǵa-artqa júredi; bul tolıq jol grafı emes.
-- Tapsırmalar hám GPS baǵdarı atı bar OSM noqatlarına baylanadı. GPS baǵdarı júklengen jol torında Dijkstra negizindegi jol izlewdi qollanadı; jol grafı jetispegen yamasa noqat jol torınan alıs bolsa, oyın jalǵan jol sızbaydı. Oyın progressi, player ornı hám tapsırma avtomat saqlanadı.
+- Tapsırmalar hám GPS baǵdarı atı bar OSM noqatlarına baylanadı. GPS baǵdarı júklengen jol torında A* algoritmi negizindegi jol izlewdi qollanadı; jol grafı jetispegen yamasa noqat jol torınan alıs bolsa, oyın jalǵan jol sızbaydı. Oyın progressi, player ornı hám tapsırma avtomat saqlanadı.
 
 ## Házirgi sheklewler
 
