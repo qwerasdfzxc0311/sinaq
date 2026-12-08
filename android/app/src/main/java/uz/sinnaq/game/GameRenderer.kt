@@ -30,6 +30,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var waterCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
+    private val saveStore=GameSaveStore(context)
+    private var saveElapsed=0f
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingBoxes=mutableListOf<BuildingBox>()
     private val pedestrians=mutableListOf<Pedestrian>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private var lastRouteAt=-10f
@@ -48,6 +50,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         positionAttribute=GLES20.glGetAttribLocation(program,"aPosition")
         mvpUniform=GLES20.glGetUniformLocation(program,"uMvp")
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
+        val saved=saveStore.load()
+        player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
         lastFrameNanos=System.nanoTime()
@@ -84,6 +88,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
 
     private fun updateGame(dt:Float) {
         val frame=input.consume()
+        saveElapsed+=dt
+        if(frame.save) saveNow()
+        if(saveElapsed>=15f) { saveNow(); saveElapsed=0f }
         cameraYaw+=frame.lookX; cameraPitch=(cameraPitch+frame.lookY).coerceIn(-.25f,.75f)
         if(frame.interact) {
             if(inVehicle) { inVehicle=false; player=player.copy(x=player.x+3f,z=player.z+2f) }
@@ -108,6 +115,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.inVehicle=inVehicle
         GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z
         GameTelemetry.speedKmh=if(hypot(frame.moveX,frame.moveY)<.05f)0 else (speed*min(1f,hypot(frame.moveX,frame.moveY))*3.6f).toInt()
+    }
+
+    fun saveNow() {
+        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle))
+        GameTelemetry.notice="SAQLANDI"
     }
 
     private fun loadRegionalWorld() {
