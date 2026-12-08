@@ -147,3 +147,14 @@ A feature is complete only after:
 5. A release candidate is installed and tested on a physical Android device.
 
 A green compile alone is not a gameplay pass. A generated interior is not a verified real building interior. A police rules class is not an integrated police simulation. Planned systems remain marked Planned until implemented and tested.
+
+## Planetary time, weather and spaceflight foundation
+
+- The simulated local day lasts **24 real minutes**. The world clock advances at 60 simulated seconds per real second, so 24 minutes of play equals one 24-hour in-game day. The clock is saved with player progress.
+- Daylight is calculated from time of day, latitude and Earth's axial tilt, rather than an arbitrary short lighting loop. The current player region uses a Karakalpakstan latitude reference.
+- Seasonal climate and weather are deterministic from the in-game day and six-hour weather slot. The HUD reports local time, season and weather; cloud cover changes the sky tint. Actual rain/snow particle rendering, ground accumulation, wind and wet-surface physics remain future work.
+- The orbital model contains Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune, plus a simplified lunar orbit and illumination phase. Current orbits are circular approximations, not high-precision ephemerides or a complete n-body simulation.
+- Spherical Earth coordinate conversion and Earth rotation math are implemented. This is a mathematical foundation only: a rendered 3D globe, visible continent meshes, the Karakalpakstan-only globe map layer, and globe-to-ground seamless zoom are not yet implemented. Detailed playable geography remains the Qoraqalpog‘iston regional dataset.
+- A spaceflight planning model includes launch-weather/visibility checks, ascent, low orbit, transit, approach, landing and abort states. Representative nominal transit assumptions: ISS rendezvous about 12 hours, Moon about 3 days, Venus about 150 days, Mars about 210 days, Jupiter about 5 years, Saturn about 7 years, Uranus about 15 years and Neptune about 20 years. These are gameplay planning estimates based on broad mission-duration history, not guaranteed launch schedules or current flight plans.
+- Flight duration is expressed in simulated world time. With the 24-minute day, a 3-day lunar transfer takes 72 minutes of continuous game time; a 210-day Mars transfer takes 84 hours unless a later, explicitly controlled cruise/skip mechanic is added. No instant teleport is implied.
+- Unit tests cover clock scaling, date formatting, orbital periods, moon phases, solar elevation, globe coordinate conversion, weather determinism and launch/flight state transitions.
