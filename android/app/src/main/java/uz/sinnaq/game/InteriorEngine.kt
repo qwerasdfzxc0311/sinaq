@@ -6,7 +6,8 @@ data class InteriorObject(
     val x:Float,val y:Float,val z:Float,
     val width:Float,val height:Float,val depth:Float,
     val yaw:Float=0f,
-    val red:Float=.42f,val green:Float=.34f,val blue:Float=.24f
+    val red:Float=.42f,val green:Float=.34f,val blue:Float=.24f,
+    val category:String="furniture"
 )
 
 data class InteriorRoom(
@@ -36,8 +37,52 @@ object InteriorEngine {
         val objects=mutableListOf<InteriorObject>()
         val variant=(place.id.hashCode().ushr(1)%3).toInt()
         val shift=when(variant){0->-0.65f;1->0f;else->0.65f}
-        fun box(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,r:Float,g:Float,b:Float,yaw:Float=0f) {
-            objects.add(InteriorObject(x,y,z,w,h,d,yaw,r,g,b))
+        fun box(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,r:Float,g:Float,b:Float,yaw:Float=0f,category:String="furniture") {
+            objects.add(InteriorObject(x,y,z,w,h,d,yaw,r,g,b,category))
+        }
+        // 24 reusable furniture/decor forms; each interior receives a type-appropriate subset.
+        val furniture24=listOf(
+            Triple("sofa",2.5f to .85f,1.0f), Triple("armchair",.9f to .8f,.9f),
+            Triple("bed",2.2f to .55f,1.7f), Triple("wardrobe",1.5f to 2.2f,.65f),
+            Triple("bedside_table",.55f to .6f,.5f), Triple("dining_table",1.8f to .78f,1.1f),
+            Triple("chair",.48f to .9f,.48f), Triple("kitchen_counter",2.0f to .95f,.65f),
+            Triple("refrigerator",.8f to 1.9f,.75f), Triple("stove",.8f to .9f,.65f),
+            Triple("sink",.8f to .9f,.6f), Triple("bookshelf",1.2f to 1.8f,.35f),
+            Triple("display_shelf",1.0f to 1.6f,.4f), Triple("tv_stand",1.4f to .55f,.4f),
+            Triple("television",1.0f to .65f,.12f), Triple("desk",1.4f to .78f,.7f),
+            Triple("office_chair",.55f to .95f,.55f), Triple("rug",2.4f to .08f,1.7f),
+            Triple("floor_lamp",.25f to 1.5f,.25f), Triple("plant_pot",.45f to .8f,.45f),
+            Triple("wall_clock",.32f to .32f,.12f), Triple("mirror",.65f to 1.1f,.08f),
+            Triple("shoe_rack",.9f to .75f,.3f), Triple("locker",.7f to 1.8f,.55f)
+        )
+        fun addFurniture24(type:String) {
+            val allowed=when(type) {
+                "shop" -> setOf("display_shelf","kitchen_counter","refrigerator","stove","sink","bookshelf","locker","desk","chair","rug","wall_clock","mirror")
+                "restaurant" -> setOf("dining_table","chair","kitchen_counter","refrigerator","stove","sink","display_shelf","plant_pot","rug","floor_lamp","wall_clock","mirror")
+                "bank" -> setOf("desk","office_chair","chair","locker","bookshelf","display_shelf","plant_pot","rug","wall_clock","mirror","tv_stand","television")
+                "clinic" -> setOf("bed","desk","office_chair","locker","chair","sink","display_shelf","plant_pot","rug","wall_clock","mirror","shoe_rack")
+                "school" -> setOf("desk","office_chair","chair","bookshelf","locker","display_shelf","plant_pot","rug","wall_clock","mirror","tv_stand","television")
+                "public_service" -> setOf("desk","office_chair","chair","locker","bookshelf","display_shelf","plant_pot","rug","wall_clock","mirror","tv_stand","television")
+                "hotel" -> setOf("bed","wardrobe","bedside_table","armchair","desk","office_chair","tv_stand","television","rug","floor_lamp","plant_pot","mirror")
+                else -> setOf("sofa","armchair","bed","wardrobe","bedside_table","dining_table","chair","kitchen_counter","refrigerator","stove","sink","bookshelf","tv_stand","television","desk","office_chair","rug","floor_lamp","plant_pot","wall_clock","mirror","shoe_rack")
+            }
+            furniture24.filter { it.first in allowed }.forEachIndexed { index,item ->
+                val (name,wh,depth)=item
+                val column=index%4
+                val row=index/4
+                val x=-4.1f+column*2.65f+shift*.35f
+                val z=-3.8f+row*1.45f
+                val (width,height)=wh
+                val palette=when(name) {
+                    "rug" -> Triple(.48f,.22f,.13f)
+                    "plant_pot" -> Triple(.22f,.42f,.24f)
+                    "television","mirror","wall_clock" -> Triple(.12f,.14f,.15f)
+                    "bed","sofa","armchair" -> Triple(.52f,.38f,.27f)
+                    "refrigerator","sink","stove" -> Triple(.62f,.65f,.62f)
+                    else -> Triple(.38f,.29f,.19f)
+                }
+                box(x,height*.5f,z,width,height,depth,palette.first,palette.second,palette.third,category=name)
+            }
         }
 
         // A walkable room with an actual doorway opening on the south wall.
@@ -113,6 +158,7 @@ object InteriorEngine {
                 box(4.5f,.7f,1.0f,1.0f,1.4f,.8f,.3f,.25f,.19f)
             }
         }
+        addFurniture24(type)
         return InteriorRoom(place.name.ifBlank { "Imarat ishki bólimi" },type,objects,layoutVariant=variant)
     }
 
