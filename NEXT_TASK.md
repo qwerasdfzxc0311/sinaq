@@ -10,7 +10,7 @@
 
 ## Priority sequence
 1. Verify actual regional chunk loading in a browser and on Samsung S22 Ultra; measure FPS, memory, load time and chunk transitions. Fix any geometry/streaming errors.
-2. Add a region-wide named-place index to support mission targets, GPS and map search without loading every chunk.
+2. Build a connected road graph and A* route planner for region-wide GPS; the searchable POI index and straight-line waypoint are now implemented.
 3. Add Copernicus DEM elevation tiles and align terrain, water and road elevations; replace the flat provisional regional ground.
 4. Build a connected road graph with junctions, lane direction, pathfinding, collision, traffic lights, parking and garages.
 5. Improve NPC navigation, road crossing, schedules, crowd density, shops and working economy.
