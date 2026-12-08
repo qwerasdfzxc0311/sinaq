@@ -134,6 +134,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun loadRegionalWorld() {
+        GameTelemetry.worldLoaded=false
         terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
         val buildingVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
