@@ -1,4 +1,6 @@
 package uz.sinnaq.game
+import kotlin.math.hypot
+import kotlin.math.min
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -123,12 +125,26 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
             canvas.drawPath(path,paint)
             paint.style=Paint.Style.FILL
         }
+        val targetDx=GameTelemetry.targetX-GameTelemetry.playerX
+        val targetDz=GameTelemetry.targetZ-GameTelemetry.playerZ
+        val targetDistance=hypot(targetDx,targetDz)
+        if(targetDistance>1f) {
+            val targetScale=min(radius/targetDistance,.14f*density)
+            val tx=cx+targetDx*targetScale
+            val ty=cy+targetDz*targetScale
+            paint.color=0xFFE6C78E.toInt()
+            paint.strokeWidth=2f*density
+            paint.style=Paint.Style.STROKE
+            canvas.drawLine(cx,cy,tx,ty,paint)
+            paint.style=Paint.Style.FILL
+            canvas.drawCircle(tx,ty,5f*density,paint)
+        }
         paint.color=0xFFFFFFFF.toInt()
         canvas.drawCircle(cx,cy,4f*density,paint)
         canvas.restoreToCount(save)
         paint.color=0xFFE5ECE6.toInt()
         paint.textSize=9f*density
-        canvas.drawText("GPS",cx-9f*density,cy+radius+13f*density,paint)
+        canvas.drawText(GameTelemetry.routeMode,cx-10f*density,cy+radius+13f*density,paint)
     }
     private fun drawButton(canvas:Canvas,x:Float,y:Float,r:Float,label:String) {
         paint.color=0x88566A64.toInt(); canvas.drawCircle(x,y,r,paint)
@@ -164,4 +180,8 @@ object GameTelemetry {
     @Volatile var missionPrompt:String = ""
     @Volatile var missionPoiCount:Int = 0
     @Volatile var missionTargetDistrict:String = ""
+    @Volatile var targetX:Float = 0f
+    @Volatile var targetZ:Float = 0f
+    @Volatile var routeDistanceMeters:Float = 0f
+    @Volatile var routeMode:String = "DIR"
 }
