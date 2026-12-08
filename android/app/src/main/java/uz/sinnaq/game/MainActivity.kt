@@ -24,7 +24,7 @@ class MainActivity : Activity() {
         window.decorView.systemUiVisibility=(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
     }
     override fun onResume() { super.onResume(); if (::gameSurface.isInitialized) gameSurface.onResume(); hideSystemUi() }
-    override fun onPause() { if (::gameSurface.isInitialized) { gameSurface.saveNow(); gameSurface.onPause() }; super.onPause() }
+    override fun onPause() { if (::gameSurface.isInitialized) { if(GameSettings.autoSaveEnabled) gameSurface.saveNow(); gameSurface.onPause() }; super.onPause() }
 }
 private class GameSurface(activity: Activity, private val input: GameInput) : GLSurfaceView(activity) {
     private val renderer=GameRenderer(activity.applicationContext,input)
