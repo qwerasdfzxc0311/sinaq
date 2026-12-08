@@ -13,19 +13,21 @@ data class GameSaveData(
     val vehicleZ:Float=56.38f,
     val vehicleYaw:Float=0f,
     val vehicleSpeed:Float=0f,
-    val playerHealth:Int=100
+    val playerHealth:Int=100,
+    val storyFlags:Set<String> = emptySet()
 ) {
     fun sanitized():GameSaveData = copy(
         playerX=playerX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-43f,
         playerZ=playerZ.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:65f,
         playerYaw=playerYaw.takeIf{it.isFinite()}?.coerceIn(-1000f,1000f)?:0f,
         cameraYaw=cameraYaw.takeIf{it.isFinite()}?.coerceIn(-1000f,1000f)?:0f,
-        missionIndex=missionIndex.coerceIn(0,2),
+        missionIndex=missionIndex.coerceIn(0,29),
         vehicleX=vehicleX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:0f,
         vehicleZ=vehicleZ.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:56.38f,
         vehicleYaw=vehicleYaw.takeIf{it.isFinite()}?.coerceIn(-1000f,1000f)?:0f,
         vehicleSpeed=vehicleSpeed.takeIf{it.isFinite()}?.coerceIn(-8f,42f)?:0f,
-        playerHealth=playerHealth.coerceIn(0,100)
+        playerHealth=playerHealth.coerceIn(0,100),
+        storyFlags=storyFlags.filter{it.length<=80}.take(64).toSet()
     )
 }
 
@@ -44,7 +46,8 @@ class GameSaveStore(context:Context) {
             vehicleZ=preferences.getFloat("vehicle_z",56.38f),
             vehicleYaw=preferences.getFloat("vehicle_yaw",0f),
             vehicleSpeed=preferences.getFloat("vehicle_speed",0f),
-            playerHealth=preferences.getInt("player_health",100)
+            playerHealth=preferences.getInt("player_health",100),
+            storyFlags=preferences.getStringSet("story_flags",emptySet())?.toSet()?:emptySet()
         ).sanitized()
     }
     fun save(data:GameSaveData) {
@@ -62,6 +65,7 @@ class GameSaveStore(context:Context) {
             .putFloat("vehicle_yaw",safe.vehicleYaw)
             .putFloat("vehicle_speed",safe.vehicleSpeed)
             .putInt("player_health",safe.playerHealth)
+            .putStringSet("story_flags",safe.storyFlags)
             .apply()
     }
 }
