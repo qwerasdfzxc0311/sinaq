@@ -25,18 +25,28 @@ class CelestialSimulationTest {
         assertEquals(20.0,WorldClock.advance(20.0,Double.NaN),.0001)
     }
 
-    @Test fun allMajorPlanetsHaveStableCircularOrbitalPositions() {
+    @Test fun keplerOrbitsRespectEccentricityAndOrbitalInclination() {
         val earth=SolarSystem.bodies().first { it.id=="earth" }
-        val start=SolarSystem.position(earth,0.0)
-        val quarter=SolarSystem.position(earth,earth.orbitalPeriodDays/4.0)
-        assertEquals(1.0,kotlin.math.hypot(start.xAu,start.zAu),.0001)
-        assertEquals(1.0,kotlin.math.hypot(quarter.xAu,quarter.zAu),.0001)
+        val perihelion=SolarSystem.position(earth,0.0)
+        val radius=kotlin.math.sqrt(perihelion.xAu*perihelion.xAu+perihelion.yAu*perihelion.yAu+perihelion.zAu*perihelion.zAu)
+        assertEquals(earth.orbitRadiusAu*(1.0-earth.eccentricity),radius,.0002)
+        val mercury=SolarSystem.bodies().first { it.id=="mercury" }
+        val mercuryPosition=SolarSystem.position(mercury,mercury.orbitalPeriodDays*.25)
+        assertTrue(kotlin.math.abs(mercuryPosition.yAu)>.001)
         assertEquals(8,SolarSystem.bodies().size)
+    }
+
+    @Test fun keplerSolverConvergesAndRejectsInvalidEccentricity() {
+        val eccentricity=.7
+        val meanAnomaly=1.2
+        val eccentricAnomaly=SolarSystem.solveEccentricAnomaly(meanAnomaly,eccentricity)!!
+        assertEquals(meanAnomaly,eccentricAnomaly-eccentricity*kotlin.math.sin(eccentricAnomaly),1e-10)
+        assertEquals(null,SolarSystem.solveEccentricAnomaly(1.0,1.0))
     }
 
     @Test fun moonPhaseAndTravelTimesAreBoundedAndExplicit() {
         assertEquals(1.0,SolarSystem.moonIllumination(0.0),.0001)
-        assertEquals(0.0,SolarSystem.moonIllumination(SolarSystem.MOON_ORBIT_DAYS/2.0),.0001)
+        assertEquals(0.0,SolarSystem.moonIllumination(SolarSystem.SYNODIC_MONTH_DAYS/2.0),.0001)
         val mars=SolarSystem.travelEstimate("Mars",210.0)
         assertEquals(5040.0,mars.gameMinutes,.001)
         assertEquals(210.0,mars.gameDays,.001)
@@ -46,6 +56,9 @@ class CelestialSimulationTest {
     @Test fun weatherIsDeterministicForTheSameDayAndSixHourSlot() {
         assertEquals(SolarSystem.weather(100.0,6.0),SolarSystem.weather(100.0,6.0))
         assertTrue(SolarSystem.weather(100.0,6.0).visibilityKm>0.0)
+        val full=SolarSystem.moonPosition(0.0)
+        val later=SolarSystem.moonPosition(SolarSystem.MOON_ORBIT_DAYS/4.0)
+        assertTrue(kotlin.math.sqrt((full.xAu-later.xAu)*(full.xAu-later.xAu)+(full.yAu-later.yAu)*(full.yAu-later.yAu)+(full.zAu-later.zAu)*(full.zAu-later.zAu))>0.0001)
     }
 
     @Test fun sunElevationChangesWithTimeOfDay() {
