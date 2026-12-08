@@ -189,3 +189,13 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Added optional local pitch rotation to box transforms so limbs can swing without changing existing world-object draw calls.
 - This is still a procedural cuboid character rig, not a skeletal mesh, motion-capture animation or production character asset. CI and emulator verification are pending.
 - Commit: 21fa7cba50658bdc5e18aed10c42a24b63e173a0.
+
+## Planetary simulation and time systems — 2026-12-08
+
+- Added `WorldClock`: 24 real minutes per in-game day, 60 simulated seconds per real second, bounded frame deltas, HH:MM clock and day indexing. Clock state is persisted in `GameSaveData`.
+- Replaced the previous 240-second lighting loop with solar elevation based on time of day, latitude and axial tilt. Seasonal temperature, snow/rain probability and deterministic six-hour weather slots now feed the HUD and sky cloud tint.
+- Added `SolarSystem` with circular-orbit approximations for all eight planets, lunar orbital phase and illumination, seasonal model and transit estimate helper.
+- Added `GlobeProjection` for latitude/longitude to spherical Earth coordinates, inverse conversion, altitude and daily rotation transform. It is not yet a rendered globe or full global terrain dataset.
+- Added `SpaceflightSystem` launch checks and ascent/orbit/transit/approach/landing/abort phases with representative nominal mission durations. This is a tested simulation foundation, not yet connected to a physical launchpad, rocket vehicle, spacecraft cockpit, orbital rendering or interactive planet travel.
+- Added unit tests for clock, orbital positions, lunar phase, globe coordinates, solar elevation and spaceflight transitions. Weather is deterministic and currently changes visual sky tint only; precipitation particles, wind, snow accumulation and ground wetness are not yet implemented.
+- Main code commits: 9036d6ebc497172d1b06d6cd7b09b8c86c821a4b, ba8ea20025f9e3fb312bd6664298945966bfd622, 84f944e93a0f78aebdb0b6ce0f1ab1d599cf8a9b, 5ee9c0deacd9a905544b7724af49e4d3c32884ca, b77dec8a267b43023f89267ddc083d2aa227bcb6, bb9ca9a3ecdb0d9ca7ef12ad10b34d2b72434614, f05ac0977520b0866000a0736e85557d818953a2.
