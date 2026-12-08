@@ -278,3 +278,12 @@ GitHub Actions run #158 (`48037599023`) on commit `50f3829e09d8556014d1c37ab2c61
 The first run of the offline boundary validator (#157) exposed a source-name whitespace mismatch in the Beruniy record (two spaces in upstream name_en). The validator now normalizes whitespace; run #158 passed.
 
 Android SDK setup is currently in progress. Gradle/JVM tests, APK build, emulator smoke tests and artifact upload have not yet completed. Do not mark the native APK as verified until all remaining stages finish.
+
+
+### Run #158 test result and correction — 2026-12-08
+
+Run #158 passed the world asset validator, 17-unit district validator and full 13,566-chunk ZIP/CRC build. Gradle compilation completed, but the JVM suite reported 44 tests with one failure: `BuildingSpatialIndexTest.rejectsDistantBuildingsWithoutScanningWholeWorld`.
+
+The production spatial hash was behaving as designed: broad-phase lookup returns a possible candidate from the same 64 m cell even when the exact footprint does not overlap; the narrow-phase collision test correctly rejects it. The test incorrectly expected an empty broad-phase list. It now expects one same-cell candidate and verifies that a far-away cell returns no candidates. This was a test expectation error, not a collision false-positive in the final block decision.
+
+Also made the RoadGraph priority-queue poll explicitly null-safe to remove Kotlin nullable warnings. The correction is committed; next CI must rerun the complete JVM suite and continue to APK/emulator stages.
