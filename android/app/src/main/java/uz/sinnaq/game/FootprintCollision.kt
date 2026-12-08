@@ -34,6 +34,7 @@ object FootprintCollision {
         return false
     }
     private fun segmentsIntersect(ax:Float,ay:Float,bx:Float,by:Float,cx:Float,cy:Float,dx:Float,dy:Float):Boolean {
+        if(maxOf(ax,bx)<minOf(cx,dx)||minOf(ax,bx)>maxOf(cx,dx)||maxOf(ay,by)<minOf(cy,dy)||minOf(ay,by)>maxOf(cy,dy))return false
         fun orient(px:Float,py:Float,qx:Float,qy:Float,rx:Float,ry:Float)=(qx-px)*(ry-py)-(qy-py)*(rx-px)
         val o1=orient(ax,ay,bx,by,cx,cy); val o2=orient(ax,ay,bx,by,dx,dy)
         val o3=orient(cx,cy,dx,dy,ax,ay); val o4=orient(cx,cy,dx,dy,bx,by)
