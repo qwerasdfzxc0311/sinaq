@@ -6,7 +6,7 @@ data class SpaceDestination(
     val id:String,
     val name:String,
     val nominalTransitDays:Double,
-    val minimumAltitudeKm:Double=0.0
+    val referenceDistanceKm:Double=0.0
 )
 data class SpaceflightState(
     val destination:SpaceDestination,
