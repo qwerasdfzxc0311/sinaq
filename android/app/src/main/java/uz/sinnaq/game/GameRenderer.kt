@@ -103,7 +103,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val groundY=terrainAt(player.x,player.z)
         val playerY=groundY+verticalOffset
-        val distance=if(inVehicle)16f else 10f
+        val distance=if(inVehicle) GameSettings.cameraDistance+6f else GameSettings.cameraDistance
         val camX=player.x-sin(cameraYaw)*distance; val camZ=player.z+cos(cameraYaw)*distance
         val camY=playerY+4.2f+cameraPitch*5f
         Matrix.setLookAtM(view,0,camX,camY,camZ,player.x,playerY+1f,player.z,0f,1f,0f)
@@ -129,7 +129,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val frame=input.consume()
         saveElapsed+=dt
         if(frame.save) saveNow()
-        if(saveElapsed>=15f) { saveNow(); saveElapsed=0f }
+        if(saveElapsed>=15f && GameSettings.autoSaveEnabled) { saveNow(); saveElapsed=0f }
         cameraYaw+=frame.lookX; cameraPitch=(cameraPitch+frame.lookY).coerceIn(-.25f,.75f)
         var choiceHandled=false
         if(choicePending) {
