@@ -5,9 +5,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CelestialSimulationTest {
-    @Test fun oneRealSecondAdvancesOneGameMinute() {
-        val next=WorldClock.advance(0.0,1.0)
-        assertEquals(60.0,next,.0001)
+    @Test fun fourQuarterSecondFramesAdvanceOneGameMinute() {
+        var elapsed=0.0
+        repeat(4) { elapsed=WorldClock.advance(elapsed,.25) }
+        assertEquals(60.0,elapsed,.0001)
     }
 
     @Test fun oneGameDayTakesTwentyFourRealMinutes() {
