@@ -39,8 +39,9 @@ object SpaceflightSystem {
         launchSystemReady:Boolean
     ):SpaceflightState? {
         if(!launchSystemReady || !gameSeconds.isFinite() || gameSeconds<0.0) return null
-        if(!launchLatitude.isFinite() || !launchLongitude.isFinite()) return null
-        if(launchWeather.precipitation>.55 || launchWeather.visibilityKm<2.0) return null
+        if(!launchLatitude.isFinite() || launchLatitude !in -90.0..90.0 || !launchLongitude.isFinite() || launchLongitude !in -180.0..180.0) return null
+        if(!launchWeather.precipitation.isFinite() || !launchWeather.visibilityKm.isFinite() || !launchWeather.windSpeedMps.isFinite()) return null
+        if(launchWeather.precipitation>.55 || launchWeather.visibilityKm<2.0 || launchWeather.windSpeedMps>15.0) return null
         val destination=destinations.firstOrNull { it.id==destinationId } ?: return null
         val duration=destination.nominalTransitDays*WorldClock.GAME_SECONDS_PER_DAY
         return SpaceflightState(destination,FlightPhase.ASCENT,0.0,duration,launchLatitude,launchLongitude)
