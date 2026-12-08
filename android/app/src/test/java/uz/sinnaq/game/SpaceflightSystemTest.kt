@@ -13,6 +13,8 @@ class SpaceflightSystemTest {
         assertNull(SpaceflightSystem.start("moon",0.0,launchWeather=WeatherState("SHAŃ",0.0,1.0),launchSystemReady=true))
         assertNull(SpaceflightSystem.start("moon",0.0,launchWeather=clear,launchSystemReady=false))
         assertNull(SpaceflightSystem.start("unknown",0.0,launchWeather=clear,launchSystemReady=true))
+        assertNull(SpaceflightSystem.start("moon",0.0,launchWeather=WeatherState("BORAN",.35,1.5,20.0),launchSystemReady=true))
+        assertNull(SpaceflightSystem.start("moon",0.0,launchLatitude=91.0,launchWeather=clear,launchSystemReady=true))
     }
 
     @Test fun moonFlightUsesThreeGameDaysAndCompletesInStages() {
