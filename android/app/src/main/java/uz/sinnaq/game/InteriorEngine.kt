@@ -40,7 +40,6 @@ object InteriorEngine {
         fun box(x:Float,y:Float,z:Float,w:Float,h:Float,d:Float,r:Float,g:Float,b:Float,yaw:Float=0f,category:String="structure") {
             objects.add(InteriorObject(x,y,z,w,h,d,yaw,r,g,b,category))
         }
-        // 24 reusable furniture/decor forms; each interior receives a type-appropriate subset.
         val furniture24=listOf(
             Triple("sofa",2.5f to .85f,1.0f), Triple("armchair",.9f to .8f,.9f),
             Triple("bed",2.2f to .55f,1.7f), Triple("wardrobe",1.5f to 2.2f,.65f),
@@ -91,8 +90,6 @@ object InteriorEngine {
                 box(x,height*.5f,z,width,height,depth,palette.first,palette.second,palette.third,category=name)
             }
         }
-
-        // A walkable room with an actual doorway opening on the south wall.
         box(0f,-.16f,0f,12f,.3f,10f,.31f,.29f,.25f)
         box(0f,1.6f,-5f,12f,3.2f,.24f,.68f,.61f,.48f)
         box(-6f,1.6f,0f,.24f,3.2f,10f,.58f,.52f,.42f)
@@ -114,7 +111,7 @@ object InteriorEngine {
                 for(x in listOf(-2.7f+shift,2.7f-shift)) for(z in listOf(-2.1f,1.1f)) {
                     box(x,.55f,z,1.65f,.16f,1.25f,.38f,.22f,.12f)
                     box(x-1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
-                    box(x+1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
+                    box(x+1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f,.22f)
                 }
                 box(0f,1.3f,-4.55f,3.8f,2.4f,.3f,.28f,.24f,.18f)
             }
@@ -173,7 +170,8 @@ object InteriorEngine {
         x.isFinite() && z.isFinite() && x in (-room.halfWidth+1f)..(room.halfWidth-1f) &&
             z in (-room.halfDepth+1f)..(room.halfDepth-.3f) &&
             room.objects.none { item ->
-                item.category!="structure" &&
+                // Ignore the floor slab; solid furniture and raised fixtures must block movement.
+                item.y > .3f &&
                     kotlin.math.abs(x-item.x)<item.width*.5f+.38f &&
                     kotlin.math.abs(z-item.z)<item.depth*.5f+.38f
             }
