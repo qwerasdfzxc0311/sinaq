@@ -174,7 +174,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val step=NativeMissionCatalog.step(missionIndex,storyFlags)
         val missionDistance=hypot(player.x-missionTarget.x,player.z-missionTarget.z)
         GameTelemetry.mission="${step.chapterIndex+1}/10 · ${step.title}"
-        GameTelemetry.objective=step.objective
+        GameTelemetry.objective=if(GameTelemetry.missionTargetDistrict.isNotBlank()) "${step.objective} · ${GameTelemetry.missionTargetDistrict}" else step.objective
         GameTelemetry.missionPrompt=if(!campaignComplete&&!choicePending&&missionDistance<12f) {
             when(step.actionType) {
                 MissionActionType.DRIVE -> if(inVehicle) "ÁMEL: tapsırmanı tastıyıqlań" else "Kólikke miniń"
