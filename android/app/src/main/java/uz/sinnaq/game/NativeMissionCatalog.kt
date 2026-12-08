@@ -7,9 +7,10 @@ data class MissionStep(
     val id:String,val chapterIndex:Int,val chapterTitle:String,val title:String,
     val objective:String,val targetKinds:Set<String>,val choices:List<MissionChoice> = emptyList(),
     val actionType:MissionActionType = MissionActionType.TALK,
-    val dialogue:List<MissionDialogueLine> = emptyList()
+    val dialogue:List<MissionDialogueLine> = emptyList(),
+    val preferredDistrict:String? = null
 )
-data class MissionPoi(val id:String,val name:String,val kind:String,val x:Float,val z:Float)
+data class MissionPoi(val id:String,val name:String,val kind:String,val x:Float,val z:Float,val district:String? = null)
 
 object NativeMissionCatalog {
     val chapters=listOf(
@@ -17,6 +18,18 @@ object NativeMissionCatalog {
         "Orol siri","Qarama-qarshilik","Shahardagi urush","So‘nggi ittifoq","So‘nggi chegara"
     )
     private data class Definition(val title:String,val objective:String,val kinds:Set<String>,val choices:List<MissionChoice> = emptyList())
+    private val districtRoute = listOf(
+        listOf("Nukus shahri","Nukus shahri","Nukus shahri"),
+        listOf("Xo‘jayli tumani","Xo‘jayli tumani","Xo‘jayli tumani"),
+        listOf("Qorao‘zak tumani","Taxtako‘pir tumani","Qorao‘zak tumani"),
+        listOf("Chimboy tumani","Chimboy tumani","Chimboy tumani"),
+        listOf("Kegeyli tumani","Qanliko‘l tumani","Kegeyli tumani"),
+        listOf("Mo‘ynoq tumani","Mo‘ynoq tumani","Mo‘ynoq tumani"),
+        listOf("Qo‘ng‘irot tumani","Qo‘ng‘irot tumani","Qo‘ng‘irot tumani"),
+        listOf("Nukus shahri","Nukus shahri","Nukus shahri"),
+        listOf("Beruniy tumani","To‘rtko‘l tumani","Amudaryo tumani"),
+        listOf("Bo‘zatov tumani","Qo‘ng‘irot tumani","Bo‘zatov tumani")
+    )
     private val definitions=listOf(
         listOf(
             Definition("Qalaǵa kiriw","Nókiske qaytıń hám birinshi belgini tabıń",setOf("bus_station","taxi","platform")),
@@ -88,7 +101,8 @@ object NativeMissionCatalog {
                 "C${chapterIndex+1}-M${missionIndex+1}",chapterIndex,chapters[chapterIndex],
                 definition.title,definition.objective,definition.kinds,definition.choices,
                 MissionDialogueCatalog.action(globalIndex),
-                MissionDialogueCatalog.lines(globalIndex, emptySet())
+                MissionDialogueCatalog.lines(globalIndex, emptySet()),
+                districtRoute[chapterIndex][missionIndex]
             )
         }
     }
@@ -101,8 +115,11 @@ object NativeMissionCatalog {
     fun resolveTarget(index:Int,pois:List<MissionPoi>,from:RoadPoint,visited:Set<String>):MissionPoi? {
         val step=step(index)
         val available=pois.filter{it.id !in visited}
-        val typed=available.filter{it.kind in step.targetKinds}
-        val pool=if(typed.isNotEmpty())typed else available
+        val districtPool=step.preferredDistrict?.let { district ->
+            available.filter { it.district == district }
+        }.orEmpty().ifEmpty { available }
+        val typed=districtPool.filter{it.kind in step.targetKinds}
+        val pool=if(typed.isNotEmpty())typed else districtPool
         val distant=pool.filter{hypot(it.x-from.x,it.z-from.z)>25f}
         return (if(distant.isNotEmpty())distant else pool).minByOrNull{hypot(it.x-from.x,it.z-from.z)}
     }
