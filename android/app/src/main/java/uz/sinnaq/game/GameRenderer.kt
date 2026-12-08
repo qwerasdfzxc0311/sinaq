@@ -160,7 +160,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         }
         var displaySpeed=0f
         if(inVehicle) {
-            val dynamics=VehicleDynamics.step(VehicleState(player.x,player.z,player.yaw,vehicleSpeed),frame.moveY,frame.moveX,frame.jump,dt)
+            val driveInput=when { frame.accelerate && !frame.brake -> max(frame.moveY,.88f); frame.brake && !frame.accelerate -> min(frame.moveY,-.92f); frame.accelerate && frame.brake -> 0f; else -> frame.moveY }
+            val dynamics=VehicleDynamics.step(VehicleState(player.x,player.z,player.yaw,vehicleSpeed),driveInput,frame.moveX,frame.jump||frame.handbrake,dt)
             val candidate=MotionState(dynamics.state.x,dynamics.state.z,dynamics.state.yaw)
             if(!isBlocked(candidate.x,candidate.z)) { player=candidate; vehicleSpeed=dynamics.state.speed }
             else vehicleSpeed=dynamics.state.speed*.35f
