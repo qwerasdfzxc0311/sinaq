@@ -27,8 +27,7 @@ object VehicleDynamics {
             speed=approachZero(speed,1.1f*dt)
         }
         speed=speed.coerceIn(-8f,42f)
-        val speedFactor=(abs(speed)/5f).coerceIn(0f,1f)
-        val steeringAngle=steer*.52f
+        val steeringAngle=steer*(.48f/(1f+abs(speed)*.12f))
         val yawRate=(speed/2.65f)*tan(steeringAngle)
         val yaw=state.yaw+yawRate*dt
         val next=VehicleState(
