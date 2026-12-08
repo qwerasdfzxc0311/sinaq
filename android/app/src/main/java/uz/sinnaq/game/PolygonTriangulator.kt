@@ -62,7 +62,7 @@ object PolygonTriangulator {
         return abs(signedArea(normalized))
     }
 
-    private fun normalize(input: List<WorldProjection.LocalPoint>): List<WorldProjection.LocalPoint> {
+    fun normalize(input: List<WorldProjection.LocalPoint>): List<WorldProjection.LocalPoint> {
         val points = ArrayList<WorldProjection.LocalPoint>(input.size)
         for (point in input) {
             if (!point.x.isFinite() || !point.z.isFinite()) return emptyList()
