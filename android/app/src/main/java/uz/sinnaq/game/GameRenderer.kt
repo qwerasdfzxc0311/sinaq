@@ -60,6 +60,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
     private var missionTargetId:String?=null
     private var choicePending=false; private var campaignComplete=false
+    private var activeInterior:InteriorRoom?=null
+    private var interiorReturnState:MotionState?=null
+    private var interiorPlayerX=0f
+    private var interiorPlayerZ=3.6f
     private var missionRuntimeState=MissionRuntimeState()
 
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
@@ -108,6 +112,17 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val camY=playerY+4.2f+cameraPitch*5f
         Matrix.setLookAtM(view,0,camX,camY,camZ,player.x,playerY+1f,player.z,0f,1f,0f)
         Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
+        val interior=activeInterior
+        if(interior!=null) {
+            val cameraX=interiorPlayerX-sin(cameraYaw)*4.2f
+            val cameraZ=interiorPlayerZ+cos(cameraYaw)*4.2f
+            Matrix.setLookAtM(view,0,cameraX,2.65f,cameraZ,interiorPlayerX,1.05f,interiorPlayerZ,0f,1f,0f)
+            Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
+            for(item in interior.objects) drawBox(item.x,item.y,item.z,item.width,item.height,item.depth,item.yaw,item.red,item.green,item.blue)
+            drawBox(interiorPlayerX,.88f,interiorPlayerZ,.48f,1.72f,.38f,0f,.18f,.34f,.72f)
+            drawBox(interiorPlayerX,1.88f,interiorPlayerZ,.34f,.34f,.34f,0f,.68f,.50f,.38f)
+            return
+        }
         drawStatic(terrainVbo,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
         drawStatic(roadVbo,roadCount,GLES20.GL_TRIANGLES,.24f,.25f,.24f,1f)
         drawStatic(routeVbo,routeCount,GLES20.GL_LINES,.10f,.92f,.72f,1f)
@@ -131,6 +146,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(frame.save) saveNow()
         if(saveElapsed>=15f && GameSettings.autoSaveEnabled) { saveNow(); saveElapsed=0f }
         cameraYaw+=frame.lookX; cameraPitch=(cameraPitch+frame.lookY).coerceIn(-.25f,.75f)
+        if(activeInterior!=null) {
+            updateInterior(dt,frame)
+            return
+        }
         var choiceHandled=false
         if(choicePending) {
             if(frame.attack) { chooseMissionChoice(0); choiceHandled=true }
@@ -154,8 +173,16 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             } else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) {
                 inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ)
             } else {
-                val nearby=pedestrians.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
-                if(nearby!=null&&hypot(nearby.x-player.x,nearby.z-player.z)<5f) GameTelemetry.notice=dialogueFor(nearby)
+                val nearbyPoi=globalMissionPois.asSequence()
+                    .filter { isEnterablePoi(it) }
+                    .minByOrNull { hypot(it.x-player.x,it.z-player.z) }
+                if(nearbyPoi!=null&&hypot(nearbyPoi.x-player.x,nearbyPoi.z-player.z)<10f) {
+                    enterInterior(nearbyPoi)
+                } else {
+                    val nearby=pedestrians.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+                    if(nearby!=null&&hypot(nearby.x-player.x,nearby.z-player.z)<5f) GameTelemetry.notice=dialogueFor(nearby)
+                    else GameTelemetry.notice="Imarat esigi jaqınına keliń."
+                }
             }
         }
         var displaySpeed=0f
@@ -206,6 +233,37 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.inVehicle=inVehicle
         GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z
         GameTelemetry.speedKmh=(kotlin.math.abs(displaySpeed)*3.6f).toInt()
+    }
+
+    private fun isEnterablePoi(poi:MissionPoi):Boolean {
+        val kind=poi.kind.lowercase()
+        return kind in setOf("house","residential","apartments","detached","yes","building","shop","supermarket","convenience","marketplace","pharmacy","clothes","bakery","restaurant","cafe","fast_food","bank","atm","hospital","clinic","doctors","dentist","school","college","university","kindergarten","police","fire_station","hotel","guest_house","hostel","museum","arts_centre","gallery","library")
+    }
+    private fun enterInterior(poi:MissionPoi) {
+        interiorReturnState=player
+        activeInterior=InteriorEngine.build(poi)
+        interiorPlayerX=0f; interiorPlayerZ=3.6f
+        inVehicle=false; vehicleSpeed=0f
+        GameTelemetry.inVehicle=false
+        GameTelemetry.notice="${poi.name}: imarat ishine kirdińiz · Esikke barıp ÁMEL basıń"
+    }
+    private fun updateInterior(dt:Float,frame:InputFrame) {
+        val room=activeInterior ?: return
+        if(frame.interact && InteriorEngine.atExit(interiorPlayerX,interiorPlayerZ,room)) {
+            activeInterior=null
+            player=interiorReturnState ?: player
+            interiorReturnState=null
+            GameTelemetry.notice="Imarattan shıqtıńız"
+            return
+        }
+        val speed=if(frame.sprint)3.4f else 2.2f
+        val next=PlayerMotion.step(MotionState(interiorPlayerX,interiorPlayerZ,player.yaw),frame.moveX,frame.moveY,cameraYaw,speed,dt)
+        if(InteriorEngine.canMove(next.x,next.z,room)) {
+            interiorPlayerX=next.x; interiorPlayerZ=next.z
+        }
+        if(frame.jump) GameTelemetry.notice="Imarat ishinde sekiriw"
+        if(frame.attack) GameTelemetry.notice="Bul jerde urıw háreketi qollanılmaydı"
+        if(InteriorEngine.atExit(interiorPlayerX,interiorPlayerZ,room)) GameTelemetry.missionPrompt="Esik aldında: ÁMEL basıp sırtqa shıǵıń"
     }
 
     fun saveNow() {
