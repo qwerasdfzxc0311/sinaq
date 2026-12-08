@@ -113,6 +113,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val climate=SolarSystem.climate(gameDay,42.46)
         val weather=SolarSystem.weather(gameDay,gameHour,42.46)
         GameTelemetry.clockLabel=WorldClock.formattedTime(worldTimeSeconds)
+        GameTelemetry.orbitDay=gameDay
+        GameTelemetry.moonIllumination=SolarSystem.moonIllumination(gameDay).toFloat()
         GameTelemetry.seasonLabel=climate.season
         GameTelemetry.weatherLabel=weather.label
         ambientLight=.16f+.84f*daylight
