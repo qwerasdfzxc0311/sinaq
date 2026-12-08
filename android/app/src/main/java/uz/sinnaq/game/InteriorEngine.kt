@@ -69,10 +69,16 @@ object InteriorEngine {
             val selected=furniture24.filter { it.first in allowed }
             repeat(20) { index ->
                 val (name,wh,depth)=selected[index%selected.size]
-                val column=index%4
-                val row=index/4
-                val x=if(row==4) listOf(-4.2f,-3.2f,3.2f,4.2f)[column] else -4.0f+column*2.65f+shift*.35f
-                val z=-3.55f+row*1.62f
+                val x:Float
+                val z:Float
+                if(index<12) {
+                    x=if(index%2==0) -4.15f else 4.15f
+                    z=-3.35f+(index/2)*1.28f
+                } else {
+                    val backX=listOf(-4.8f,-3.6f,-2.4f,-1.2f,1.2f,2.4f,3.6f,4.8f)
+                    x=backX[index-12]
+                    z=-4.05f
+                }
                 val (width,height)=wh
                 val palette=when(name) {
                     "rug" -> Triple(.48f,.22f,.13f)
