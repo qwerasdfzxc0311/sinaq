@@ -176,7 +176,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun loadRegionalWorld() {
         deleteWorldBuffers()
         GameTelemetry.worldLoaded=false
-        terrainChunks.clear(); buildingIndex.clear(); pedestrians.clear(); hostiles.clear()
+        terrainChunks.clear(); buildingIndex.clear(); pedestrians.clear(); hostiles.clear(); missionPois.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
         val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
         val chunkSources:List<Pair<String,String?>> = try {
@@ -229,7 +229,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     val item=waterways.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
                     for(j in 1 until coords.length()) {
                         val a=coordinate(coords.optJSONArray(j-1)?:continue); val b=coordinate(coords.optJSONArray(j)?:continue)
-                        addVertex(waterVertices,a.x,.16f,a.z); addVertex(waterVertices,b.x,.16f,b.z)
+                        addVertex(waterVertices,a.x,terrainAt(a.x,a.z)+.20f,a.z); addVertex(waterVertices,b.x,terrainAt(b.x,b.z)+.20f,b.z)
                     }
                 }
                 val buildings=chunk.optJSONArray("buildings")?:JSONArray()
@@ -400,8 +400,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun addRoadRibbon(out:MutableList<Float>,ax:Float,az:Float,bx:Float,bz:Float,width:Float) {
         val dx=bx-ax; val dz=bz-az; val len=hypot(dx,dz); if(len<.5f||len>1200f)return
         val px=-dz/len*width*.5f; val pz=dx/len*width*.5f
-        addTriangle(out,ax+px,.08f,az+pz,ax-px,.08f,az-pz,bx-px,.08f,bz-pz)
-        addTriangle(out,ax+px,.08f,az+pz,bx-px,.08f,bz-pz,bx+px,.08f,bz+pz)
+        val ya=terrainAt(ax,az)+.12f; val yb=terrainAt(bx,bz)+.12f
+        addTriangle(out,ax+px,ya,az+pz,ax-px,ya,az-pz,bx-px,yb,bz-pz)
+        addTriangle(out,ax+px,ya,az+pz,bx-px,yb,bz-pz,bx+px,yb,bz+pz)
     }
     private fun addBuilding(walls:MutableList<Float>,roofs:MutableList<Float>,windows:MutableList<Float>,
                             polygon:List<WorldProjection.LocalPoint>,base:Float,height:Float) {
