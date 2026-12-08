@@ -47,6 +47,8 @@ OSM derekleri © OpenStreetMap contributors, ODbL 1.0. Attribution hám share-al
 - Jayaý NPC hám sawda xızmetkerleri OSM building/POI koordinataları átirapında payda boladı.
 - Park mashinalar hám ambient traffic OSM jol poliliniyaları boyınsha jaylastırıladı. Traffic házir bir jol segmenti boyınsha alǵa-artqa júredi; bul tolıq jol grafı emes.
 - Sawdagarlar menen dúkan ashıladı: suw, nan, dárilik qutı, janılǵı kanistrı hám karta satıp alıw; wallet UZS menen esaplanadı. Tapsırma sıylıqları qarjı qosadı, inventory hám tranzakciyalar local save ishinde saqlanadı.
+- Densa sawlıq hám stamina júyesi: sprint kúsh jumsaydı, suw/nan/dárilik zatları sawlıq yamasa kúsh qaytaradı; joqarı tezliktegi mashina soǵılıwı zıyan keltiredi.
+- Live minimap jaqın OSM jolların, oyınshı baǵdarın hám tapsırma noqatın kórsetedi.
 - Tapsırmalar hám GPS baǵdarı atı bar OSM noqatlarına baylanadı. GPS baǵdarı júklengen jol torında A* algoritmi negizindegi jol izlewdi qollanadı; jol grafı jetispegen yamasa noqat jol torınan alıs bolsa, oyın jalǵan jol sızbaydı. Oyın progressi, player ornı hám tapsırma avtomat saqlanadı.
 
 ## Házirgi sheklewler
