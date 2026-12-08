@@ -135,3 +135,12 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Commits: `63c97aaed33cae4e81ae167cd4508a6803d17fd2`, `c9a40d7f4caca9fdf287fe0623ecde2b7e395975`, `c1c1c57d41b855bbeea73d12e89a012f6c422772`, `c57819529b43ad7dbf920e29d84f8b45e551db35`, `3dfc2914c83feb7ad6eece286fb26216b42ef75b`.
 - This is procedural interaction against OSM building footprints, not verified real-world door data. Interiors remain generated room layouts and the renderer still uses primitive geometry.
 - Run #255 (`48092344360`) was cancelled when a newer push superseded it. The latest commit does not yet have a confirmed CI result. Do not mark the new tests or APK as passed until a fresh run completes.
+
+## Interior exit-lane regression — 2026-12-08
+
+- Runs #257 (48093957696) and #258 (48093990650) both compiled the Kotlin source successfully but failed the same unit test: InteriorEngineTest.everyBuildingTypeGetsTwentyFurniturePiecesAndAnOpenExitLane (72 tests, 1 failure).
+- Root cause: several room-specific fixed fixtures occupied the center route from the room spawn point to the exit. The test was correctly exposing a gameplay collision/layout defect, not a Kotlin compiler problem.
+- Repositioned/split bank counters to leave a central passage; moved clinic beds, school desks and museum display fixtures away from the central aisle; split the public-service desk into two side counters.
+- README now documents the complete intended open-world gameplay scope, current control mapping, honest implementation states, acceptance criteria and the distinction between geographic source data and generated gameplay.
+- Fix commit: 13900c61b84b1e30c1da03233e63d8a57e0587f8. Documentation commit: 7f69082ab941fe0fb49d5d5320e5d9384fe97bb8.
+- Native CI run #259 (48095217337) was in progress after the interior fix. The interior fix is not marked passed until JVM tests, APK assembly, emulator smoke test and artifact upload finish successfully.
