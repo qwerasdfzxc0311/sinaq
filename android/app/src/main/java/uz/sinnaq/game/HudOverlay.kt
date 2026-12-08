@@ -227,7 +227,6 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
             val pos=SolarSystem.position(body,day)
             val scale=(maxR/kotlin.math.ln(31.11)).toFloat()
             val actualRadius=kotlin.math.sqrt(pos.xAu*pos.xAu+pos.yAu*pos.yAu+pos.zAu*pos.zAu)
-            val projectedRadius=kotlin.math.hypot(pos.xAu,pos.zAu)
             val radius=(kotlin.math.ln(1.0+actualRadius)*scale).toFloat()
             val angle=kotlin.math.atan2(pos.zAu,pos.xAu).toFloat()
             val px=cx+kotlin.math.cos(angle)*radius
