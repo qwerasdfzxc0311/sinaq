@@ -79,8 +79,11 @@ with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED,
                 coords = feature.get("coordinates") if isinstance(feature, dict) else None
                 if not isinstance(coords, list) or len(coords) < minimum_points:
                     raise SystemExit(f"Invalid {key} geometry in {relative}")
-                for point in coords:
-                    valid_coordinate(point, f"{relative}:{key}")
+                if key == "places":
+                    valid_coordinate(coords, f"{relative}:{key}")
+                else:
+                    for point in coords:
+                        valid_coordinate(point, f"{relative}:{key}")
         terrain = chunk.get("terrain")
         if not isinstance(terrain, dict):
             raise SystemExit(f"Missing DEM grid in {relative}")
