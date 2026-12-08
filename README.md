@@ -24,7 +24,7 @@ soń brauzerde `http://localhost:8000` ashıń. `file://` arqalı ashılmaydı: 
 - Mouse / telefonda canvas súyrew — kamera burıw
 - Mouse ógizigi — kamera aralıǵın ózgertiw
 - Oyın progressi, player ornı hám tapsırma avtomat saqlanadı (localStorage)
-- Telefonda ekran joysticki, «Juwırıw», «Sekiriw», «Ámel» túymeleri
+- Telefonda ekran joysticki: piyoda háreket, mashinaǵa gaz/ruль, «Juwırıw/Turbo», «Sekiriw», «Ámel/Tús» túymeleri
 
 ## Haqıyqıy geografiyalıq derekler
 
@@ -50,7 +50,7 @@ OSM derekleri © OpenStreetMap contributors, ODbL 1.0. Attribution hám share-al
 
 ## Házirgi sheklewler
 
-Bul áli tolıq GTA-kólemindegi production oyın emes. OSM qamrawı awıl hám shól aymaqlarında tolıq bolmawı múmkin. DEM elevation/terrain, Aral qurǵaq tabanınıń naqty relyefi, tolıq road graph routing, lane/junction traffic, transport fizika/damage, animaciyalı glTF adamlar, tolıq shop/economy, save/load, keńeytilgen branching missions, audio/cinematic hám browser/Android runtime QA ele islenbekte. Interyerler generaciya etiledi; real imarat ishki planı emes.
+Bul áli tolıq GTA-kólemindegi production oyın emes. OSM qamrawı awıl hám shól aymaqlarında tolıq bolmawı múmkin. Copernicus GLO-90 terrain data pipeline qosılıp atır; terrain qatlamı GitHub Actions arqalı qurılıp, hár 2 km chunkqa 26×26 biyiklik úlgisi jazıladı. DEM — DSM, yaǵnıy ósimlik/imarat betlerin de qamtıwı múmkin; Aral teńizi astı bathymetry bul derekte joq. Tolıq road graph routing, lane/junction traffic, transport fizika/damage, animaciyalı glTF adamlar, tolıq shop/economy, keńeytilgen branching missions, audio/cinematic hám browser/Android runtime QA ele islenbekte. Interyerler generaciya etiledi; real imarat ishki planı emes.
 
 ## Tekseriw
 
