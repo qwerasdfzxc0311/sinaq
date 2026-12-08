@@ -241,9 +241,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     val coords=item.optJSONArray("coordinates")?:continue
                     val polygon=ArrayList<WorldProjection.LocalPoint>(coords.length())
                     for(j in 0 until coords.length()) polygon.add(coordinate(coords.optJSONArray(j)?:continue))
-                    val triangles=PolygonTriangulator.triangulate(polygon)
-                    if(triangles.isEmpty()) continue
-                    val ring=if(polygon.size>1 && hypot(polygon.first().x-polygon.last().x,polygon.first().z-polygon.last().z)<.001f) polygon.dropLast(1) else polygon
+                    val ring=PolygonTriangulator.normalize(polygon)
+                    val triangles=PolygonTriangulator.triangulate(ring)
+                    if(triangles.isEmpty() || ring.size<3) continue
                     if(ring.size<3) continue
                     val centerX=ring.map{it.x}.average().toFloat()
                     val centerZ=ring.map{it.z}.average().toFloat()
@@ -433,7 +433,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
     private fun addBuilding(walls:MutableList<Float>,roofs:MutableList<Float>,windows:MutableList<Float>,
                             polygon:List<WorldProjection.LocalPoint>,base:Float,height:Float) {
-        val ring=polygon.dropLast(1).ifEmpty{polygon}; if(ring.size<3)return
+        val ring=PolygonTriangulator.normalize(polygon); if(ring.size<3)return
         val cx=ring.map{it.x}.average().toFloat(); val cz=ring.map{it.z}.average().toFloat()
         for(i in ring.indices) {
             val a=ring[i]; val b=ring[(i+1)%ring.size]
