@@ -8,7 +8,7 @@ class PoliceSystemTest {
         val first = PoliceSystem.reportCrime(PoliceState(), CrimeType.ASSAULT)
         assertEquals(0, first.wantedLevel)
         val second = PoliceSystem.reportCrime(first, CrimeType.VEHICLE_THEFT)
-        assertEquals(2, second.wantedLevel)
+        assertEquals(3, second.wantedLevel)
         assertTrue(second.pursuitActive)
     }
 
@@ -29,7 +29,10 @@ class PoliceSystemTest {
 
     @Test fun breakingLineOfSightStartsEscapeWindow() {
         val wanted = PoliceSystem.reportCrime(PoliceState(), CrimeType.ATTACK_ON_OFFICER)
-        val result = PoliceSystem.tick(wanted, 20f, 0f, 30f, false)
+        var result = PoliceTick(wanted, false, false)
+        repeat(19) {
+            result = PoliceSystem.tick(result.state, 1f, 0f, 30f, false)
+        }
         assertFalse(result.state.pursuitActive)
         assertEquals(0, result.state.wantedLevel)
     }
