@@ -176,10 +176,9 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
             "Kamera sezgirligi: ${"%.1f".format(GameSettings.lookSensitivity)}   [ − / + ]",
             "Kamera Y teskari: ${if(GameSettings.invertCameraY) "ON" else "OFF"}",
             "Vibratsiya: ${if(GameSettings.vibrationEnabled) "ON" else "OFF"}",
-            "Nishonga yordam: ${if(GameSettings.aimAssistEnabled) "ON" else "OFF"}",
             "Avto-saqlash: ${if(GameSettings.autoSaveEnabled) "ON" else "OFF"}",
-            "Grafika: ${listOf("TEJAMKOR","BALANS","YUQORI")[GameSettings.graphicsQuality]}",
-            "Joystick o'lchami: ${"%.1f".format(GameSettings.joystickSize)}   [ − / + ]"
+            "Joystick o'lchami: ${"%.1f".format(GameSettings.joystickSize)}   [ − / + ]",
+            "Kamera masofasi: ${"%.1f".format(GameSettings.cameraDistance)}   [ − / + ]"
         )
         rows.forEachIndexed { i,label ->
             val y=top+(75f+i*34f)*d
@@ -205,10 +204,9 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
                 0 -> if(x<w*.50f) GameSettings.adjustSensitivity(context,-.4f) else GameSettings.adjustSensitivity(context,.4f)
                 1 -> GameSettings.toggleInvertY(context)
                 2 -> GameSettings.toggleVibration(context)
-                3 -> GameSettings.toggleAimAssist(context)
-                4 -> GameSettings.toggleAutoSave(context)
-                5 -> GameSettings.cycleGraphics(context)
-                6 -> if(x<w*.50f) GameSettings.adjustJoystick(context,-.1f) else GameSettings.adjustJoystick(context,.1f)
+                3 -> GameSettings.toggleAutoSave(context)
+                4 -> if(x<w*.50f) GameSettings.adjustJoystick(context,-.1f) else GameSettings.adjustJoystick(context,.1f)
+                5 -> if(x<w*.50f) GameSettings.adjustCameraDistance(context,-.5f) else GameSettings.adjustCameraDistance(context,.5f)
                 else -> settingsOpen=false
             }
             invalidate()
@@ -217,6 +215,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         if(x>w*.565f && x<w*.635f && y<62f*d) {
             settingsOpen=true; invalidate(); return true
         }
+        if(GameSettings.vibrationEnabled && x>w*.55f && y>h*.43f) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         return input.onTouchEvent(event,width,height)
     }
 }
