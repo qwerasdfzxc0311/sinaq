@@ -18,7 +18,8 @@ data class GameSaveData(
     val missionTargetX:Float=-280f,
     val missionTargetZ:Float=115f,
     val missionPoiId:String?=null,
-    val campaignComplete:Boolean=false
+    val campaignComplete:Boolean=false,
+    val visitedMissionPoiIds:Set<String> = emptySet()
 ) {
     fun sanitized():GameSaveData = copy(
         playerX=playerX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-43f,
@@ -34,7 +35,8 @@ data class GameSaveData(
         storyFlags=storyFlags.filter{it.length<=80}.take(64).toSet(),
         missionTargetX=missionTargetX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-280f,
         missionTargetZ=missionTargetZ.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:115f,
-        missionPoiId=missionPoiId?.takeIf{it.length<=200}
+        missionPoiId=missionPoiId?.takeIf{it.length<=200},
+        visitedMissionPoiIds=visitedMissionPoiIds.filter{it.length<=200}.take(64).toSet()
     )
 }
 
@@ -58,7 +60,8 @@ class GameSaveStore(context:Context) {
             missionTargetX=preferences.getFloat("mission_target_x",-280f),
             missionTargetZ=preferences.getFloat("mission_target_z",115f),
             missionPoiId=preferences.getString("mission_poi_id",null),
-            campaignComplete=preferences.getBoolean("campaign_complete",false)
+            campaignComplete=preferences.getBoolean("campaign_complete",false),
+            visitedMissionPoiIds=preferences.getStringSet("visited_mission_pois",emptySet())?.toSet()?:emptySet()
         ).sanitized()
     }
     fun save(data:GameSaveData) {
@@ -81,6 +84,7 @@ class GameSaveStore(context:Context) {
             .putFloat("mission_target_z",safe.missionTargetZ)
             .putString("mission_poi_id",safe.missionPoiId)
             .putBoolean("campaign_complete",safe.campaignComplete)
+            .putStringSet("visited_mission_pois",safe.visitedMissionPoiIds)
             .apply()
     }
 }
