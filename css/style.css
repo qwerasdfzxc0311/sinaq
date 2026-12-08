@@ -31,3 +31,7 @@
 #vitals-panel small{font-size:8px;letter-spacing:0;color:#b6c4b8}
 @media(max-width:800px){#vitals-panel{left:10px;bottom:152px;width:130px;padding:7px 8px}#vitals-panel span,#vitals-panel b{font-size:7px}#vitals-panel small{font-size:6px}#vitals-panel i{height:4px}}
 @media(max-height:560px){#vitals-panel{bottom:8px;left:120px;width:110px}}
+
+.vitals-items{display:flex;gap:5px;margin-top:6px;pointer-events:auto}
+.vitals-items button{flex:1;padding:5px 3px;border:1px solid var(--line);border-radius:6px;background:#1b302a;color:#e6eee3;font:inherit;font-size:8px;touch-action:manipulation}
+@media(max-width:800px){.vitals-items button{font-size:7px;padding:4px 2px}}
