@@ -62,4 +62,4 @@ Administrativ shegaralar reference geometriya; 2026 jılǵı kadastrlıq yamasa 
 - Native Android CI — district asset validator, 13 566 chunk archive validation, JVM tests, APK build hám emulator smoke test.
 - Browser, emulator hám Samsung real qurılma PASS dep tek haqıyqıy iske túsirip teksergennen keyin jazıladı.
 
-Házirgi native jumıs branchı: `android-native-game`. Native PR #2 Draft halda; merge etilmegen. `main` branch ózgertilmegen. Browser reference branchı: `realistic-nukus-world-foundation`.
+Házirgi native jumıs branchı: `android-native-game`. Native PR #2 ashıq hám merge etilmegen. Release QA tamamlanǵansha merge etilmeydi. `main` branch ózgertilmegen. Browser reference branchı: `realistic-nukus-world-foundation`.
