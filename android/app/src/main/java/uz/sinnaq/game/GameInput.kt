@@ -1,14 +1,14 @@
 package uz.sinnaq.game
 import android.view.MotionEvent
 import kotlin.math.hypot
-data class InputFrame(val moveX: Float, val moveY: Float, val lookX: Float, val lookY: Float, val jump: Boolean, val interact: Boolean, val sprint: Boolean, val save: Boolean)
+data class InputFrame(val moveX: Float, val moveY: Float, val lookX: Float, val lookY: Float, val jump: Boolean, val interact: Boolean, val sprint: Boolean, val save: Boolean, val attack: Boolean)
 class GameInput {
     private var movePointer = MotionEvent.INVALID_POINTER_ID
     private var lookPointer = MotionEvent.INVALID_POINTER_ID
     private var sprintPointer = MotionEvent.INVALID_POINTER_ID
     private var moveX = 0f; private var moveY = 0f
     private var lookX = 0f; private var lookY = 0f
-    private var jumpQueued = false; private var interactQueued = false; private var sprintHeld = false; private var saveQueued = false
+    private var jumpQueued = false; private var interactQueued = false; private var sprintHeld = false; private var saveQueued = false; private var attackQueued = false
     private var lastLookX = 0f; private var lastLookY = 0f
 
     @Synchronized fun onTouchEvent(event: MotionEvent, width: Int, height: Int): Boolean {
@@ -25,6 +25,7 @@ class GameInput {
                     }
                     x > width * 0.80f && y > height * 0.70f -> interactQueued = true
                     x > width * 0.56f && x <= width * 0.80f && y > height * 0.70f -> jumpQueued = true
+                    x > width * 0.65f && x <= width * 0.80f && y > height * 0.47f && y <= height * 0.70f -> attackQueued = true
                     x > width * 0.80f && y > height * 0.47f && y <= height * 0.70f -> {
                         sprintPointer = id; sprintHeld = true
                     }
@@ -61,8 +62,8 @@ class GameInput {
         moveX=dx; moveY=dy
     }
     @Synchronized fun consume(): InputFrame {
-        val frame=InputFrame(moveX,moveY,lookX,lookY,jumpQueued,interactQueued,sprintHeld,saveQueued)
-        lookX=0f; lookY=0f; jumpQueued=false; interactQueued=false; saveQueued=false
+        val frame=InputFrame(moveX,moveY,lookX,lookY,jumpQueued,interactQueued,sprintHeld,saveQueued,attackQueued)
+        lookX=0f; lookY=0f; jumpQueued=false; interactQueued=false; saveQueued=false; attackQueued=false
         return frame
     }
     @Synchronized fun joystick(): Pair<Float,Float> = moveX to moveY
