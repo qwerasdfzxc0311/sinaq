@@ -50,6 +50,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
     private val storyFlags=mutableSetOf<String>()
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
+    private var missionTargetId:String?=null
     private var choicePending=false; private var campaignComplete=false
 
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
@@ -294,7 +295,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             }
         }
         roadGraph.build(roadPaths)
-        resolveMissionTarget()
+        if(missionTargetId==null) resolveMissionTarget()
         spawnHostiles()
         terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
         roadVbo=uploadBuffer(makeBuffer(roadVertices),GLES20.GL_STATIC_DRAW)
@@ -316,10 +317,12 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val selected=NativeMissionCatalog.resolveTarget(missionIndex,missionPois,RoadPoint(player.x,player.z),visitedMissionPoiIds)
         if(selected!=null) {
             missionTarget=WorldProjection.LocalPoint(selected.x,selected.z)
+            missionTargetId=selected.id
             visitedMissionPoiIds.add(selected.id)
             GameTelemetry.notice=NativeMissionCatalog.step(missionIndex).objective
         } else {
             missionTarget=WorldProjection.LocalPoint(-280f,115f)
+            missionTargetId=null
         }
     }
     private fun advanceMission() {
