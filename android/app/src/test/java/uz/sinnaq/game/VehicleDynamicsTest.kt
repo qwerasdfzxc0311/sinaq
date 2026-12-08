@@ -14,6 +14,11 @@ class VehicleDynamicsTest {
         assertTrue(step.state.speed>=0f)
         assertTrue(step.braking)
     }
+    @Test fun coastingAppliesDrag() {
+        val step=VehicleDynamics.step(VehicleState(0f,0f,0f,10f),0f,0f,false,.05f)
+        assertTrue(step.state.speed<10f)
+        assertTrue(step.state.speed>0f)
+    }
     @Test fun reverseSpeedIsBounded() {
         val step=VehicleDynamics.step(VehicleState(0f,0f,0f,-20f),-1f,0f,false,.05f)
         assertTrue(step.state.speed>=-8f)
