@@ -40,3 +40,15 @@ The chunk builder clips line and outer building rings to chunk rectangles. It re
 ## Remaining accuracy and gameplay limits
 
 OSM coverage is community-maintained and may omit rural roads/buildings. The 2017 boundary source is not a current legal border determination. Building height is estimated if tags are absent. Polygon holes/courtyards, DEM terrain and elevation alignment, connected road graph routing, lane directions, traffic rules, full vehicle physics and runtime browser/Android QA remain incomplete. Do not label the map as cadastral, survey-grade, photorealistic or fully navigable until those are separately implemented and verified.
+
+## Elevation data pipeline
+
+A separate workflow, `.github/workflows/build-terrain.yml`, attaches terrain samples to the existing regional OSM chunks without downloading the Uzbekistan PBF again.
+
+- Source: public Copernicus DEM GLO-90 COG tiles from the AWS bucket `copernicus-dem-90m`.
+- GLO-90 is a 3-arc-second Digital Surface Model (DSM), approximately 90 m sampling; it is not a bare-earth DTM and may contain vegetation/building surface influence.
+- Each existing 2 km chunk receives a 26 × 26 grid of integer-metre samples. `-32768` is explicit no-data.
+- The runtime builds a subdivided terrain mesh, interpolates player ground height and aligns roads, building bases, NPCs, vehicles, mission markers, route lines and estimated building doors.
+- Tiles unavailable over ocean or points outside the 2017 reference boundary remain no-data. Copernicus GLO-90 does not provide Aral seabed bathymetry; do not invent those heights.
+- The terrain workflow validates that every chunk has a complete grid before it commits the new dataset. The manifest reports source, valid sample count and missing source tiles.
+- Source registry: https://registry.opendata.aws/copernicus-dem/; GLO-90 is available under the Copernicus free/open licence.
