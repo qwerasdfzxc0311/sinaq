@@ -41,6 +41,18 @@ class CelestialSimulationTest {
         assertEquals(8,SolarSystem.bodies().size)
     }
 
+    @Test fun everyPlanetStaysInsideItsKeplerianRadialBounds() {
+        SolarSystem.bodies().forEach { body ->
+            listOf(0.0,.25,.5,.75).forEach { fraction ->
+                val position=SolarSystem.position(body,body.orbitalPeriodDays*fraction)
+                val radius=kotlin.math.sqrt(position.xAu*position.xAu+position.yAu*position.yAu+position.zAu*position.zAu)
+                assertTrue(radius>=body.orbitRadiusAu*(1.0-body.eccentricity)-1e-8)
+                assertTrue(radius<=body.orbitRadiusAu*(1.0+body.eccentricity)+1e-8)
+                assertTrue(position.xAu.isFinite() && position.yAu.isFinite() && position.zAu.isFinite())
+            }
+        }
+    }
+
     @Test fun keplerSolverConvergesAndRejectsInvalidEccentricity() {
         val eccentricity=.7
         val meanAnomaly=1.2
