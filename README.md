@@ -62,3 +62,19 @@ Bul áli tolıq GTA-kólemindegi production oyın emes. OSM qamrawı awıl hám 
 - Browser hám Samsung/Android real qurılmadaǵı test PASS dep tek olardı haqıyqıy iske túsirip teksergennen keyin jazıladı.
 
 Házirgi jumıs branch: `realistic-nukus-world-foundation`. `main` branch ózgertilmegen; PR #1 draft halda.
+
+
+## Android app (APK)
+
+The Android app is a native Android launcher and WebView host for the existing Three.js game. The game entry point, Three.js module, styles, scripts, and regional world data are copied into the APK assets during the CI build. The Three.js import map is rewritten to a packaged local module; Google Fonts are removed from the Android asset copy so the game does not need a CDN to start.
+
+- Application ID (debug): `uz.sinnaq.game.debug`
+- Minimum Android: API 26
+- Compile/target SDK: 35
+- Java: 17
+- Gradle: 8.9
+- Build command in CI: `gradle :app:assembleDebug`
+- Asset preparation: `npm install && npm run prepare:android-assets`
+- Offline package test: `node scripts/test-android-assets.mjs`
+
+GitHub Actions workflow: `.github/workflows/android-apk.yml`. A successful run uploads an installable debug APK artifact named `SINNAQ-Android-debug-<commit>`. Debug APK is for testing and is not a Play Store signed release. Weather's optional "live" mode still needs an internet connection; local game code and bundled regional data are packaged in the APK.
