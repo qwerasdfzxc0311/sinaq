@@ -207,3 +207,11 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Moon heliocentric position now combines Earth's orbit with the Moon's geocentric orbit; lunar illumination is phase-corrected so the model starts at full illumination and reaches new illumination at half the synodic approximation.
 - CI run #304 (48102504402) queued for the current solar-panel and orbital changes; compilation/test status pending.
 - UI and orbital commits: d9d8cb3313f28b9cba859d4ee2688dc6c1a3f4ef, 2cc0595c472a386394498b413c1e987cfd20459d, cec67ca3cd26efe1ddbe23e18409e04d7164fdbb, e5100172a6a7d3d187adcff520faf2f429cf42d5.
+
+## Rotatable Earth overview — 2026-12-08
+
+- Added a YER view within the KOINOT panel. It projects latitude/longitude graticules onto a shaded sphere, rotates from horizontal touch dragging, and marks the Karakalpakstan reference coordinate. The detailed world dataset remains regional; no other continent map tiles or buildings are fabricated.
+- This is a 2D orthographic Canvas globe representation driven by spherical Earth coordinates, not yet a true 3D OpenGL sphere with texture, terrain, clouds, atmosphere or zoom-to-ground streaming.
+- The KOINOT panel can switch between the solar-system orbit schematic and Earth globe. Panel rendering stops continuous HUD invalidation while open to avoid unnecessary repeated globe-grid allocations.
+- Commits: 9c2f2ec555e30d4f73512fe3a2a37085f0587214, 944f13ed116b2e6a58bbfeb9078b9ac7d2b31b3c.
+- Recent CI runs #293, #297 and #299 were cancelled before providing test evidence; run #304 was also cancelled. The latest globe/solar panel source therefore remains unverified by CI until a non-cancelled build completes.
