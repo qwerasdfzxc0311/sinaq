@@ -29,13 +29,15 @@ private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:In
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
     private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
-    private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var waterAreaVbo=0; private var routeVbo=0
-    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var routeCount=0
+    private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var waterAreaVbo=0; private var districtBoundaryVbo=0; private var routeVbo=0
+    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var districtBoundaryCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
     private val saveStore=GameSaveStore(context)
     private val worldDataStore=WorldDataStore(context)
     private var worldChunkIndex:WorldChunkIndex?=null
+    private var districtIndex:DistrictBoundaryIndex?=null
+    private var lastDistrictAt=-10f
     private var loadedChunkIds:Set<String> = emptySet()
     private var lastStreamX=Float.NaN; private var lastStreamZ=Float.NaN; private var lastStreamCheck=-10f
     private var saveElapsed=0f
@@ -66,7 +68,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         missionTarget=WorldProjection.LocalPoint(saved.missionTargetX,saved.missionTargetZ); currentMissionPoiId=saved.missionPoiId; campaignComplete=saved.campaignComplete
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
-        terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; routeVbo=0
+        terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; districtBoundaryVbo=0; routeVbo=0
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
         lastFrameNanos=System.nanoTime()
@@ -98,6 +100,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(roofVbo,roofCount,GLES20.GL_TRIANGLES,.78f,.69f,.54f,1f)
         drawStatic(facadeVbo,facadeCount,GLES20.GL_TRIANGLES,.10f,.19f,.23f,1f)
         drawStatic(waterAreaVbo,waterAreaCount,GLES20.GL_TRIANGLES,.14f,.40f,.55f,.92f)
+        drawStatic(districtBoundaryVbo,districtBoundaryCount,GLES20.GL_LINES,.95f,.77f,.36f,1f)
         drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
         if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
@@ -142,6 +145,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
         }
         maybeStreamWorld()
+        if(elapsed-lastDistrictAt>.5f) {
+            GameTelemetry.districtName=districtIndex?.findAt(player.x,player.z) ?: "Qoraqalpog‘iston"
+            lastDistrictAt=elapsed
+        }
         updatePedestrians(dt)
         updateHostiles(dt)
         if(!inVehicle) {
@@ -308,6 +315,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         facadeVbo=uploadBuffer(makeBuffer(facadeVertices),GLES20.GL_STATIC_DRAW)
         waterVbo=uploadBuffer(makeBuffer(waterVertices),GLES20.GL_STATIC_DRAW)
         waterAreaVbo=uploadBuffer(makeBuffer(waterAreaVertices),GLES20.GL_STATIC_DRAW)
+        val districtBoundaryVertices=buildDistrictBoundaryVertices()
+        districtBoundaryVbo=uploadBuffer(makeBuffer(districtBoundaryVertices),GLES20.GL_STATIC_DRAW)
+        districtBoundaryCount=districtBoundaryVertices.size/3
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
         buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3; waterAreaCount=waterAreaVertices.size/3
         routeVbo=0; routeCount=0; updateRoute()
@@ -354,6 +364,53 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.notice=if(campaignComplete) "Kampaniya tamamlandı · ${choice.outcome}" else choice.outcome
     }
 
+    private fun buildDistrictBoundaryVertices():MutableList<Float> {
+        if(districtIndex==null) {
+            try {
+                districtIndex=DistrictBoundaryIndex(DistrictBoundaryStore(context).load())
+                GameTelemetry.districtCount=districtIndex?.size ?: 0
+            } catch(error:Exception) {
+                GameTelemetry.districtCount=0
+                GameTelemetry.notice="ADM2 boundary data unavailable"
+                return mutableListOf()
+            }
+        }
+        val out=mutableListOf<Float>()
+        val tiles=terrainChunks.toList()
+        for(district in districtIndex?.all().orEmpty()) for(ring in district.polygons) {
+            for(i in ring.indices) {
+                val a=ring[i]; val b=ring[(i+1)%ring.size]
+                val dx=b.x-a.x; val dz=b.z-a.z
+                val length=hypot(dx,dz)
+                if(length<1f)continue
+                val minX=min(a.x,b.x); val maxX=max(a.x,b.x)
+                val minZ=min(a.z,b.z); val maxZ=max(a.z,b.z)
+                val intersects=tiles.any { tile ->
+                    val tileMaxX=tile.minX+(tile.width-1)*tile.spacing
+                    val tileMaxZ=tile.minZ+(tile.height-1)*tile.spacing
+                    maxX>=tile.minX && minX<=tileMaxX && maxZ>=tile.minZ && minZ<=tileMaxZ
+                }
+                if(!intersects)continue
+                val steps=(length/40f).toInt().coerceIn(1,2000)
+                for(step in 0 until steps) {
+                    val t0=step.toFloat()/steps
+                    val t1=(step+1).toFloat()/steps
+                    val x0=a.x+dx*t0; val z0=a.z+dz*t0
+                    val x1=a.x+dx*t1; val z1=a.z+dz*t1
+                    val mx=(x0+x1)*.5f; val mz=(z0+z1)*.5f
+                    if(tiles.none { tile ->
+                        val tileMaxX=tile.minX+(tile.width-1)*tile.spacing
+                        val tileMaxZ=tile.minZ+(tile.height-1)*tile.spacing
+                        mx in tile.minX..tileMaxX && mz in tile.minZ..tileMaxZ
+                    })continue
+                    val y=terrainAt(mx,mz)+.48f
+                    addVertex(out,x0,y,z0); addVertex(out,x1,y,z1)
+                }
+            }
+        }
+        return out
+    }
+
     private fun maybeStreamWorld() {
         val index=worldChunkIndex ?: return
         if(elapsed-lastStreamCheck<1f)return
@@ -378,11 +435,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun deleteWorldBuffers() {
-        val ids=intArrayOf(terrainVbo,roadVbo,buildingVbo,roofVbo,facadeVbo,waterVbo,waterAreaVbo,routeVbo)
+        val ids=intArrayOf(terrainVbo,roadVbo,buildingVbo,roofVbo,facadeVbo,waterVbo,waterAreaVbo,districtBoundaryVbo,routeVbo)
             .filter{it>0}.toIntArray()
         if(ids.isNotEmpty())GLES20.glDeleteBuffers(ids.size,ids,0)
-        terrainVbo=0;roadVbo=0;buildingVbo=0;roofVbo=0;facadeVbo=0;waterVbo=0;waterAreaVbo=0;routeVbo=0
-        terrainCount=0;roadCount=0;buildingCount=0;roofCount=0;facadeCount=0;waterCount=0;waterAreaCount=0;routeCount=0
+        terrainVbo=0;roadVbo=0;buildingVbo=0;roofVbo=0;facadeVbo=0;waterVbo=0;waterAreaVbo=0;districtBoundaryVbo=0;routeVbo=0
+        terrainCount=0;roadCount=0;buildingCount=0;roofCount=0;facadeCount=0;waterCount=0;waterAreaCount=0;districtBoundaryCount=0;routeCount=0
     }
 
     private fun updateRoute() {
