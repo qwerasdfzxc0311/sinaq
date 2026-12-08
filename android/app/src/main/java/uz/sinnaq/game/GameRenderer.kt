@@ -216,6 +216,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
         buildingCount=buildingVertices.size/3; waterCount=waterVertices.size/3
         routeVbo=0; routeCount=0; updateRoute()
+        GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingBoxes.size; GameTelemetry.worldLoaded=true
     }
 
     private fun updateRoute() {
