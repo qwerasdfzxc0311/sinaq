@@ -184,3 +184,17 @@ This section supersedes older 2026-12-07 notes that said the regional manifest w
 - [ ] Terrain elevation is still flat: no Copernicus DEM terrain, Aral seabed elevation or Ustyurt relief has been integrated.
 - [ ] Traffic follows individual OSM road segments, not a connected route graph; vehicle physics, junction logic and road-lane rules remain incomplete.
 - [ ] OSM building entry points are estimated from footprint edges; interiors are generated and are not surveyed real floor plans.
+
+
+## 2026-12-08: Playability improvements
+- [x] Added touch drag camera control for mobile; mouse drag remains supported.
+- [x] Added adjustable third-person camera distance using mouse wheel on desktop.
+- [x] Added collision response between the player's driven vehicle and other vehicles.
+- [x] Added an OSM-road graph route planner for currently loaded road chunks. It snaps start/end to nearby road nodes, finds connected paths, and refuses to invent a route when the road graph is disconnected or endpoints are too far from mapped roads.
+- [x] GPS destination selection now draws a road route when the loaded road network supports it; otherwise the HUD explicitly reports that local road data is not loaded.
+- [x] Added automatic local save/restore for player position, facing, camera direction, game time, season/weather and mission progress. Saves every 8 seconds and flushes when the tab is hidden or closed.
+- [x] Road-navigation regression tests pass in GitHub Actions run 48012006523.
+- [x] Save/restore syntax checks passed in run 48012109000; latest follow-up quality run after page-hide flush: 48012125882 (pending at time of note).
+- [ ] No real browser session or Android handset playtest has been completed in this session.
+- [ ] GPS routing is currently limited to loaded chunks; region-wide routing requires route-corridor chunk loading and a persistent full road graph.
+- [ ] Vehicle collision is a simple low-speed response, not full physics or damage simulation.
