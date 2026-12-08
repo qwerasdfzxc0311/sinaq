@@ -152,3 +152,11 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Player primitive silhouette lowers while crouched. This is a functional gameplay foundation, not a finished character animation or full stealth system; civilian reactions, cover, prone, noise propagation and line-of-sight perception remain incomplete.
 - Added JVM tests for movement speed and awareness range. The changes require the current native CI run before they can be marked verified.
 - Commits: c165886d547b9fd3602c954c70582cb5519e84fc, 68c7b1f469a2c87e478e824b859370ca48787053, 3616d697612491e19d9ff0311cbc9670853f7096, 617212c16948770effe9a95170498292faf1d66b, 4fb16e72a8e73cbb54c07835bb0679d1d5e167c7.
+
+## Stamina and sprint management — 2026-12-08
+
+- Added a deterministic stamina model: sprint drains 24 stamina units/second; walking restores 11/s; standing still restores 16/s; crouching restores 18/s. Frame delta is bounded to prevent large simulation jumps from corrupting state.
+- Sprint now stops when stamina is exhausted and is gated consistently in outdoor and interior movement. HUD displays a separate stamina meter alongside health.
+- Added JVM coverage for sprint drain, exhaustion, recovery, crouch recovery, invalid values and large frame deltas.
+- This remains a simple stamina foundation; animation blending, fatigue effects, injuries, swimming breath and equipment weight are not yet integrated.
+- Commits: 5b535abd5486372f5fad172575c09a073c71472c, 12a0ef0c7c1084e91e058052d2aff70945e78b3b, 08d02a6e1bb0e6a2c32878ceff584a7e72306c15, 31b1d95038ebaa9e353bd7879caee26cb8d78e34, 69546a389358eac183f621d60be9b08c1fbdf00f, 1fb392352203c244f3be571adbbbf0714811c5cb.
