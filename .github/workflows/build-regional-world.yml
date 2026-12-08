@@ -1,5 +1,10 @@
 name: Build real Karakalpakstan world data
 on:
+  push:
+    branches: [realistic-nukus-world-foundation]
+    paths:
+      - '.github/workflows/build-regional-world.yml'
+      - 'scripts/build-world-data.mjs'
   workflow_dispatch:
     inputs:
       commit_generated_data:
@@ -28,8 +33,10 @@ jobs:
         run: |
           mkdir -p .world-build
           curl -fL --retry 4 --retry-delay 3 https://download.geofabrik.de/asia/uzbekistan-latest.osm.pbf -o .world-build/uzbekistan-latest.osm.pbf
-          curl -fL --retry 4 --retry-delay 3 https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/UZB/ADM1/geoBoundaries-UZB-ADM1.geojson -o .world-build/uzbekistan-adm1.geojson
-          sha256sum .world-build/*
+          curl -fLsS --retry 4 --retry-delay 3 https://www.geoboundaries.org/api/current/gbOpen/UZB/ADM1/ -o .world-build/boundary-metadata.json
+          BOUNDARY_URL=$(jq -er '.gjDownloadURL' .world-build/boundary-metadata.json)
+          curl -fL --retry 4 --retry-delay 3 "$BOUNDARY_URL" -o .world-build/uzbekistan-adm1.geojson
+          sha256sum .world-build/uzbekistan-latest.osm.pbf .world-build/uzbekistan-adm1.geojson
       - name: Extract Karakalpakstan boundary
         run: |
           jq -e '[.features[] | select((.properties | tostring) | test("Karakalpak|Qaraqalpaq|Qoraqalpog"; "i"))] | length == 1' .world-build/uzbekistan-adm1.geojson
@@ -50,20 +57,24 @@ jobs:
           cat > data/world/SOURCE_PROVENANCE.md <<'EOF'
           # Regional world data provenance
           - Roads, buildings, waterways and place features: OpenStreetMap via Geofabrik Uzbekistan extract.
-          - Boundary: geoBoundaries UZB ADM1, gbOpen snapshot 1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc; boundary year 2017; source reports ODbL 1.0.
-          - Boundary API metadata: https://www.geoboundaries.org/api/current/gbOpen/UZB/ADM1/
+          - Boundary: geoBoundaries UZB ADM1, gbOpen current API snapshot; exact boundary ID, year, licence and file checksum are recorded below.
+          - Boundary API: https://www.geoboundaries.org/api/current/gbOpen/UZB/ADM1/
           - Geofabrik source: https://download.geofabrik.de/asia/uzbekistan.html
           - OSM attribution: © OpenStreetMap contributors.
           - ODbL 1.0 applies to the OSM-derived database; preserve attribution and share-alike obligations.
           - The Geofabrik PBF is downloaded at build time; its exact checksum and build timestamp are recorded below.
           EOF
           echo "- Geofabrik PBF SHA-256: $(sha256sum .world-build/uzbekistan-latest.osm.pbf | cut -d' ' -f1)" >> data/world/SOURCE_PROVENANCE.md
+          echo "- Boundary ID: $(jq -r '.boundaryID // "not supplied"' .world-build/boundary-metadata.json)" >> data/world/SOURCE_PROVENANCE.md
+          echo "- Boundary year: $(jq -r '.boundaryYearRepresented // "not supplied"' .world-build/boundary-metadata.json)" >> data/world/SOURCE_PROVENANCE.md
+          echo "- Boundary licence: $(jq -r '.license // "see source metadata"' .world-build/boundary-metadata.json)" >> data/world/SOURCE_PROVENANCE.md
+          echo "- Boundary GeoJSON SHA-256: $(sha256sum .world-build/uzbekistan-adm1.geojson | cut -d' ' -f1)" >> data/world/SOURCE_PROVENANCE.md
           echo "- Build timestamp (UTC): $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> data/world/SOURCE_PROVENANCE.md
           cat >> data/world/SOURCE_PROVENANCE.md <<'EOF'
           - Build output: 2 km chunks, local equirectangular metres centred on Nukus for chunk indexing, WGS84 longitude/latitude retained for game geometry.
           EOF
       - name: Commit generated world data
-        if: inputs.commit_generated_data
+        if: github.event_name == 'push' || inputs.commit_generated_data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
