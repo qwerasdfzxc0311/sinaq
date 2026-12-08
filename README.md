@@ -74,7 +74,7 @@ The native Android build is the product target. The game is intended to become a
 |---|---|---|
 | Third-person walk/run/sprint, jump | Implemented foundation | Stable acceleration, deceleration, slopes, step-up limits and animation transitions |
 | Mobile multi-touch movement and camera | Implemented foundation | No pointer conflicts; camera sensitivity, inversion and joystick size persist |
-| Hold-to-crouch with reduced speed and hostile awareness radius | Implemented foundation | Context-aware controls, collision-safe transitions, stamina/noise and NPC awareness |
+| Hold-to-crouch, slower movement and reduced hostile awareness | Implemented foundation | Context-aware controls, collision-safe transitions, stamina/noise and NPC awareness |
 | Climb, vault, ladders, ledges | Planned | Surface/height validation, fall damage and reliable exit states |
 | Swimming, wading, drowning prevention | Planned | Water depth detection, buoyancy, swim controls, shore entry/exit and breath limits |
 | Doors, gates, switches and usable objects | Partial | Real interaction volumes, locked/open states, animations and save persistence |
@@ -132,7 +132,7 @@ Current renderer uses simple unlit colored geometry. This is not photorealistic 
 
 - Left lower screen: virtual joystick for movement.
 - Drag on the right side: rotate camera.
-- On foot: JÚGIR = hold to sprint; EGIL = hold to crouch (slower movement and reduced hostile detection radius); SEKIR = jump; UR = melee; ÁMEL = contextual interaction.
+- On foot: JÚGIR = hold to sprint; EGIL = hold to crouch (slower movement and reduced hostile detection radius); sprint drains stamina and the HUD shows recovery; SEKIR = jump; UR = melee; ÁMEL = contextual interaction.
 - In a vehicle: GAZ = accelerate; TORMOZ = brake; EL TORMOZ = handbrake; SHIǴIW = exit vehicle.
 - SAQLAW = save. SET = settings for camera sensitivity, camera inversion, vibration, autosave, joystick size and camera distance.
 - The control labels and action zones must stay synchronized with the input hitboxes. Additional movement states are added only with tested input and HUD behavior.
