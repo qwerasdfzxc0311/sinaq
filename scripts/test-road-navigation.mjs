@@ -11,4 +11,16 @@ assert.ok(route.networkDistance>=40);
 assert.equal(nav.findRoute(v(0,0),v(1200,1200)),null,'reject distant unsnapped endpoints');
 const disconnected=new RoadNavigator({snapMeters:2,maxSnapMeters:20});disconnected.build([{path:[v(0,0),v(10,0)]},{path:[v(100,100),v(110,100)]}]);
 assert.equal(disconnected.findRoute(v(1,0),v(109,100)),null,'do not invent a route across disconnected roads');
+
+const grid = [];
+for (let i = 0; i <= 29; i++) {
+  grid.push({path: [v(0, i * 10), v(290, i * 10)]});
+  grid.push({path: [v(i * 10, 0), v(i * 10, 290)]});
+}
+const large = new RoadNavigator({snapMeters: 2, maxSnapMeters: 20});
+assert.ok(large.build(grid) >= 900);
+const largeRoute = large.findRoute(v(1, 1), v(289, 289));
+assert.ok(largeRoute, 'A* should route across a larger connected road grid');
+assert.ok(largeRoute.networkDistance >= 570 && largeRoute.networkDistance <= 590);
+
 console.log('Road navigation tests passed');
