@@ -153,3 +153,37 @@ The intended deliverable is an installable Android game package (APK), not a bro
 3. Confirm APK output and size, then run emulator `GameLaunchTest`.
 4. Confirm uploaded artifact and checksum.
 5. Continue Samsung S22 Ultra install/offline/WebGL/touch/save/FPS/memory testing.
+
+## User delivery clarification and Android build hardening — 2026-12-08
+
+### Required deliverable
+The user explicitly clarified that the target is a game installed on an Android phone, not a standalone HTML file or browser-only demo. Continue the existing Android Gradle project and deliver a tested installable APK. Do not ask for confirmation between independent implementation/test steps. Keep Notion and this file updated as the source of truth between chats.
+
+### Verified Android architecture
+- Android launcher Activity: `android/app/src/main/java/uz/sinnaq/game/MainActivity.java`.
+- Package ID: `uz.sinnaq.game.debug` for debug build; min SDK 26; target SDK 35; Java 17; Gradle 8.9.
+- Android uses a native Activity + secure `WebViewAssetLoader` host. Three.js and all game JS/CSS/world chunks are copied into the APK as local assets; CDN Three.js and Google Fonts imports are removed from the Android asset copy.
+- Be precise: this is an installable native Android APK hosting the current Three.js renderer in WebView, not a fully native Android 3D renderer yet.
+- Game save currently persists through WebView DOM storage/localStorage; `MainActivity` enables DOM storage. An earlier `GameSaveStore.kt` appeared in an intermediate commit but is not present at the current branch tip, so do not claim a native SharedPreferences save layer is integrated.
+- The 10-chapter campaign and branching mission logic are present in the current branch and have a JS regression test. This supersedes the older audit statement that the mission skeleton has only four generic steps; update stale status text when next editing the status section.
+
+### Android build pipeline hardening
+- Commit `ec39ae6468100b1ff98ecdb0e6c844f5083d8f94` updates `.github/workflows/android-apk.yml`:
+  - Gradle APK build and emulator instrumentation commands now use `--stacktrace` for actionable failure logs.
+  - APK verification reports exact byte size and human-readable size.
+  - APK ZIP is inspected for the packaged game entry HTML, local Three.js module and regional world manifest before artifact upload.
+- This workflow edit should trigger an Android APK build on the active branch. Fetch the run, inspect every step, and only report APK success if build, emulator smoke test, ZIP verification and artifact upload all succeed.
+- Earlier run #4 failed before producing an APK because Gradle could not find `:app:assembleDebug`; root settings was later fixed to point `:app` at `android/app`. The corrected Gradle path still needs a fresh confirmed APK run.
+
+### Current verification state
+- JS regression checks passed in prior quality runs (#360, #363 and #364), but these do not prove APK build success.
+- No verified APK artifact from the corrected Android workflow is recorded yet.
+- No Samsung Galaxy S22 Ultra installation/airplane-mode/WebGL/touch/save/FPS/memory test has been performed.
+
+### Immediate resume sequence
+1. Fetch the Android workflow run triggered by commit `ec39ae6468100b1ff98ecdb0e6c844f5083d8f94` and inspect build, emulator, APK size, packaged assets, checksum and uploaded artifact.
+2. Fix any failure immediately and keep independent game work moving while CI runs.
+3. Audit Android WebView lifecycle, immersive controls, touch input, local save persistence and offline startup.
+4. Keep the native-vs-WebView renderer distinction explicit; do not claim full native 3D until the renderer is actually ported.
+5. Continue improving regional terrain/chunk performance, collision, NPC/vehicle behavior, campaign content, combat and district/village geography.
+6. Update Notion and this file with exact commit, run IDs, artifact link, checksums and test limitations.
