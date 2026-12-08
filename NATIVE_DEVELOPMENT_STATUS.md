@@ -125,3 +125,13 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Run #249 (`48090829312`, commit `819d14bafdf45bac8e7adb18a5553e76d78dd69a`) was in progress at the last check and predates the assertion correction.
 - Run #251 (`48090906479`, current HEAD `1e8f5eff0ae84fe9b698b7616e4ed1aa7f20922c`) is pending and contains the corrected test. Do not mark the new code or APK as passed until this run completes, including emulator and artifact upload.
 - Next: inspect #249/#251 conclusions and logs; then continue door/footprint interaction and move chunk parsing/mesh generation to background work while keeping OpenGL uploads on the GL thread.
+
+
+## Procedural building access — 2026-12-08
+
+- Added nearest-edge search to `BuildingSpatialIndex`. It uses the spatial grid to inspect only nearby footprint candidates, projects the player position onto each polygon edge, and computes an exterior approach point facing the player.
+- Integrated generic footprint access into the on-foot interaction flow. A nearby mapped building can now open a generated residential interior even when it has no named OSM POI; named POIs retain priority and continue to select their type-specific interior.
+- Added regression coverage for closest-footprint selection, search-radius rejection, exterior approach direction and multiple nearby footprints.
+- Commits: `63c97aaed33cae4e81ae167cd4508a6803d17fd2`, `c9a40d7f4caca9fdf287fe0623ecde2b7e395975`, `c1c1c57d41b855bbeea73d12e89a012f6c422772`, `c57819529b43ad7dbf920e29d84f8b45e551db35`, `3dfc2914c83feb7ad6eece286fb26216b42ef75b`.
+- This is procedural interaction against OSM building footprints, not verified real-world door data. Interiors remain generated room layouts and the renderer still uses primitive geometry.
+- Run #255 (`48092344360`) was cancelled when a newer push superseded it. The latest commit does not yet have a confirmed CI result. Do not mark the new tests or APK as passed until a fresh run completes.
