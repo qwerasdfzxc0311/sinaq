@@ -104,3 +104,11 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Runs #197 (`48044625003`) and #199 (`48044871052`) stopped at the new district-coverage step because `scripts/test-native-district-coverage.py` was created on the wrong branch. It is now committed on `android-native-game` (commit `935ca6f212c4bb93a0659a1355d30576833eebdc`) and strengthened with a global POI count check (commit `193fbc978cfa5937a321a358a8a38b2c3f25ac47`).
 - Updated emulator action environment to `ANDROID_I_WANT_MY_TCG=yes` while retaining software acceleration, and kept the 15-minute emulator step / 30-minute job timeouts (workflow commit `ae56d28d96829a065dd344595ec51da44a4a2aba`).
 - Native Actions run #202 (`48045197431`) is pending against the corrected script and emulator configuration. It must be checked for district validation, JVM tests, APK, emulator startup and artifact upload.
+
+
+## Native performance telemetry — 2026-12-08
+
+- Added live FPS, raw frame time and Java heap usage telemetry to the native renderer and HUD. FPS is computed from wall-clock frame intervals, not the simulation delta capped at 50 ms.
+- Recorded total initial world-load time and background ZIP chunk-read time in `GameTelemetry` for future device profiling.
+- Commits: `492ea41957cf86f17406b1f91a7cb0852bb51477`, `89c152e25ec4e2adca1e202e3458f00b20b42554`.
+- These metrics are for diagnosis; no performance target is marked as passed until sustained testing on a physical Samsung device.
