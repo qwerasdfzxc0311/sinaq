@@ -74,3 +74,70 @@ Next: inspect the DEM generation pipeline for row/column orientation; then add r
 - `data/world/places-index.json` contains 7,662 named OSM places/POIs with coordinates and available name variants. The regional manifest separately reports 12,964 place feature records, including unnamed/place-kind records.
 - Next geography task: obtain and validate authoritative ADM2 district boundary polygons and village/settlement points, preserve source/license/provenance, and render/select districts without inventing coordinates or assuming that OSM administrative coverage is complete.
 - GitHub Actions run #362 (`48027125929`) on this status update completed successfully.
+
+
+# Native Android product track — 2026-12-08
+
+## Product decision
+The user's explicit delivery target is an installable Android game, not a browser-only HTML game. The Three.js web prototype remains a reference implementation. The primary product track is the native Kotlin Android application in `android/`; it uses an Android Activity and OpenGL ES renderer, not a WebView. Do not describe the web page as the final game.
+
+## Native branch
+- Repository: `qwerasdfzxc0311/sinaq`
+- Native work branch: `android-native-game`
+- Base commit: `22ac67fccc7a3a0750644c922a596632955b4007`
+- Existing web prototype branch remains separate: `realistic-nukus-world-foundation`
+- Keep `main` unchanged; keep PR #1 (web prototype) Draft.
+
+## Native Android files added
+- `android/settings.gradle.kts`, `android/build.gradle.kts`, `android/gradle.properties`
+- `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`
+- `MainActivity.kt`: native landscape Android Activity + GLSurfaceView.
+- `GameRenderer.kt`: third-person OpenGL ES world renderer, terrain, OSM roads/building extrusions/waterways, player, vehicle and NPC placeholders.
+- `GameInput.kt`, `HudOverlay.kt`: touch joystick, camera drag, jump, sprint, interaction and native HUD.
+- `WorldProjection.kt`, `PlayerMotion.kt`, `RoadGraph.kt`: coordinate projection, movement and A* road routing.
+- JVM tests for world projection, movement and connected/disconnected road routes.
+- Four OSM chunk JSON assets around Nukus, plus OSM/ODbL and Copernicus attribution.
+- `scripts/test-native-world-assets.mjs`: checks bundled chunk structure, coordinate ranges, terrain grid shape and attribution.
+- `.github/workflows/android-native.yml`: native unit tests, APK assembly and artifact upload.
+
+## Bundled first region
+The Android app currently bundles four real 2 km Nukus chunks:
+- `chunk--1_0.json`
+- `chunk--1_-1.json`
+- `chunk-0_0.json`
+- `chunk-0_-1.json`
+
+Combined records: 3,068 roads, 10,697 buildings, 143 waterways and 3,759 places. Four terrain grids provide 2,704 Copernicus DEM samples. The complete regional dataset remains in the web/reference data directory; native streaming across all districts is not yet ported.
+
+## Native implementation status
+Implemented as an early native vertical slice:
+- Native Android Activity, landscape full-screen mode, OpenGL ES context.
+- GPU VBO upload for static terrain/road/building/water geometry.
+- Real Nukus OSM chunk assets and basic DEM terrain interpolation.
+- Third-person player movement, jump, sprint and building AABB collision.
+- Basic vehicle enter/drive/exit state with collision bounds.
+- NPC visual placeholders spawned near sampled OSM place records.
+- Native A* road graph, 3D GPS route line and HUD minimap.
+- Three starter objective markers.
+
+Not yet production-ready: photorealistic art/characters, robust vehicle physics, full NPC schedules/dialogue/AI, full building interiors, combat, police pursuit, complete 10-chapter story, save system, sound/cinematics, district boundary polygons and full-world chunk streaming. Terrain DEM row/column orientation still needs visual QA against a trusted map. The app has not yet been tested on the user's physical Samsung Android device.
+
+## CI history
+- First Android workflow run #6 (`48028864456`) failed before Gradle because setup-android attempted to install the removed SDK package `tools`. This was a CI setup issue; Gradle did not run.
+- Workflow was corrected to install explicit SDK packages: `platform-tools`, `platforms;android-35`, and `build-tools;35.0.0`.
+- Run #8 (`48029013617`) — SUCCESS: Android unit tests, APK assembly and artifact upload completed. Artifact `SINNAQ-native-debug-apk`, about 2.0 MB, was produced from commit `d8a0432193b7a630e5c03d2cf84c556b39fa44ac`.
+- Run #14 (`48029225174`) — SUCCESS: includes Node validation of all four bundled world chunks, Android JVM tests, APK assembly and artifact upload. This run includes the native map asset validation and building collision update.
+- Run #17 (`48029557375`) — at last check, native Gradle tests/build still in progress. It includes the native A* road graph and its tests.
+- Later commits adding the route line/minimap and VBO performance path have not yet received a confirmed CI result. Do not mark them passed until a new run completes.
+
+## Immediate next tasks
+1. Fetch final status of run #17 and inspect Gradle logs; fix any compile/test failure.
+2. Verify a fresh CI run for route integration, HUD minimap and VBO changes.
+3. Retrieve the newest successful APK artifact and keep it associated with its exact commit SHA.
+4. Improve player collision (polygon-aware), road-aligned vehicle steering/braking, pedestrian pathing and interaction.
+5. Port native district/village chunk streaming, using verified boundaries and source provenance.
+6. Add native save/load, mission state, combat, interiors, audio/cinematics and graphics/performance settings.
+7. Run emulator smoke tests, then physical Samsung device install, touch, FPS, thermal and memory tests. Do not claim device QA before performed.
+
+## Session handoff rule
+On every new chat: read this native section and the Notion project log; inspect current `android-native-game` HEAD and latest Android Actions run; continue from the first unfinished task. Work through code, tests, fixes and next tasks without waiting for user confirmation. Update this file and the same Notion page after each meaningful stage. Never claim completion or a passing test without evidence.
