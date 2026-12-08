@@ -96,3 +96,11 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Added a 15-minute timeout to the emulator CI step and a 30-minute overall Android job timeout so future runs cannot hang indefinitely.
 - Commits: `27399cca4dd6e53bf1e84fcf85236330c8d30025`, `86a60e83f7fbb6a248229eb605e7031e5c784b4b`.
 - Native Actions run #197 (`48044625003`) is pending against the timeout-adjusted workflow and latest source. It should be checked after the older run #180 concludes.
+
+
+## CI failure analysis and corrective changes — 2026-12-08
+
+- Run #180 (`48042590033`) completed with failure only at emulator startup. Log evidence: emulator launched with `-accel off`, then exited with “Software CPU emulation (-accel off) is not supported” because `ANDROID_I_WANT_MY_TCG=yes` was not set. World-data validation, 17-boundary generation, full offline archive build, JVM tests and APK assembly all succeeded before this infrastructure failure.
+- Runs #197 (`48044625003`) and #199 (`48044871052`) stopped at the new district-coverage step because `scripts/test-native-district-coverage.py` was created on the wrong branch. It is now committed on `android-native-game` (commit `935ca6f212c4bb93a0659a1355d30576833eebdc`) and strengthened with a global POI count check (commit `193fbc978cfa5937a321a358a8a38b2c3f25ac47`).
+- Updated emulator action environment to `ANDROID_I_WANT_MY_TCG=yes` while retaining software acceleration, and kept the 15-minute emulator step / 30-minute job timeouts (workflow commit `ae56d28d96829a065dd344595ec51da44a4a2aba`).
+- Native Actions run #202 (`48045197431`) is pending against the corrected script and emulator configuration. It must be checked for district validation, JVM tests, APK, emulator startup and artifact upload.
