@@ -21,7 +21,7 @@ data class SpaceflightState(
 
 object SpaceflightSystem {
     val destinations=listOf(
-        SpaceDestination("iss","Xalıqaralı Ǵarıs stanciyası",1.0/24.0,408.0),
+        SpaceDestination("iss","Xalıqaralı Ǵarıs stanciyası",.5,408.0),
         SpaceDestination("moon","Ay",3.0,384400.0),
         SpaceDestination("venus","Venera",150.0),
         SpaceDestination("mars","Mars",210.0),
