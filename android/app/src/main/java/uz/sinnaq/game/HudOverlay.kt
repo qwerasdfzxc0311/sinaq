@@ -13,19 +13,22 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         super.onDraw(canvas)
         val w=width.toFloat(); val h=height.toFloat(); val d=density
         paint.color=0xB0182425.toInt()
-        canvas.drawRoundRect(RectF(18f*d,14f*d,270f*d,96f*d),12f*d,12f*d,paint)
+        canvas.drawRoundRect(RectF(18f*d,14f*d,290f*d,108f*d),12f*d,12f*d,paint)
         paint.color=0xFFFFFFFF.toInt(); paint.textSize=16f*d; paint.isFakeBoldText=true
         canvas.drawText("SINNAQ  ·  NÓKIS",30f*d,37f*d,paint)
         paint.textSize=11f*d; paint.isFakeBoldText=false; paint.color=0xFFD6E1D8.toInt()
         canvas.drawText(GameTelemetry.mission,30f*d,55f*d,paint)
-        paint.color=0xFFB8D6C5.toInt(); paint.textSize=10f*d
-        canvas.drawText(GameTelemetry.districtName,30f*d,69f*d,paint)
+        paint.color=0xFFB8D6C5.toInt(); paint.textSize=9f*d
+        val objectiveLength=paint.breakText(GameTelemetry.objective,true,235f*d,null)
+        if(objectiveLength>0) canvas.drawText(GameTelemetry.objective.substring(0,objectiveLength),30f*d,69f*d,paint)
+        paint.color=0xFFB8D6C5.toInt(); paint.textSize=9f*d
+        canvas.drawText(GameTelemetry.districtName,30f*d,82f*d,paint)
         paint.color=0xFF263332.toInt()
-        canvas.drawRoundRect(RectF(30f*d,77f*d,230f*d,84f*d),4f*d,4f*d,paint)
+        canvas.drawRoundRect(RectF(30f*d,90f*d,230f*d,97f*d),4f*d,4f*d,paint)
         paint.color=if(GameTelemetry.health>60)0xFF57C98C.toInt() else if(GameTelemetry.health>25)0xFFFFC45C.toInt() else 0xFFE45C55.toInt()
-        canvas.drawRoundRect(RectF(30f*d,77f*d,30f*d+200f*d*GameTelemetry.health/100f,84f*d),4f*d,4f*d,paint)
+        canvas.drawRoundRect(RectF(30f*d,90f*d,30f*d+200f*d*GameTelemetry.health/100f,97f*d),4f*d,4f*d,paint)
         paint.color=0xFFE5ECE6.toInt(); paint.textSize=8f*d
-        canvas.drawText("HP ${GameTelemetry.health}",235f*d,84f*d,paint)
+        canvas.drawText("HP ${GameTelemetry.health}",235f*d,97f*d,paint)
         drawButton(canvas,w*.51f,39f*d,27f*d,"SAQLAW")
         if(GameTelemetry.notice.isNotEmpty()) { paint.color=0xFFE5ECE6.toInt(); paint.textSize=10f*d; canvas.drawText(GameTelemetry.notice,w*.43f,h-45f*d,paint) }
         paint.color=0xB0182425.toInt()
@@ -39,6 +42,8 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0x99DCE9DE.toInt(); canvas.drawCircle(cx+mx*radius*.72f,cy-my*radius*.72f,radius*.34f,paint)
         drawMiniMap(canvas,w-82f*d,153f*d,58f*d)
         if(GameTelemetry.choicePrompt.isNotEmpty()) drawChoicePanel(canvas,w,h,d)
+        if(GameTelemetry.dialogueVisible) drawDialoguePanel(canvas,w,h,d)
+        else if(GameTelemetry.missionPrompt.isNotEmpty()) drawMissionPrompt(canvas,w,h,d)
         drawButton(canvas,w*.69f,h*.82f,34f*d,if(GameTelemetry.inVehicle) "TORMOZ" else "SEKIR")
         drawButton(canvas,w*.88f,h*.82f,46f*d,"ÁMEL")
         drawButton(canvas,w*.70f,h*.58f,35f*d,"UR")
@@ -47,6 +52,42 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xFFE0E8E2.toInt(); paint.textSize=9f*d
         canvas.drawText("KAMERA: OŃ TÁREPTI SÚYREŃ",w*.415f,h-18f*d,paint)
         postInvalidateOnAnimation()
+    }
+    private fun drawDialoguePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
+        val left=w*.30f; val top=h*.56f; val right=w*.75f; val bottom=h*.77f
+        paint.color=0xE51A2627.toInt()
+        canvas.drawRoundRect(RectF(left,top,right,bottom),14f*d,14f*d,paint)
+        paint.color=0xFF8DE0C2.toInt(); paint.textSize=12f*d; paint.isFakeBoldText=true
+        canvas.drawText(GameTelemetry.dialogueSpeaker,left+16f*d,top+24f*d,paint)
+        paint.color=0xFFF1F4EF.toInt(); paint.textSize=11f*d; paint.isFakeBoldText=false
+        drawWrappedText(canvas,GameTelemetry.dialogueText,left+16f*d,top+47f*d,right-left-32f*d,15f*d,3)
+        paint.color=0xFF9EB6AA.toInt(); paint.textSize=8f*d
+        canvas.drawText("ÁMEL: DAWAM ETIW",left+16f*d,bottom-10f*d,paint)
+    }
+    private fun drawMissionPrompt(canvas:Canvas,w:Float,h:Float,d:Float) {
+        val left=w*.31f; val top=h*.60f; val right=w*.70f; val bottom=h*.67f
+        paint.color=0xD91A2627.toInt()
+        canvas.drawRoundRect(RectF(left,top,right,bottom),10f*d,10f*d,paint)
+        paint.color=0xFFFFFFFF.toInt(); paint.textSize=10f*d; paint.isFakeBoldText=true
+        val count=paint.breakText(GameTelemetry.missionPrompt,true,right-left-24f*d,null)
+        if(count>0) canvas.drawText(GameTelemetry.missionPrompt.substring(0,count),left+12f*d,top+22f*d,paint)
+        paint.isFakeBoldText=false
+    }
+    private fun drawWrappedText(canvas:Canvas,text:String,x:Float,y:Float,maxWidth:Float,lineHeight:Float,maxLines:Int) {
+        var start=0
+        var line=0
+        while(start<text.length && line<maxLines) {
+            val count=paint.breakText(text,start,text.length,true,maxWidth,null).coerceAtLeast(1)
+            var end=(start+count).coerceAtMost(text.length)
+            if(end<text.length) {
+                val space=text.lastIndexOf(' ',end)
+                if(space>start) end=space
+            }
+            canvas.drawText(text.substring(start,end).trim(),x,y+line*lineHeight,paint)
+            start=end
+            while(start<text.length && text[start].isWhitespace()) start++
+            line++
+        }
     }
     private fun drawChoicePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
         paint.color=0xE51A2627.toInt()
@@ -117,4 +158,8 @@ object GameTelemetry {
     @Volatile var failedWorldChunks:Int = 0
     @Volatile var districtName:String = "Qoraqalpog‘iston"
     @Volatile var districtCount:Int = 0
+    @Volatile var dialogueVisible:Boolean = false
+    @Volatile var dialogueSpeaker:String = ""
+    @Volatile var dialogueText:String = ""
+    @Volatile var missionPrompt:String = ""
 }
