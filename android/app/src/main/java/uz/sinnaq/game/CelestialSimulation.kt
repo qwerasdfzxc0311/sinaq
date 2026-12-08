@@ -71,13 +71,15 @@ object SolarSystem {
         return OrbitalPosition(body.orbitRadiusAu*cos(angle),0.0,body.orbitRadiusAu*sin(angle))
     }
     fun moonPosition(gameDay:Double):OrbitalPosition {
-        val angle=2.0*PI*(if(gameDay.isFinite())gameDay else 0.0)/MOON_ORBIT_DAYS
+        val day=if(gameDay.isFinite())gameDay else 0.0
+        val earthAngle=2.0*PI*day/EARTH_YEAR_DAYS
+        val moonAngle=2.0*PI*day/MOON_ORBIT_DAYS
         val radius=384400.0/149597870.7
-        return OrbitalPosition(1.0+radius*cos(angle),0.0,radius*sin(angle))
+        return OrbitalPosition(cos(earthAngle)+radius*cos(moonAngle),0.0,sin(earthAngle)+radius*sin(moonAngle))
     }
     fun moonIllumination(gameDay:Double):Double {
         val phase=2.0*PI*(if(gameDay.isFinite())gameDay else 0.0)/MOON_ORBIT_DAYS
-        return (1.0-cos(phase))/2.0
+        return (1.0+cos(phase))/2.0
     }
     fun solarElevationFactor(gameDay:Double,hourOfDay:Double,latitudeDegrees:Double):Double {
         val day=((if(gameDay.isFinite())gameDay else 0.0)%EARTH_YEAR_DAYS+EARTH_YEAR_DAYS)%EARTH_YEAR_DAYS
