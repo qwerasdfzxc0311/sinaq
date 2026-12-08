@@ -137,7 +137,7 @@ object MissionDialogueCatalog {
         ),
         listOf(
             MissionDialogueLine("Zarina", "Sońǵı qarar seniki. Qasos alıw ańsat, biraq regiondı qayta tiklew qıyın."),
-            MissionDialogueLine("Aydos", "Keleshек bizdiń tańlawımızdan baslanadı.")
+            MissionDialogueLine("Aydos", "Keleshek bizdiń tańlawımızdan baslanadı.")
         )
     )
 
@@ -180,12 +180,12 @@ object MissionDialogueCatalog {
         29 -> if ("trust_local" in storyFlags && "evidence_public" in storyFlags) {
             listOf(
                 MissionDialogueLine("Zarina", "Jergilikli adamlar hám ashıq dáliller bir jerge jıynaldı. Endi aqırǵı qarar qaldı."),
-                MissionDialogueLine("Aydos", "Keleshекti qasos emes, birlesken is penen quramız.")
+                MissionDialogueLine("Aydos", "Keleshekti qasos emes, birlesken is penen quramız.")
             )
         } else {
             listOf(
                 MissionDialogueLine("Zarina", "Sońǵı qarar seniki. Qáwipsizlik penen ádillik arasındaǵı teńlikti saqla."),
-                MissionDialogueLine("Aydos", "Bul jerdiń keleshегi bizdiń tańlawımızdan baslanadı.")
+                MissionDialogueLine("Aydos", "Bul jerdiń keleshegi bizdiń tańlawımızdan baslanadı.")
             )
         }
         else -> script.getOrElse(index) { emptyList() }
