@@ -21,7 +21,7 @@ data class ClimateState(
     val rainChance:Double,
     val daylightFactor:Double
 )
-data class WeatherState(val label:String,val precipitation:Double,val visibilityKm:Double)
+data class WeatherState(val label:String,val precipitation:Double,val visibilityKm:Double,val windSpeedMps:Double=0.0)
 data class SpaceTravelEstimate(
     val destination:String,
     val nominalDays:Double,
@@ -112,10 +112,10 @@ object SolarSystem {
         val snow=climate.averageTemperatureC<=1.5 && signal<climate.snowChance
         val rain=!snow && signal<climate.rainChance
         return when {
-            snow -> WeatherState("QAR",.65,3.5)
-            rain -> WeatherState("JAŃBIR",.8,6.0)
-            signal>.94 -> WeatherState("SHAŃ",0.0,2.0)
-            else -> WeatherState("ASHIQ",0.0,25.0)
+            snow -> WeatherState("QAR",.65,3.5,8.0)
+            rain -> WeatherState("JAŃBIR",.8,6.0,12.0)
+            signal>.94 -> WeatherState("BORAN",.35,1.5,20.0)
+            else -> WeatherState("ASHIQ",0.0,25.0,4.0)
         }
     }
     fun travelEstimate(destination:String,nominalDays:Double):SpaceTravelEstimate {
