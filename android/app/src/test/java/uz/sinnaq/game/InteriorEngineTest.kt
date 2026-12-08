@@ -14,7 +14,7 @@ class InteriorEngineTest {
         assertTrue(shop.objects.size>=25)
         assertTrue(clinic.objects.size>=25)
         assertEquals(20,shop.objects.count { it.category!="structure" })
-        assertEquals(20,clinic.objects.count { it.category!="furniture" })
+        assertEquals(20,clinic.objects.count { it.category!="structure" })
     }
 
     @Test fun residentialInteriorsHaveDeterministicPoiSpecificLayouts() {
@@ -48,5 +48,19 @@ class InteriorEngineTest {
         assertEquals(20,room.objects.count { it.category!="structure" })
         val furniture=room.objects.first { it.category!="structure" }
         assertFalse(InteriorEngine.canMove(furniture.x,furniture.z,room))
+    }
+
+    @Test fun raisedBuiltInFixturesBlockMovementButFloorDoesNot() {
+        val room=InteriorRoom(
+            name="Fixture test",
+            kind="test",
+            objects=listOf(
+                InteriorObject(0f,-.16f,0f,12f,.3f,10f,category="structure"),
+                InteriorObject(2f,.7f,1f,1.5f,1.4f,.8f,category="structure")
+            )
+        )
+        assertTrue(InteriorEngine.canMove(0f,0f,room))
+        assertFalse(InteriorEngine.canMove(2f,1f,room))
+        assertTrue(InteriorEngine.canMove(0f,1f,room))
     }
 }
