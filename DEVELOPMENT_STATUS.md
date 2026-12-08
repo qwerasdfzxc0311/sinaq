@@ -208,3 +208,20 @@ The user explicitly clarified that the target is a game installed on an Android 
 2. If build succeeds, verify emulator startup test, packaged asset ZIP listing, APK bytes/MiB, checksum and uploaded artifact.
 3. Do not claim APK is available until artifact upload is successful and the artifact can be downloaded.
 4. Continue independent Android lifecycle/touch/offline and game-system work while CI executes; keep Samsung device QA clearly marked pending until actually tested.
+
+
+## Mobile touch regression and follow-up CI — 2026-12-08
+
+- Reworked `js/mobile-controller.js` to isolate joystick pointer IDs, clamp movement axes, preserve sprint independently of joystick release, handle jump hold/cancel, and clear all active input on window blur or app backgrounding.
+- Added `scripts/test-mobile-controller.mjs` for joystick, competing pointer, sprint, jump, action dispatch and lifecycle reset.
+- Initial test run #431 (`48043994589`) exposed signed negative zero (`-0`) at the joystick center; the controller now normalizes near-zero axes to positive zero.
+- Commits: `d8296e59f33e03d06a320bb5998f510584baa665`, `d786b4d1c440d632d446a2fcefe7f1ad3c4a47f4`, `20b685db5bde8075476ad1a5460fa8f13b437758`, `6c2a1a264b0bb0c3f8a8ac4c1bcc8a0564439e88`.
+- Quality run #433 (`48044096830`) — **SUCCESS** with the mobile controller regression test included.
+- Android APK run #28 (`48043817559`) has successfully compiled the debug APK and is currently running the Android emulator launch/WebGL/world-startup smoke test. APK ZIP verification and artifact upload remain pending; no downloadable APK is confirmed yet.
+- Android run #31 (`48043994658`) and run #32 (`48044096996`) are queued behind the active Android build due to workflow concurrency; #32 includes the signed-zero correction.
+
+### Next immediate actions
+1. Wait for run #28 emulator test conclusion. If it fails, inspect instrumentation logs and correct the startup issue.
+2. Verify APK size, ZIP contents, checksum and artifact upload.
+3. Ensure run #32 passes the newly added mobile-controller test and builds the same corrected code into the APK.
+4. Only after artifact upload, provide the APK artifact download link; real Samsung device QA remains separate and pending.
