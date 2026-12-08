@@ -19,7 +19,6 @@ with open(BOUNDARY,encoding="utf-8") as f:
 boundary=ogr.CreateGeometryFromJson(json.dumps(boundary_json))
 if boundary is None:
     raise RuntimeError("Could not parse Karakalpakstan boundary geometry")
-boundary.AssignSpatialReference(ogr.osr.SpatialReference(wkt='GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]]'))
 tile_cache={}
 missing=set()
 
@@ -52,7 +51,8 @@ def sample(lon,lat):
     px=(lon-gt[0])/gt[1]
     py=(lat-gt[3])/gt[5]
     col=int(round(px)); row=int(round(py))
-    if row<0 or col<0 or row>=arr.shape[0] or col>=arr.shape[1]: return NODATA
+    if row<0 or col<0 or row>arr.shape[0] or col>arr.shape[1]: return NODATA
+    row=min(row,arr.shape[0]-1);col=min(col,arr.shape[1]-1)
     value=float(arr[row,col])
     if (nd is not None and value==nd) or not math.isfinite(value): return NODATA
     value=max(-1000,min(9000,value))
