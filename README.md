@@ -63,3 +63,87 @@ Administrativ shegaralar reference geometriya; 2026 jılǵı kadastrlıq yamasa 
 - Browser, emulator hám Samsung real qurılma PASS dep tek haqıyqıy iske túsirip teksergennen keyin jazıladı.
 
 Házirgi native jumıs branchı: `android-native-game`. Native PR #2 ashıq hám merge etilmegen. Release QA tamamlanǵansha merge etilmeydi. `main` branch ózgertilmegen. Browser reference branchı: `realistic-nukus-world-foundation`.
+
+## Native gameplay scope and acceptance criteria
+
+The native Android build is the product target. The game is intended to become a continuous, playable open world across the Republic of Karakalpakstan. The list below is a development contract, not a claim that every feature is already complete.
+
+### Player movement and physical interaction
+
+| System | Current state | Completion criteria |
+|---|---|---|
+| Third-person walk/run/sprint, jump | Implemented foundation | Stable acceleration, deceleration, slopes, step-up limits and animation transitions |
+| Mobile multi-touch movement and camera | Implemented foundation | No pointer conflicts; camera sensitivity, inversion and joystick size persist |
+| Crouch, prone, stealth, cover, roll/dodge | Planned | Context-aware controls, collision-safe transitions, stamina/noise and NPC awareness |
+| Climb, vault, ladders, ledges | Planned | Surface/height validation, fall damage and reliable exit states |
+| Swimming, wading, drowning prevention | Planned | Water depth detection, buoyancy, swim controls, shore entry/exit and breath limits |
+| Doors, gates, switches and usable objects | Partial | Real interaction volumes, locked/open states, animations and save persistence |
+| Interior navigation | Procedural foundation | Door approach, collision-safe paths, room-specific furniture and functional objects |
+
+### Vehicles and transport
+
+| System | Current state | Completion criteria |
+|---|---|---|
+| Enter/exit and basic driving | Implemented foundation | Safe exit placement, speed/steering/brake tuning and collision response |
+| Passenger seats and vehicle classes | Planned | Cars, buses, trucks, motorcycles and service vehicles with distinct handling |
+| Traffic and road rules | Planned | Lane following, intersections, lights, yielding, overtaking and traffic density controls |
+| Damage, repair, fuel and garages | Planned | Persistent vehicle condition, service stations, repair interaction and ownership |
+| Boats and regional water transport | Planned | Navigable water routes, shoreline access and safe boarding/disembarking |
+| Vehicle audio, lights and camera modes | Planned | Engine/load audio, headlights, indicators, mirrors and first/third-person views |
+
+### World simulation and people
+
+| System | Current state | Completion criteria |
+|---|---|---|
+| Regional terrain, roads, water and building footprints | Data-backed foundation | Correct chunk seams, collision, LOD and offline coverage validation |
+| Pedestrians | Basic local walkers | Schedules, destinations, groups, reactions, dialogue and safe pathfinding |
+| Civilian traffic | Planned | Spawn/despawn budgets, deterministic routes, avoidance and emergency yielding |
+| NPC interaction | Partial mission dialogue | Context dialogue, reputation, memory of player actions and branching outcomes |
+| Police/wanted rules | Standalone rules only | Integrated dispatch, patrols, pursuit, line-of-sight, search, arrest and cooldown |
+| Wildlife, livestock and rural activity | Planned | Region-appropriate species and behavior, without inventing mapped locations |
+| Day/night and weather | Basic daylight color cycle only | Clock, lighting, shadows, rain, wind, dust, visibility and gameplay effects |
+
+### Story, missions and player safety
+
+| System | Current state | Completion criteria |
+|---|---|---|
+| Ten chapters / thirty mission steps | Implemented catalog foundation | Every step playable, validated targets, save/resume and meaningful consequences |
+| Dialogue and choices | Implemented foundation | Branch tests, readable subtitles and accessible timing |
+| Combat and health | Basic melee foundation | Hit validation, cooldowns, reactions, non-combat alternatives and difficulty settings |
+| Ranged combat and equipment | Planned | Safe input, ammo/reload, recoil, inventory and explicit age-appropriate content controls |
+| Wanted level and arrest | Standalone logic only | No false arrest, evidence-based crime reporting, escape/search behavior and reset rules |
+| Save/load | Local save foundation | Versioned schema, atomic writes, corruption recovery and migration tests |
+| Accessibility and safety | Partial settings | Remappable controls, text scaling, vibration toggle, camera comfort, pause and safe exit |
+| Offline integrity | ZIP/SHA-256 foundation | Missing/corrupt chunk recovery, no runtime CDN dependency and repeatable cold-start tests |
+
+### Region authenticity and geographic integrity
+
+- The world must include all 17 administrative units represented by the current boundary dataset, not only Nukus.
+- OSM building footprints are geographic outlines. A footprint is not proof of a real entrance, interior layout, business operation or current road condition. Procedural doors and interiors must be labelled as generated gameplay.
+- OSM coverage gaps must remain visible as gaps; do not invent roads, settlements, landmarks or underwater Aral bathymetry.
+- District boundaries are reference geometry, not a cadastral or legal survey.
+- Local place names, scripts and pronunciation should support Uzbek, Qaraqalpaq Latin and Cyrillic where source data permits.
+
+### Visual quality and performance
+
+Current renderer uses simple unlit colored geometry. This is not photorealistic and is not equivalent to GTA V/VI graphics. The upgrade path is: indexed mesh batching; normals and directional lighting; material/texture atlas; terrain and building LOD; authored character/vehicle models and animation; shadows and post-processing; then sustained device profiling. CPU parsing and mesh preparation must run on background workers; OpenGL resource creation/upload remains on the GL thread. Never hide frame drops by reducing geographic coverage.
+
+### Current touch controls
+
+- Left lower screen: virtual joystick for movement.
+- Drag on the right side: rotate camera.
+- On foot: JÚGIR = hold to sprint; SEKIR = jump; UR = melee; ÁMEL = contextual interaction.
+- In a vehicle: GAZ = accelerate; TORMOZ = brake; EL TORMOZ = handbrake; SHIǴIW = exit vehicle.
+- SAQLAW = save. SET = settings for camera sensitivity, camera inversion, vibration, autosave, joystick size and camera distance.
+- The control labels and action zones must stay synchronized with the input hitboxes. Additional movement states are added only with tested input and HUD behavior.
+
+### QA gates
+
+A feature is complete only after:
+1. Kotlin/JVM unit tests cover normal, boundary and invalid input.
+2. Android emulator smoke tests verify launch, input, state transitions and save/load.
+3. World-data checks validate all 17 districts and offline archive integrity.
+4. Performance tests measure frame time, heap, chunk-load time and thermal behavior on target hardware.
+5. A release candidate is installed and tested on a physical Android device.
+
+A green compile alone is not a gameplay pass. A generated interior is not a verified real building interior. A police rules class is not an integrated police simulation. Planned systems remain marked Planned until implemented and tested.
