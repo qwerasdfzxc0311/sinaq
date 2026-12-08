@@ -287,3 +287,17 @@ Run #158 passed the world asset validator, 17-unit district validator and full 1
 The production spatial hash was behaving as designed: broad-phase lookup returns a possible candidate from the same 64 m cell even when the exact footprint does not overlap; the narrow-phase collision test correctly rejects it. The test incorrectly expected an empty broad-phase list. It now expects one same-cell candidate and verifies that a far-away cell returns no candidates. This was a test expectation error, not a collision false-positive in the final block decision.
 
 Also made the RoadGraph priority-queue poll explicitly null-safe to remove Kotlin nullable warnings. The correction is committed; next CI must rerun the complete JVM suite and continue to APK/emulator stages.
+
+
+### Run #160 verification update — 2026-12-08
+
+Run #160 (`48038077994`), commit `e6eb10155f0bda46501f157c777dfbb741778edf`:
+- Real-world map asset validation: PASS.
+- 17 administrative-unit boundary validation: PASS.
+- 13,566-chunk offline world archive build and ZIP CRC: PASS.
+- JVM unit tests: PASS.
+- Native installable APK build: PASS.
+- Android emulator smoke tests: IN PROGRESS.
+- APK artifact upload: PENDING.
+
+The APK build is real and installable, but the complete workflow is not green until emulator smoke tests and artifact upload finish successfully.
