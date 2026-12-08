@@ -63,7 +63,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
         val saved=saveStore.load()
         player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle; playerHealth=saved.playerHealth; storyFlags.addAll(saved.storyFlags)
-        missionTarget=WorldProjection.LocalPoint(saved.missionTargetX,saved.missionTargetZ); currentMissionPoiId=saved.missionPoiId
+        missionTarget=WorldProjection.LocalPoint(saved.missionTargetX,saved.missionTargetZ); currentMissionPoiId=saved.missionPoiId; campaignComplete=saved.campaignComplete
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
         terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; routeVbo=0
@@ -173,7 +173,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     fun saveNow() {
-        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed,playerHealth,storyFlags,missionTarget.x,missionTarget.z,currentMissionPoiId))
+        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed,playerHealth,storyFlags,missionTarget.x,missionTarget.z,currentMissionPoiId,campaignComplete))
         GameTelemetry.notice="SAQLANDI"
     }
 
