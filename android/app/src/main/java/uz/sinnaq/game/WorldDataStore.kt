@@ -53,7 +53,7 @@ class WorldDataStore(context: Context) : AutoCloseable {
         for (i in 0 until chunks.length()) {
             val item = chunks.getJSONObject(i)
             val bounds = item.getJSONArray("bounds")
-            require(bounds.length() == 4) { "Invalid bounds for chunk \${item.optString("id")}" }
+            require(bounds.length() == 4) { "Invalid bounds for chunk ${item.optString("id")}" }
             val minX = bounds.getDouble(0).toFloat()
             val minZ = bounds.getDouble(1).toFloat()
             val maxX = bounds.getDouble(2).toFloat()
