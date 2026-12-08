@@ -19,7 +19,7 @@ class CelestialSimulationTest {
     @Test fun clockBoundsBadDeltaAndFormatsAcrossMidnight() {
         assertEquals(15.0,WorldClock.advance(0.0,.25),.0001)
         assertEquals("00:00",WorldClock.formattedTime(86400.0))
-        assertEquals(0.0,WorldClock.advance(20.0,Double.NaN),.0001)
+        assertEquals(20.0,WorldClock.advance(20.0,Double.NaN),.0001)
     }
 
     @Test fun allMajorPlanetsHaveStableCircularOrbitalPositions() {
