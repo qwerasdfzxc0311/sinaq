@@ -45,8 +45,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
     private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
-    private val missionTargets=arrayOf(WorldProjection.LocalPoint(-280f,115f),WorldProjection.LocalPoint(180f,-260f),WorldProjection.LocalPoint(420f,360f))
-    private val missionNames=arrayOf("Qaytish · Qalaǵa kiriw","Joǵalǵan izler · Belgini tabıw","Shól jolları · Jolǵa shıǵıw")
+    private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
+    private val storyFlags=mutableSetOf<String>()
+    private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
+    private var choicePending=false; private var campaignComplete=false
 
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
         val vertex="""attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0);}"""
@@ -56,7 +58,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         mvpUniform=GLES20.glGetUniformLocation(program,"uMvp")
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
         val saved=saveStore.load()
-        player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle; playerHealth=saved.playerHealth
+        player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle; playerHealth=saved.playerHealth; storyFlags.addAll(saved.storyFlags)
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
@@ -84,7 +86,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(terrainVbo,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
         drawStatic(roadVbo,roadCount,GLES20.GL_TRIANGLES,.24f,.25f,.24f,1f)
         drawStatic(routeVbo,routeCount,GLES20.GL_LINES,.10f,.92f,.72f,1f)
-        val target=missionTargets[missionIndex]
+        val target=missionTarget
         drawBox(target.x,terrainAt(target.x,target.z)+2.2f,target.z,.55f,4.4f,.55f,0f,.12f,.88f,.70f)
         drawStatic(buildingVbo,buildingCount,GLES20.GL_TRIANGLES,.62f,.53f,.40f,1f)
         drawStatic(roofVbo,roofCount,GLES20.GL_TRIANGLES,.78f,.69f,.54f,1f)
@@ -102,8 +104,15 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(frame.save) saveNow()
         if(saveElapsed>=15f) { saveNow(); saveElapsed=0f }
         cameraYaw+=frame.lookX; cameraPitch=(cameraPitch+frame.lookY).coerceIn(-.25f,.75f)
-        if(frame.attack) { if(inVehicle) GameTelemetry.notice="Avtomobil ishinde urıw múmkin emes." else performMeleeAttack() }
-        if(frame.interact) {
+        var choiceHandled=false
+        if(choicePending) {
+            if(frame.attack) { chooseMissionChoice(0); choiceHandled=true }
+            else if(frame.interact) { chooseMissionChoice(1); choiceHandled=true }
+        }
+        if(!choiceHandled&&!choicePending&&frame.attack) {
+            if(inVehicle) GameTelemetry.notice="Avtomobil ishinde urıw múmkin emes." else performMeleeAttack()
+        }
+        if(!choiceHandled&&!choicePending&&frame.interact) {
             if(inVehicle) { inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f; player=player.copy(x=player.x+3f,z=player.z+2f) }
             else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) { inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ) }
             else {
@@ -135,9 +144,18 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 if(verticalOffset<=0f&&verticalVelocity<0f) { verticalOffset=0f; verticalVelocity=0f; grounded=true }
             }
         } else { verticalVelocity=0f; verticalOffset=0f; grounded=true }
-        val target=missionTargets[missionIndex]
-        if(hypot(player.x-target.x,player.z-target.z)<10f&&missionIndex<missionTargets.lastIndex) missionIndex++
-        GameTelemetry.mission=missionNames[missionIndex]
+        if(!campaignComplete&&!choicePending&&hypot(player.x-missionTarget.x,player.z-missionTarget.z)<9f) {
+            val step=NativeMissionCatalog.step(missionIndex)
+            if(step.choices.isNotEmpty()) {
+                choicePending=true
+                GameTelemetry.choicePrompt="Tanlaw: UR yamasa ÁMEL"
+                GameTelemetry.choiceA=step.choices[0].label
+                GameTelemetry.choiceB=step.choices.getOrNull(1)?.label?:"Dawam etiw"
+            } else advanceMission()
+        }
+        val step=NativeMissionCatalog.step(missionIndex)
+        GameTelemetry.mission="${step.chapterIndex+1}/10 · ${step.title}"
+        GameTelemetry.objective=step.objective
         if(elapsed-lastRouteAt>2f) updateRoute()
         if(playerHealth<=0) { playerHealth=100; player=MotionState(-43f,65f,0f); inVehicle=false; vehicleSpeed=0f; GameTelemetry.notice="Qayta tiklendi · Nókis" }
         GameTelemetry.health=playerHealth
@@ -147,7 +165,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     fun saveNow() {
-        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed,playerHealth))
+        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed,playerHealth,storyFlags))
         GameTelemetry.notice="SAQLANDI"
     }
 
@@ -228,18 +246,24 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     buildingIndex.add(BuildingBox(buildingIndex.size,minBX,maxBX,minBZ,maxBZ,flat))
                 }
                 val places=chunk.optJSONArray("places")?:JSONArray()
-                for(i in 0 until places.length() step 95) {
+                for(i in 0 until places.length()) {
                     val item=places.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
                     if(coords.length()<2) continue
                     val point=WorldProjection.toLocal(coords.optDouble(0),coords.optDouble(1))
-                    if(point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f))
-                        pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,point.x,point.z,i*.37f,(i%8)*PI.toFloat()/4f,0f,.35f+(i%4)*.12f,item.optString("kind","place")))
+                    if(point.x in minX..(minX+2000f)&&point.z in minZ..(minZ+2000f)) {
+                        val id="$asset:${item.optString("id",i.toString())}"
+                        val kind=item.optString("kind","")
+                        missionPois.add(MissionPoi(id,item.optString("name",kind),kind,point.x,point.z))
+                        if(i%95==0 && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f))
+                            pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,point.x,point.z,i*.37f,(i%8)*PI.toFloat()/4f,0f,.35f+(i%4)*.12f,kind))
+                    }
                 }
             } catch(_:Exception) {
                 // One corrupt optional chunk must not stop the Android app from launching.
             }
         }
         roadGraph.build(roadPaths)
+        resolveMissionTarget()
         spawnHostiles()
         terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
         roadVbo=uploadBuffer(makeBuffer(roadVertices),GLES20.GL_STATIC_DRAW)
@@ -251,6 +275,38 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3
         routeVbo=0; routeCount=0; updateRoute()
         GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingIndex.size; GameTelemetry.worldLoaded=true
+    }
+
+    private fun resolveMissionTarget() {
+        val selected=NativeMissionCatalog.resolveTarget(missionIndex,missionPois,RoadPoint(player.x,player.z),visitedMissionPoiIds)
+        if(selected!=null) {
+            missionTarget=WorldProjection.LocalPoint(selected.x,selected.z)
+            visitedMissionPoiIds.add(selected.id)
+            GameTelemetry.notice=NativeMissionCatalog.step(missionIndex).objective
+        } else {
+            missionTarget=WorldProjection.LocalPoint(-280f,115f)
+        }
+    }
+    private fun advanceMission() {
+        if(missionIndex<NativeMissionCatalog.steps.lastIndex) {
+            missionIndex++
+            choicePending=false
+            GameTelemetry.choicePrompt=""
+            resolveMissionTarget()
+            spawnHostiles()
+            updateRoute()
+        } else {
+            campaignComplete=true
+            choicePending=false
+            GameTelemetry.choicePrompt=""
+            GameTelemetry.notice="Sońǵı shegara · kampaniya tamamlandı"
+        }
+    }
+    private fun chooseMissionChoice(index:Int) {
+        val choice=NativeMissionCatalog.step(missionIndex).choices.getOrNull(index)?:return
+        storyFlags.add(choice.flag)
+        GameTelemetry.notice=choice.outcome
+        advanceMission()
     }
 
     private fun updateRoute() {
@@ -375,7 +431,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
     private fun spawnHostiles() {
         hostiles.clear()
-        val center=missionTargets[0]
+        val center=missionTarget
         val candidates=ArrayList<RoadPoint>()
         for(path in roadPaths) for(point in path) {
             val distance=hypot(point.x-center.x,point.z-center.z)
