@@ -31,6 +31,10 @@ class CelestialSimulationTest {
         val perihelion=SolarSystem.position(earth,perihelionDay)
         val radius=kotlin.math.sqrt(perihelion.xAu*perihelion.xAu+perihelion.yAu*perihelion.yAu+perihelion.zAu*perihelion.zAu)
         assertEquals(earth.orbitRadiusAu*(1.0-earth.eccentricity),radius,.0002)
+        val aphelionDay=((kotlin.math.PI-earth.phaseRadians+2.0*kotlin.math.PI)%(2.0*kotlin.math.PI))*earth.orbitalPeriodDays/(2.0*kotlin.math.PI)
+        val aphelion=SolarSystem.position(earth,aphelionDay)
+        val aphelionRadius=kotlin.math.sqrt(aphelion.xAu*aphelion.xAu+aphelion.yAu*aphelion.yAu+aphelion.zAu*aphelion.zAu)
+        assertEquals(earth.orbitRadiusAu*(1.0+earth.eccentricity),aphelionRadius,.0002)
         val mercury=SolarSystem.bodies().first { it.id=="mercury" }
         val mercuryPosition=SolarSystem.position(mercury,mercury.orbitalPeriodDays*.25)
         assertTrue(kotlin.math.abs(mercuryPosition.yAu)>.001)
@@ -43,6 +47,8 @@ class CelestialSimulationTest {
         val eccentricAnomaly=SolarSystem.solveEccentricAnomaly(meanAnomaly,eccentricity)!!
         assertEquals(meanAnomaly,eccentricAnomaly-eccentricity*kotlin.math.sin(eccentricAnomaly),1e-10)
         assertEquals(null,SolarSystem.solveEccentricAnomaly(1.0,1.0))
+        val invalid=SolarSystem.position(SolarSystem.bodies().first().copy(orbitalPeriodDays=0.0),5.0)
+        assertEquals(0.0,invalid.xAu,0.0)
     }
 
     @Test fun moonPhaseAndTravelTimesAreBoundedAndExplicit() {
