@@ -171,18 +171,21 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             } else if(inVehicle) {
                 inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f
                 player=player.copy(x=player.x+3f,z=player.z+2f)
-            } else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) {
-                inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ)
             } else {
                 val nearbyPoi=globalMissionPois.asSequence()
                     .filter { isEnterablePoi(it) }
                     .minByOrNull { hypot(it.x-player.x,it.z-player.z) }
-                if(nearbyPoi!=null&&hypot(nearbyPoi.x-player.x,nearbyPoi.z-player.z)<10f) {
-                    enterInterior(nearbyPoi)
-                } else {
-                    val nearby=pedestrians.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
-                    if(nearby!=null&&hypot(nearby.x-player.x,nearby.z-player.z)<5f) GameTelemetry.notice=dialogueFor(nearby)
-                    else GameTelemetry.notice="Imarat esigi jaqınına keliń."
+                val poiDistance=nearbyPoi?.let { hypot(it.x-player.x,it.z-player.z) } ?: Float.POSITIVE_INFINITY
+                val vehicleDistance=hypot(player.x-vehicleX,player.z-vehicleZ)
+                when {
+                    nearbyPoi!=null && poiDistance<10f && poiDistance<=vehicleDistance -> enterInterior(nearbyPoi)
+                    vehicleDistance<20f -> { inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ) }
+                    nearbyPoi!=null && poiDistance<10f -> enterInterior(nearbyPoi)
+                    else -> {
+                        val nearby=pedestrians.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+                        if(nearby!=null&&hypot(nearby.x-player.x,nearby.z-player.z)<5f) GameTelemetry.notice=dialogueFor(nearby)
+                        else GameTelemetry.notice="Imarat esigi jaqınına keliń."
+                    }
                 }
             }
         }
