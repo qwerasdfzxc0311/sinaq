@@ -64,6 +64,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var interiorReturnState:MotionState?=null
     private var interiorPlayerX=0f
     private var interiorPlayerZ=3.6f
+    private var interiorPlayerYaw=0f
     private var missionRuntimeState=MissionRuntimeState()
 
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
@@ -116,10 +117,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(interior!=null) {
             val cameraX=interiorPlayerX-sin(cameraYaw)*4.2f
             val cameraZ=interiorPlayerZ+cos(cameraYaw)*4.2f
-            Matrix.setLookAtM(view,0,cameraX,2.65f,cameraZ,interiorPlayerX,1.05f,interiorPlayerZ,0f,1f,0f)
+            Matrix.setLookAtM(view,0,cameraX,2.65f+cameraPitch*2.2f,cameraZ,interiorPlayerX,1.05f,interiorPlayerZ,0f,1f,0f)
             Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
             for(item in interior.objects) drawBox(item.x,item.y,item.z,item.width,item.height,item.depth,item.yaw,item.red,item.green,item.blue)
-            drawBox(interiorPlayerX,.88f,interiorPlayerZ,.48f,1.72f,.38f,0f,.18f,.34f,.72f)
+            drawBox(interiorPlayerX,.88f,interiorPlayerZ,.48f,1.72f,.38f,interiorPlayerYaw,.18f,.34f,.72f)
             drawBox(interiorPlayerX,1.88f,interiorPlayerZ,.34f,.34f,.34f,0f,.68f,.50f,.38f)
             return
         }
@@ -242,7 +243,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun enterInterior(poi:MissionPoi) {
         interiorReturnState=player
         activeInterior=InteriorEngine.build(poi)
-        interiorPlayerX=0f; interiorPlayerZ=3.6f
+        interiorPlayerX=0f; interiorPlayerZ=3.6f; interiorPlayerYaw=0f
         inVehicle=false; vehicleSpeed=0f
         GameTelemetry.inVehicle=false
         GameTelemetry.notice="${poi.name}: imarat ishine kirdińiz · Esikke barıp ÁMEL basıń"
@@ -259,7 +260,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val speed=if(frame.sprint)3.4f else 2.2f
         val next=PlayerMotion.step(MotionState(interiorPlayerX,interiorPlayerZ,player.yaw),frame.moveX,frame.moveY,cameraYaw,speed,dt)
         if(InteriorEngine.canMove(next.x,next.z,room)) {
-            interiorPlayerX=next.x; interiorPlayerZ=next.z
+            interiorPlayerX=next.x; interiorPlayerZ=next.z; interiorPlayerYaw=next.yaw
         }
         if(frame.jump) GameTelemetry.notice="Imarat ishinde sekiriw"
         if(frame.attack) GameTelemetry.notice="Bul jerde urıw háreketi qollanılmaydı"
