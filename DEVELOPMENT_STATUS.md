@@ -114,3 +114,42 @@ The intended deliverable is an installable Android game package (APK), not a bro
 4. Build region-pack strategy if the whole-world APK is too large.
 5. Continue game systems in parallel: terrain/streaming, districts, vehicles, NPC, missions, combat, interiors, save and cinematics. Do not wait idle for CI; run independent coding and data audits while it executes.
 6. Update Notion and this file with every commit, CI result and verified/unverified device state.
+
+
+## Android APK build failure found and repaired — 2026-12-08
+
+### Actual CI failure
+- Rerunning Android workflow run #4 (`48031272947`) moved past asset preparation and JS tests. Both stages succeeded, including `npm run check` (vitals, economy, road routing, world-data, place-index and terrain tests).
+- Gradle then failed at `gradle :app:assembleDebug`: `Cannot locate tasks that match ':app:assembleDebug' as task 'assembleDebug' not found in project ':app'.`
+- Root cause: root `settings.gradle` included `:app` but did not point it at the actual `android/app` directory. Gradle looked for a root-level `app/` folder.
+
+### Code fix
+- Updated root `settings.gradle` with `project(":app").projectDir = file("android/app")`.
+- Fix commit: `69bd7354ccb663421b52506a10c6cc5f3bfea09e`.
+- APK build has not yet been rerun on this corrected commit. Do not claim the APK builds or exists until a new CI run verifies it.
+
+### Emulator startup test strengthened
+- `js/game.js` now exposes `window.__SINNAQ_BOOT__` with starting/ready/failed state and regional chunk counts for automated Android QA.
+- `GameLaunchTest.java` now waits for actual game startup and asserts regional offline mode, at least one loaded chunk, Three.js 0.160, canvas and WebGL. A simple manifest-only test is no longer sufficient.
+- Commits: `14d6c2c17ef13dc562a6b5a7ea536d9886d0dda5`, `8e619b7c632c28df8947696724a38cca2ecb54ed`.
+
+### Offline asset integrity and size report
+- `scripts/test-android-assets.mjs` now verifies every manifest chunk path exists, rejects duplicate chunk IDs and path traversal, bounds filesystem concurrency, and prints world/renderer asset size estimates.
+- Commit: `6645881115e1d56a05fb4730308499cec0c33755`.
+- This new full-chunk integrity test has not yet been confirmed by a CI run.
+
+### Workflow concurrency
+- Android workflow concurrency now has `cancel-in-progress: false` so an APK build is not intentionally cancelled by the next push. Commit: `019ccf742da3e345759a254db92c356f2231b288`.
+
+### Current verification status
+- Run #4 attempt 1: cancelled at Gradle build; no APK artifact.
+- Run #4 rerun: failed at Gradle task discovery; asset preparation and JS regression tests passed; no APK artifact.
+- Corrected Gradle module path is committed but no successful assembleDebug, emulator instrumentation test or uploaded APK has been confirmed yet.
+- The latest code commits have no returned Android workflow run ID through the GitHub connector. Do not invent one; verify the next Actions run/artifact before calling this fixed.
+
+### Resume point
+1. Trigger/obtain an Android workflow run against commit `69bd7354` or later.
+2. Confirm Gradle finds `:app:assembleDebug`; fix any compile errors.
+3. Confirm APK output and size, then run emulator `GameLaunchTest`.
+4. Confirm uploaded artifact and checksum.
+5. Continue Samsung S22 Ultra install/offline/WebGL/touch/save/FPS/memory testing.
