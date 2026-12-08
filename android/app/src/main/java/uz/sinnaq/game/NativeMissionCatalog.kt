@@ -5,7 +5,9 @@ import kotlin.math.hypot
 data class MissionChoice(val id:String,val label:String,val flag:String,val outcome:String)
 data class MissionStep(
     val id:String,val chapterIndex:Int,val chapterTitle:String,val title:String,
-    val objective:String,val targetKinds:Set<String>,val choices:List<MissionChoice> = emptyList()
+    val objective:String,val targetKinds:Set<String>,val choices:List<MissionChoice> = emptyList(),
+    val actionType:MissionActionType = MissionActionType.TALK,
+    val dialogue:List<MissionDialogueLine> = emptyList()
 )
 data class MissionPoi(val id:String,val name:String,val kind:String,val x:Float,val z:Float)
 
@@ -81,12 +83,20 @@ object NativeMissionCatalog {
     )
     val steps:List<MissionStep> = definitions.flatMapIndexed { chapterIndex,chapter ->
         chapter.mapIndexed { missionIndex,definition ->
-            MissionStep("C${chapterIndex+1}-M${missionIndex+1}",chapterIndex,chapters[chapterIndex],
-                definition.title,definition.objective,definition.kinds,definition.choices)
+            val globalIndex=chapterIndex*3+missionIndex
+            MissionStep(
+                "C${chapterIndex+1}-M${missionIndex+1}",chapterIndex,chapters[chapterIndex],
+                definition.title,definition.objective,definition.kinds,definition.choices,
+                MissionDialogueCatalog.action(globalIndex),
+                MissionDialogueCatalog.lines(globalIndex, emptySet())
+            )
         }
     }
 
-    fun step(index:Int):MissionStep = steps[index.coerceIn(0,steps.lastIndex)]
+    fun step(index:Int,storyFlags:Set<String> = emptySet()):MissionStep {
+        val safeIndex=index.coerceIn(0,steps.lastIndex)
+        return steps[safeIndex].copy(dialogue=MissionDialogueCatalog.lines(safeIndex,storyFlags))
+    }
 
     fun resolveTarget(index:Int,pois:List<MissionPoi>,from:RoadPoint,visited:Set<String>):MissionPoi? {
         val step=step(index)
