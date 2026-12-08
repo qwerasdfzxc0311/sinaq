@@ -48,13 +48,20 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         if(GameTelemetry.choicePrompt.isNotEmpty()) drawChoicePanel(canvas,w,h,d)
         if(GameTelemetry.dialogueVisible) drawDialoguePanel(canvas,w,h,d)
         else if(GameTelemetry.missionPrompt.isNotEmpty()) drawMissionPrompt(canvas,w,h,d)
-        drawButton(canvas,w*.69f,h*.82f,34f*d,if(GameTelemetry.inVehicle) "TORMOZ" else "SEKIR")
-        drawButton(canvas,w*.88f,h*.82f,46f*d,"ÁMEL")
-        drawButton(canvas,w*.70f,h*.58f,35f*d,"UR")
-        drawButton(canvas,w*.88f,h*.58f,35f*d,"JÚGIR")
-        paint.color=0xAA0E1718.toInt(); canvas.drawRoundRect(RectF(w*.40f,h-34f*d,w*.61f,h-10f*d),8f*d,8f*d,paint)
+        if(GameTelemetry.inVehicle) {
+            drawButton(canvas,w*.69f,h*.82f,39f*d,"TORMOZ")
+            drawButton(canvas,w*.88f,h*.82f,43f*d,"GAZ")
+            drawButton(canvas,w*.69f,h*.58f,35f*d,"EL TORMOZ")
+            drawButton(canvas,w*.88f,h*.58f,35f*d,"SHIǴIW")
+        } else {
+            drawButton(canvas,w*.69f,h*.82f,35f*d,"SEKIR")
+            drawButton(canvas,w*.88f,h*.82f,43f*d,"ÁMEL")
+            drawButton(canvas,w*.70f,h*.58f,35f*d,"UR")
+            drawButton(canvas,w*.88f,h*.58f,38f*d,"JÚGIR")
+        }
+        paint.color=0xAA0E1718.toInt(); canvas.drawRoundRect(RectF(w*.38f,h-34f*d,w*.63f,h-10f*d),8f*d,8f*d,paint)
         paint.color=0xFFE0E8E2.toInt(); paint.textSize=9f*d
-        canvas.drawText("KAMERA: OŃ TÁREPTI SÚYREŃ",w*.415f,h-18f*d,paint)
+        canvas.drawText("KAMERA: OŃ JAQTA SÚYREŃ",w*.397f,h-18f*d,paint)
         postInvalidateOnAnimation()
     }
     private fun drawDialoguePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
