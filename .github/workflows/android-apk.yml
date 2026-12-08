@@ -2,14 +2,38 @@ name: SINNAQ Android APK
 on:
   push:
     branches: [realistic-nukus-world-foundation]
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - 'js/**'
+      - 'css/**'
+      - 'data/world/**'
+      - 'package.json'
+      - 'scripts/**'
+      - '.github/workflows/android-apk.yml'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
   pull_request:
     branches: [realistic-nukus-world-foundation]
+    paths:
+      - 'android/**'
+      - 'index.html'
+      - 'js/**'
+      - 'css/**'
+      - 'data/world/**'
+      - 'package.json'
+      - 'scripts/**'
+      - '.github/workflows/android-apk.yml'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: sinnaq-android-\${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   android-debug-apk:
     runs-on: ubuntu-latest
