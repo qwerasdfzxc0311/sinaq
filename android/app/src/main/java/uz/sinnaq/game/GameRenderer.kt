@@ -138,7 +138,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(hypot(player.x-target.x,player.z-target.z)<10f&&missionIndex<missionTargets.lastIndex) missionIndex++
         GameTelemetry.mission=missionNames[missionIndex]
         if(elapsed-lastRouteAt>2f) updateRoute()
-        if(playerHealth<=0) { playerHealth=100; player=MotionState(-43f,65f,0f); inVehicle=false; vehicleSpeed=0f; GameTelemetry.notice="Qayta tiklendi · Sońǵı saqlaw ornı" }
+        if(playerHealth<=0) { playerHealth=100; player=MotionState(-43f,65f,0f); inVehicle=false; vehicleSpeed=0f; GameTelemetry.notice="Qayta tiklendi · Nókis" }
         GameTelemetry.health=playerHealth
         GameTelemetry.inVehicle=inVehicle
         GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z
@@ -373,6 +373,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         candidates.take(4).forEachIndexed{index,p->hostiles.add(Hostile(p.x,p.z,index*.91f))}
     }
     private fun performMeleeAttack() {
+        player=player.copy(yaw=cameraYaw)
         if(!CombatEngine.cooldownReady(elapsed,lastMeleeAt))return
         lastMeleeAt=elapsed
         val target=hostiles.filter{it.health>0&&CombatEngine.canMeleeHit(player.x,player.z,player.yaw,it.x,it.z)}
