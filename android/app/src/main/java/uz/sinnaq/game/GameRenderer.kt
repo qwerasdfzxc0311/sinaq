@@ -348,7 +348,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun updateRoute() {
-        val target=missionTargets[missionIndex]
+        val target=missionTarget
         val route=roadGraph.findRoute(RoadPoint(player.x,player.z),RoadPoint(target.x,target.z))
         val vertices=mutableListOf<Float>()
         if(route!=null) for(i in 1 until route.points.size) {
