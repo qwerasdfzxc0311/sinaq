@@ -11,6 +11,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private val density=resources.displayMetrics.density
     private var settingsOpen=false
+    private var spacePanelOpen=false
     init { isClickable=true }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -36,6 +37,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xFF62B7E8.toInt(); canvas.drawRoundRect(RectF(30f*d,101f*d,30f*d+200f*d*(GameTelemetry.stamina/100f).coerceIn(0f,1f),106f*d),3f*d,3f*d,paint)
         drawButton(canvas,w*.51f,39f*d,27f*d,"SAQLAW")
         drawButton(canvas,w*.60f,39f*d,27f*d,"SET")
+        drawButton(canvas,w*.70f,39f*d,27f*d,"KOINOT")
         if(GameTelemetry.notice.isNotEmpty()) { paint.color=0xFFE5ECE6.toInt(); paint.textSize=10f*d; canvas.drawText(GameTelemetry.notice,w*.43f,h-45f*d,paint) }
         paint.color=0xB0182425.toInt()
         canvas.drawRoundRect(RectF(w-170f*d,14f*d,w-18f*d,100f*d),12f*d,12f*d,paint)
@@ -68,7 +70,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xAA0E1718.toInt(); canvas.drawRoundRect(RectF(w*.38f,h-34f*d,w*.63f,h-10f*d),8f*d,8f*d,paint)
         paint.color=0xFFE0E8E2.toInt(); paint.textSize=9f*d
         canvas.drawText("KAMERA: OŃ JAQTA SÚYREŃ",w*.397f,h-18f*d,paint)
-        if(settingsOpen) drawSettingsPanel(canvas,w,h,d)
+        if(settingsOpen) drawSettingsPanel(canvas,w,h,d) else if(spacePanelOpen) drawSpacePanel(canvas,w,h,d)
         postInvalidateOnAnimation()
     }
     private fun drawDialoguePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
@@ -167,6 +169,54 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xFFEAF0E9.toInt(); paint.textSize=10f*density; paint.isFakeBoldText=true
         canvas.drawText(label,x-paint.measureText(label)/2f,y+4f*density,paint); paint.isFakeBoldText=false
     }
+    private fun drawSpacePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
+        paint.color=0xE8050A14.toInt(); canvas.drawRect(0f,0f,w,h,paint)
+        val left=w*.09f; val right=w*.91f; val top=h*.08f; val bottom=h*.92f
+        paint.color=0xF0192638.toInt(); canvas.drawRoundRect(RectF(left,top,right,bottom),18f*d,18f*d,paint)
+        paint.color=0xFFE8F1FF.toInt(); paint.textSize=17f*d; paint.isFakeBoldText=true
+        canvas.drawText("QUYOSH SISTEMASI",left+20f*d,top+31f*d,paint)
+        paint.textSize=9f*d; paint.isFakeBoldText=false; paint.color=0xFF9FB6D1.toInt()
+        canvas.drawText("Sxematik orbital ko'rinish · 1 sutka = 24 daqiqa · bosib yopish",left+20f*d,top+48f*d,paint)
+        val cx=w*.5f; val cy=h*.43f; val maxR=min(w*.34f,h*.29f)
+        paint.style=Paint.Style.STROKE; paint.strokeWidth=1f*d; paint.color=0x553D6387
+        SolarSystem.bodies().forEach { body ->
+            val radius=(kotlin.math.ln(1.0+body.orbitRadiusAu)/kotlin.math.ln(31.11)*maxR).toFloat()
+            canvas.drawCircle(cx,cy,radius,paint)
+        }
+        paint.style=Paint.Style.FILL
+        paint.color=0xFFFFC857.toInt(); canvas.drawCircle(cx,cy,6f*d,paint)
+        val day=GameTelemetry.orbitDay
+        SolarSystem.bodies().forEach { body ->
+            val pos=SolarSystem.position(body,day)
+            val scale=(maxR/kotlin.math.ln(31.11)).toFloat()
+            val radius=(kotlin.math.ln(1.0+body.orbitRadiusAu)*scale).toFloat()
+            val angle=kotlin.math.atan2(pos.zAu,pos.xAu).toFloat()
+            val px=cx+kotlin.math.cos(angle)*radius
+            val py=cy+kotlin.math.sin(angle)*radius
+            paint.color=when(body.id) {
+                "mercury"->0xFFB9B2A8.toInt(); "venus"->0xFFE4B36C.toInt()
+                "earth"->0xFF48A9E8.toInt(); "mars"->0xFFCB684D.toInt()
+                "jupiter"->0xFFD5B18C.toInt(); "saturn"->0xFFE7D49A.toInt()
+                "uranus"->0xFF82D6D0.toInt(); else->0xFF5686DA.toInt()
+            }
+            canvas.drawCircle(px,py,if(body.id=="earth")4f*d else 3f*d,paint)
+            if(body.id=="earth") {
+                paint.color=0xFFB7E8FF.toInt(); paint.textSize=8f*d
+                canvas.drawText("Yer",px+5f*d,py-4f*d,paint)
+            }
+        }
+        paint.color=0xFFEAF0F9.toInt(); paint.textSize=9f*d
+        val names=listOf("Merkuriy","Venera","Yer","Mars","Yupiter","Saturn","Uran","Neptun")
+        names.forEachIndexed { index,name ->
+            val col=index%2; val row=index/2
+            val x=left+22f*d+col*(right-left)*.49f
+            val y=top+((h*.60f)+row*18f*d)
+            paint.color=0xFFB8D6E8.toInt(); canvas.drawCircle(x,y-3f*d,3f*d,paint)
+            paint.color=0xFFEAF0F9.toInt(); canvas.drawText(name,x+9f*d,y,paint)
+        }
+        paint.color=0xFFFFD98B.toInt(); paint.textSize=9f*d
+        canvas.drawText("Ay fazası: ${(GameTelemetry.moonIllumination*100f).toInt()}%   ·   Ay: 3 kún   ·   Mars: 210 kún   ·   Yupiter: 5 jıl",left+20f*d,bottom-18f*d,paint)
+    }
     private fun drawSettingsPanel(canvas:Canvas,w:Float,h:Float,d:Float) {
         paint.color=0xCC050A0B.toInt()
         canvas.drawRect(0f,0f,w,h,paint)
@@ -201,6 +251,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
             return input.onTouchEvent(event,width,height)
         }
         val x=event.x; val y=event.y; val w=width.toFloat(); val h=height.toFloat(); val d=density
+        if(spacePanelOpen) { spacePanelOpen=false; invalidate(); return true }
         if(settingsOpen) {
             val top=h*.13f
             val row=((y-top-55f*d)/(34f*d)).toInt()
@@ -217,7 +268,10 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
             return true
         }
         if(x>w*.565f && x<w*.635f && y<62f*d) {
-            settingsOpen=true; invalidate(); return true
+            settingsOpen=true; spacePanelOpen=false; invalidate(); return true
+        }
+        if(x>w*.665f && x<w*.735f && y<62f*d) {
+            spacePanelOpen=true; invalidate(); return true
         }
         if(GameSettings.vibrationEnabled && x>w*.55f && y>h*.43f) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         return input.onTouchEvent(event,width,height)
@@ -230,6 +284,8 @@ object GameTelemetry {
     @Volatile var clockLabel:String="00:00"
     @Volatile var seasonLabel:String="Qıs"
     @Volatile var weatherLabel:String="ASHIQ"
+    @Volatile var orbitDay:Double=0.0
+    @Volatile var moonIllumination:Float=0f
     @Volatile var stamina:Float=100f
     @Volatile var speedKmh:Int=0
     @Volatile var playerX:Float=0f
