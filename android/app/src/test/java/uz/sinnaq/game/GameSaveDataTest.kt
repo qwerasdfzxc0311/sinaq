@@ -7,6 +7,10 @@ class GameSaveDataTest {
         val safe=GameSaveData(playerX=Float.NaN,playerZ=900000f,missionIndex=99).sanitized()
         assertEquals(-43f,safe.playerX,0f); assertEquals(500000f,safe.playerZ,0f); assertEquals(2,safe.missionIndex)
     }
+    @Test fun clampsPlayerHealthToValidRange() {
+        val safe=GameSaveData(playerHealth=150).sanitized()
+        assertEquals(100,safe.playerHealth)
+    }
     @Test fun clampsVehicleSpeedToPhysicsRange() {
         val safe=GameSaveData(vehicleSpeed=90f).sanitized()
         assertEquals(42f,safe.vehicleSpeed,0f)
