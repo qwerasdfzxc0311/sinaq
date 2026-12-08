@@ -72,7 +72,7 @@ class GameInput {
     }
 
     private fun updateMove(x: Float, y: Float, width: Int, height: Int) {
-        val cx=width*.18f; val cy=height*.78f; val radius=width*.105f
+        val cx=width*.18f; val cy=height*.78f; val radius=width*.105f*GameSettings.joystickSize
         var dx=(x-cx)/radius; var dy=(cy-y)/radius
         val length=hypot(dx,dy)
         if (length>1f) { dx/=length; dy/=length }
