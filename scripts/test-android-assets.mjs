@@ -16,7 +16,7 @@ assert.doesNotMatch(html, /unpkg\.com|cdn\.jsdelivr\.net/, 'HTML must not depend
 assert.doesNotMatch(css, /fonts\.googleapis\.com/, 'CSS must not require Google Fonts');
 assert.match(js, /from 'three'/, 'Game entry must use the import-map package name');
 assert.match(js, /RegionalWorldStream/, 'Regional world module must remain included');
-assert.match(js, /appassets\\.androidplatform\\.net/, 'Installed APK must be detected by its local asset origin');
+assert.match(js, /appassets\.androidplatform\.net/, 'Installed APK must be detected by its local asset origin');
 assert.match(js, /Offline regional world data unavailable/, 'Installed APK must fail visibly instead of falling back to a fabricated demo city');
 assert.ok(Array.isArray(manifest.chunks) && manifest.chunks.length > 0, 'World manifest must contain chunks');
 
