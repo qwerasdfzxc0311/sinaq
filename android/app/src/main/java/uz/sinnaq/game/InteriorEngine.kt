@@ -102,7 +102,8 @@ object InteriorEngine {
 
         when(type) {
             "shop" -> {
-                box(shift,.62f,2.6f,4.6f,1.15f,.8f,.42f,.25f,.12f)
+                box(-2.35f,.62f,2.6f,3.0f,1.15f,.8f,.42f,.25f,.12f)
+                box(2.35f,.62f,2.6f,3.0f,1.15f,.8f,.42f,.25f,.12f)
                 for(i in 0..2) box(-4.7f,.95f,-2.8f+i*1.65f+shift,.75f,1.8f,.55f,.35f,.25f,.15f)
                 for(i in 0..2) box(4.7f,.95f,-2.8f+i*1.65f-shift,.75f,1.8f,.55f,.35f,.25f,.15f)
                 box(-2.5f,1.35f,-4.35f,1.3f,2.5f,.35f,.26f,.34f,.32f)
@@ -158,8 +159,10 @@ object InteriorEngine {
                 box(0f,1.25f,-4.5f,4.5f,2.2f,.3f,.24f,.29f,.25f)
             }
             else -> {
-                box(shift,.5f,1.2f,2.8f,.7f,1.3f,.36f,.25f,.17f)
-                box(-shift,.48f,-2.2f,2.2f,.8f,1.0f,.48f,.36f,.24f)
+                box(-2.6f,.5f,1.2f,2.0f,.7f,1.3f,.36f,.25f,.17f)
+                box(2.6f,.5f,1.2f,2.0f,.7f,1.3f,.36f,.25f,.17f)
+                box(-2.6f,.48f,-2.2f,2.0f,.8f,1.0f,.48f,.36f,.24f)
+                box(2.6f,.48f,-2.2f,2.0f,.8f,1.0f,.48f,.36f,.24f)
                 box(-4.5f,.8f,-3.6f,1.2f,1.6f,.8f,.32f,.24f,.16f)
                 box(4.5f,.7f,1.0f,1.0f,1.4f,.8f,.3f,.25f,.19f)
             }
