@@ -182,3 +182,58 @@ On every new chat: read this native section and the Notion project log; inspect 
 
 ### Current branch discipline
 Keep `android-native-game` as the native product branch, keep `main` unchanged, and keep PR #2 Draft until the APK, runtime and device checks are reviewed. Read this file and the Notion page at every new chat; continue without waiting for confirmation, but never claim a failed or unrun test passed.
+
+
+## Native Android continuation — 2026-12-08
+
+### Product target
+
+The installable product is the Kotlin + OpenGL ES Android game on branch `android-native-game`, not the HTML/Three.js browser prototype. PR #2 remains open and unmerged. Keep `main` unchanged until the native APK and device tests are reviewed.
+
+### Full-region offline data
+
+- World manifest: 13,566 chunks, each nominally 2 km; 61,784 roads, 169,340 building footprints, 11,514 waterways, 4,830 water areas and 12,964 place features.
+- Canonical build script: `scripts/build_native_world_bundle.py`. It validates every chunk file, feature arrays, coordinate bounds, DEM dimensions/sample counts and manifest totals; builds a DEFLATE ZIP archive; verifies ZIP CRCs; writes manifest and SHA-256 metadata into Android assets.
+- Runtime: `WorldDataStore.kt` copies the packaged archive to private app storage, verifies SHA-256, opens it with ZipFile and reads selected chunk entries by path.
+- `WorldChunkIndex.kt` selects chunks by player-to-bounds distance. `GameRenderer.kt` initially loads nearby chunks and refreshes the set after the player travels about 700 m. Old world VBOs are deleted before re-upload.
+- Current limitation: parsing and GPU buffer rebuild still happen on the GL thread during a regional reload. Profile frame-time spikes and move CPU parsing to a worker queue before treating streaming as production-ready.
+
+### Districts and map layers
+
+- `scripts/build-native-admin-boundaries.py` downloads pinned geoBoundaries ADM1/ADM2 files, verifies LFS SHA-256 and selects ADM2 polygons by spatial containment within the Karakalpakstan ADM1 polygon.
+- ADM2 data is from 2020, upstream OCHA ROCCA, CC BY 3.0 IGO. ADM1 parent reference is from 2017, OpenStreetMap/Wambacher, ODbL 1.0. Attribution and source metadata are packaged; parent ADM1 geometry is not redistributed.
+- `DistrictBoundaryStore.kt` and `DistrictBoundaryIndex.kt` parse polygons and resolve the player's current district. Local district boundary lines are draped over loaded DEM terrain and shown in the native HUD.
+- First ADM2 selection attempt failed because the GeoJSON did not expose the assumed ADM1_ID/ADM1_NAME properties. The pipeline was changed to spatially test district polygon vertices against the pinned Karakalpakstan parent polygon. This corrected method is awaiting the next CI run; do not claim district coverage passed until it finishes and the feature count/names are inspected.
+
+### Geometry and collision improvements
+
+- `BuildingSpatialIndex.kt` replaces a full scan of every building footprint on each movement collision query with a 64 m spatial hash.
+- `PolygonTriangulator.kt` uses ear clipping for concave building roofs and OSM water-area surfaces.
+- Native renderer now includes water-area polygons; road ribbons and waterways use DEM elevation rather than a fixed world Y.
+- Active mission POI identity is retained across nearby-chunk reloads; the POI cache is cleared and rebuilt without duplicating old chunk entries.
+- Chunk telemetry reports available, successfully loaded and failed chunks. Emulator smoke tests require the full manifest, at least four nearby chunks, zero skipped chunks and at least 14 district boundaries.
+
+### Added tests
+
+- `WorldChunkIndexTest.kt`: bounds-distance selection, nearest ordering, radius and chunk budget.
+- `BuildingSpatialIndexTest.kt`: cross-cell collisions, deduplication, distant candidate filtering and invalid geometry.
+- `PolygonTriangulatorTest.kt`: concave polygon area preservation, clockwise/counter-clockwise rings, collinear points and invalid geometry.
+- `DistrictBoundaryIndexTest.kt`: point-in-polygon, edge handling, disjoint polygons and invalid coordinates.
+- `GameLaunchTest.kt`: native offline launch, full regional chunk archive and district layer availability.
+
+### CI status at this checkpoint
+
+- Earlier native APK/JVM runs #14 and #17 passed, but they predate full-region archive and district-boundary integration.
+- Run #137 failed because the initial district filter returned zero features; run #138 failed for the same filter version.
+- Runs #139–#141 were cancelled by newer pushes before the full test suite.
+- Run #142 (`48035508419`) is queued for commit `9f39d3ed244ce68f609c3cb21f489821be722345`, which includes the spatial ADM2 filter correction. Its result is pending.
+- No current APK artifact is verified for this full-region/district build. Emulator and physical Samsung device QA remain pending.
+
+### Next actions
+
+1. Verify run #142: district download, selected district count/names, full chunk archive checksum/count, JVM tests, APK build, emulator smoke test and uploaded artifact.
+2. Fix any failure before marking the relevant stage complete.
+3. Add a district-name coverage report against the expected 16 district names; resolve spelling aliases from source metadata rather than inventing labels.
+4. Move regional chunk JSON parsing and mesh preparation off the GL thread; upload VBOs incrementally on the GL thread.
+5. Add village/settlement labels and POI filters, then extend the world map with Ustyurt and Aral shoreline context using source-backed geometry.
+6. Continue vehicle physics, pedestrian schedules, ranged combat, interiors, cinematic/audio, graphics settings and device performance profiling.
