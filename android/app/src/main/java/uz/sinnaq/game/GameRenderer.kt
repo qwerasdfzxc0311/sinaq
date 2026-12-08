@@ -25,6 +25,7 @@ private data class Pedestrian(
     var x:Float,var z:Float,val originX:Float,val originZ:Float,val phase:Float,
     var heading:Float,var stateTimer:Float,val speed:Float,val kind:String
 )
+private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100,var lastHitTime:Float=-10f)
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
@@ -36,12 +37,12 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val saveStore=GameSaveStore(context)
     private var saveElapsed=0f
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingBoxes=mutableListOf<BuildingBox>()
-    private val pedestrians=mutableListOf<Pedestrian>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
+    private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false
     private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
-    private var missionIndex=0; private var elapsed=0f; private var lastFrameNanos=0L
+    private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
     private val missionTargets=arrayOf(WorldProjection.LocalPoint(-280f,115f),WorldProjection.LocalPoint(180f,-260f),WorldProjection.LocalPoint(420f,360f))
     private val missionNames=arrayOf("Qaytish · Qalaǵa kiriw","Joǵalǵan izler · Belgini tabıw","Shól jolları · Jolǵa shıǵıw")
@@ -54,7 +55,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         mvpUniform=GLES20.glGetUniformLocation(program,"uMvp")
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
         val saved=saveStore.load()
-        player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle
+        player=MotionState(saved.playerX,saved.playerZ,saved.playerYaw); cameraYaw=saved.cameraYaw; missionIndex=saved.missionIndex; inVehicle=saved.inVehicle; playerHealth=saved.playerHealth
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
@@ -91,6 +92,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
         drawPedestrians()
+        drawHostiles()
     }
 
     private fun updateGame(dt:Float) {
@@ -99,6 +101,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(frame.save) saveNow()
         if(saveElapsed>=15f) { saveNow(); saveElapsed=0f }
         cameraYaw+=frame.lookX; cameraPitch=(cameraPitch+frame.lookY).coerceIn(-.25f,.75f)
+        if(frame.attack) { if(inVehicle) GameTelemetry.notice="Avtomobil ishinde urıw múmkin emes." else performMeleeAttack() }
         if(frame.interact) {
             if(inVehicle) { inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f; player=player.copy(x=player.x+3f,z=player.z+2f) }
             else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) { inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ) }
@@ -122,6 +125,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
         }
         updatePedestrians(dt)
+        updateHostiles(dt)
         if(!inVehicle) {
             if(frame.jump&&grounded) { verticalVelocity=6.2f; grounded=false }
             if(!grounded) {
@@ -134,19 +138,21 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(hypot(player.x-target.x,player.z-target.z)<10f&&missionIndex<missionTargets.lastIndex) missionIndex++
         GameTelemetry.mission=missionNames[missionIndex]
         if(elapsed-lastRouteAt>2f) updateRoute()
+        if(playerHealth<=0) { playerHealth=100; player=MotionState(-43f,65f,0f); inVehicle=false; vehicleSpeed=0f; GameTelemetry.notice="Qayta tiklendi · Sońǵı saqlaw ornı" }
+        GameTelemetry.health=playerHealth
         GameTelemetry.inVehicle=inVehicle
         GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z
         GameTelemetry.speedKmh=(kotlin.math.abs(displaySpeed)*3.6f).toInt()
     }
 
     fun saveNow() {
-        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed))
+        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed,playerHealth))
         GameTelemetry.notice="SAQLANDI"
     }
 
     private fun loadRegionalWorld() {
         GameTelemetry.worldLoaded=false
-        terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear()
+        terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear(); hostiles.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
         val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
         val assets=listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
@@ -221,6 +227,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             }
         }
         roadGraph.build(roadPaths)
+        spawnHostiles()
         terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
         roadVbo=uploadBuffer(makeBuffer(roadVertices),GLES20.GL_STATIC_DRAW)
         buildingVbo=uploadBuffer(makeBuffer(buildingVertices),GLES20.GL_STATIC_DRAW)
@@ -353,6 +360,50 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             drawBox(lx,y+.35f,lz,.48f,.48f,.75f,yaw,.06f,.07f,.07f)
         }
     }
+    private fun spawnHostiles() {
+        hostiles.clear()
+        val center=missionTargets[0]
+        val candidates=ArrayList<RoadPoint>()
+        for(path in roadPaths) for(point in path) {
+            val distance=hypot(point.x-center.x,point.z-center.z)
+            if(distance in 22f..95f && !isPointBlocked(point.x,point.z,1f) &&
+                candidates.none{hypot(it.x-point.x,it.z-point.z)<18f}) candidates.add(point)
+        }
+        candidates.sortBy{hypot(it.x-center.x,it.z-center.z)}
+        candidates.take(4).forEachIndexed{index,p->hostiles.add(Hostile(p.x,p.z,index*.91f))}
+    }
+    private fun performMeleeAttack() {
+        if(!CombatEngine.cooldownReady(elapsed,lastMeleeAt))return
+        lastMeleeAt=elapsed
+        val target=hostiles.filter{it.health>0&&CombatEngine.canMeleeHit(player.x,player.z,player.yaw,it.x,it.z)}
+            .minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+        if(target==null) GameTelemetry.notice="Urıw jetpedi · jaqınlaw yamasa nısanaǵa burılıń"
+        else {
+            target.health=CombatEngine.applyDamage(target.health,35)
+            GameTelemetry.notice=if(target.health==0)"Qarsılas jeńildi" else "Qarsılasqa zıyan jetti · ${target.health} HP"
+        }
+    }
+    private fun updateHostiles(dt:Float) {
+        for(enemy in hostiles) {
+            if(enemy.health<=0)continue
+            val dx=player.x-enemy.x; val dz=player.z-enemy.z
+            val distance=hypot(dx,dz)
+            if(distance<34f) {
+                enemy.x+=dx/max(distance,.001f)*1.35f*dt
+                enemy.z+=dz/max(distance,.001f)*1.35f*dt
+            } else {
+                enemy.x+=sin(elapsed*.7f+enemy.phase)*.28f*dt
+                enemy.z+=cos(elapsed*.7f+enemy.phase)*.28f*dt
+            }
+            if(isPointBlocked(enemy.x,enemy.z,.45f)) { enemy.x-=dx/max(distance,.001f)*1.8f*dt; enemy.z-=dz/max(distance,.001f)*1.8f*dt }
+            if(distance<1.75f && elapsed-enemy.lastHitTime>1.2f) {
+                playerHealth=(playerHealth-8).coerceAtLeast(0)
+                enemy.lastHitTime=elapsed
+                GameTelemetry.notice="Qarsılas hujımı · HP: $playerHealth"
+            }
+        }
+        hostiles.removeAll{it.health<=0}
+    }
     private fun updatePedestrians(dt:Float) {
         for(npc in pedestrians) {
             npc.stateTimer+=dt
@@ -381,6 +432,15 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             drawBox(npc.x,y+.72f,npc.z,.36f,.82f,.28f,npc.heading,.50f,.31f,.18f)
             drawBox(npc.x,y+1.28f,npc.z,.28f,.28f,.28f,npc.heading,.73f,.57f,.43f)
             drawBox(npc.x+sin(npc.heading)*walk*.35f,y+.20f,npc.z+cos(npc.heading)*walk*.35f,.13f,.38f,.15f,npc.heading,.12f,.14f,.16f)
+        }
+    }
+    private fun drawHostiles() {
+        for(enemy in hostiles) {
+            val y=terrainAt(enemy.x,enemy.z)
+            val facing=atan2(player.x-enemy.x,-(player.z-enemy.z))
+            drawBox(enemy.x,y+.76f,enemy.z,.43f,.9f,.34f,facing,.48f,.12f,.10f)
+            drawBox(enemy.x,y+1.36f,enemy.z,.30f,.30f,.30f,facing,.68f,.50f,.38f)
+            drawBox(enemy.x+sin(facing)*.35f,y+.88f,enemy.z-cos(facing)*.35f,.12f,.18f,.42f,facing,.12f,.12f,.12f)
         }
     }
     private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float) {
