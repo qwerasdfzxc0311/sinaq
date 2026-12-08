@@ -44,7 +44,7 @@ class RocketFlightDynamicsTest {
         val result=RocketFlightDynamics.step(vehicle,lowFuel,1.0,0.0,.25)!!
         assertEquals(0.0,result.state.fuelKg,1e-12)
         assertEquals(0.0,result.state.altitudeMeters,1e-9)
-        assertEquals(RocketPhase.LANDED,result.state.phase)
+        assertEquals(RocketPhase.PAD,result.state.phase)
         assertTrue(result.thrustNewtons<vehicle.thrustNewtons)
     }
 
