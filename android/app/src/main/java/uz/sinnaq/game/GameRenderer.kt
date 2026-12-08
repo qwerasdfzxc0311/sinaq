@@ -179,7 +179,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     fun saveNow() {
-        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed,playerHealth,storyFlags,missionTarget.x,missionTarget.z,currentMissionPoiId,campaignComplete))
+        saveStore.save(GameSaveData(player.x,player.z,player.yaw,cameraYaw,missionIndex,inVehicle,vehicleX,vehicleZ,vehicleYaw,vehicleSpeed,playerHealth,storyFlags,missionTarget.x,missionTarget.z,missionTargetId,campaignComplete))
         GameTelemetry.notice="SAQLANDI"
     }
 
@@ -420,7 +420,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         }
         if(hypot(player.x-lastStreamX,player.z-lastStreamZ)<700f)return
         val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
-        val targetChunks=if(currentMissionPoiId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
+        val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
         val desired=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
         if(desired.isEmpty()) {
             lastStreamX=player.x; lastStreamZ=player.z
