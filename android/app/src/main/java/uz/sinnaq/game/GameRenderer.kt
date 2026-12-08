@@ -54,6 +54,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
     private var missionTargetId:String?=null
     private var choicePending=false; private var campaignComplete=false
+    private var missionRuntimeState=MissionRuntimeState()
 
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
         val vertex="""attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0);}"""
@@ -122,9 +123,20 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             if(inVehicle) GameTelemetry.notice="Avtomobil ishinde urıw múmkin emes." else performMeleeAttack()
         }
         if(!choiceHandled&&!choicePending&&frame.interact) {
-            if(inVehicle) { inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f; player=player.copy(x=player.x+3f,z=player.z+2f) }
-            else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) { inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ) }
-            else {
+            val activeStep=NativeMissionCatalog.step(missionIndex,storyFlags)
+            val atMissionTarget=!campaignComplete&&hypot(player.x-missionTarget.x,player.z-missionTarget.z)<12f
+            if(atMissionTarget && (activeStep.actionType!=MissionActionType.DRIVE || inVehicle)) {
+                if(inVehicle && activeStep.actionType!=MissionActionType.DRIVE) {
+                    inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f
+                    player=player.copy(x=player.x+3f,z=player.z+2f)
+                    GameTelemetry.notice="Kólikten túsildi · Ámel basıp tapsırmanı dawam etiń"
+                } else handleMissionInteraction(activeStep)
+            } else if(inVehicle) {
+                inVehicle=false; vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw; vehicleSpeed=0f
+                player=player.copy(x=player.x+3f,z=player.z+2f)
+            } else if(hypot(player.x-vehicleX,player.z-vehicleZ)<20f) {
+                inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ)
+            } else {
                 val nearby=pedestrians.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
                 if(nearby!=null&&hypot(nearby.x-player.x,nearby.z-player.z)<5f) GameTelemetry.notice=dialogueFor(nearby)
             }
@@ -158,18 +170,17 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 if(verticalOffset<=0f&&verticalVelocity<0f) { verticalOffset=0f; verticalVelocity=0f; grounded=true }
             }
         } else { verticalVelocity=0f; verticalOffset=0f; grounded=true }
-        if(!campaignComplete&&!choicePending&&hypot(player.x-missionTarget.x,player.z-missionTarget.z)<9f) {
-            val step=NativeMissionCatalog.step(missionIndex)
-            if(step.choices.isNotEmpty()) {
-                choicePending=true
-                GameTelemetry.choicePrompt="Tanlaw: UR yamasa ÁMEL"
-                GameTelemetry.choiceA=step.choices[0].label
-                GameTelemetry.choiceB=step.choices.getOrNull(1)?.label?:"Dawam etiw"
-            } else advanceMission()
-        }
-        val step=NativeMissionCatalog.step(missionIndex)
+        val step=NativeMissionCatalog.step(missionIndex,storyFlags)
+        val missionDistance=hypot(player.x-missionTarget.x,player.z-missionTarget.z)
         GameTelemetry.mission="${step.chapterIndex+1}/10 · ${step.title}"
         GameTelemetry.objective=step.objective
+        GameTelemetry.missionPrompt=if(!campaignComplete&&!choicePending&&missionDistance<12f) {
+            when(step.actionType) {
+                MissionActionType.DRIVE -> if(inVehicle) "ÁMEL: tapsırmanı tastıyıqlań" else "Kólikke miniń"
+                MissionActionType.COMBAT, MissionActionType.PROTECT -> if(hostiles.isEmpty()) "ÁMEL: dawam etiń" else "UR: qarsılaslardı jeńiń"
+                else -> "ÁMEL: sóylesiwdi yamasa tekseriwdi baslań"
+            }
+        } else ""
         if(elapsed-lastRouteAt>2f) updateRoute()
         if(playerHealth<=0) { playerHealth=100; player=MotionState(-43f,65f,0f); inVehicle=false; vehicleSpeed=0f; GameTelemetry.notice="Qayta tiklendi · Nókis" }
         GameTelemetry.health=playerHealth
@@ -339,7 +350,36 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             missionTargetId=null
         }
     }
+    private fun handleMissionInteraction(step:MissionStep) {
+        when(val result=MissionProgressController.interact(step,missionRuntimeState,inVehicle,hostiles.size)) {
+            is MissionInteractionResult.Blocked -> GameTelemetry.notice=result.message
+            is MissionInteractionResult.Dialogue -> {
+                GameTelemetry.dialogueVisible=true
+                GameTelemetry.dialogueSpeaker=result.line.speaker
+                GameTelemetry.dialogueText=result.line.text
+                GameTelemetry.notice=""
+            }
+            is MissionInteractionResult.Choice -> {
+                choicePending=true
+                GameTelemetry.dialogueVisible=false
+                GameTelemetry.choicePrompt="Tanlaw: ${step.title}"
+                GameTelemetry.choiceA=result.choices.firstOrNull()?.label ?: "A"
+                GameTelemetry.choiceB=result.choices.getOrNull(1)?.label ?: "Dawam etiw"
+            }
+            MissionInteractionResult.Complete -> {
+                GameTelemetry.dialogueVisible=false
+                if(step.actionType==MissionActionType.INVESTIGATE) storyFlags.add("evidence_${step.id}")
+                advanceMission()
+            }
+        }
+    }
+
     private fun advanceMission() {
+        missionRuntimeState=MissionRuntimeState()
+        GameTelemetry.dialogueVisible=false
+        GameTelemetry.dialogueSpeaker=""
+        GameTelemetry.dialogueText=""
+        GameTelemetry.missionPrompt=""
         if(missionIndex<NativeMissionCatalog.steps.lastIndex) {
             missionIndex++
             missionTargetId=null
@@ -353,14 +393,19 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             campaignComplete=true
             choicePending=false
             GameTelemetry.choicePrompt=""; GameTelemetry.choiceA=""; GameTelemetry.choiceB=""
-            GameTelemetry.notice="Sońǵı shegara · kampaniya tamamlandı"
+            val ending=if("ending_unity" in storyFlags) "Birlesken keleshек tańlandı" else "Óz betinshelikti qorǵaw jolı tańlandı"
+            GameTelemetry.mission="10/10 · Sońǵı shegara"
+            GameTelemetry.objective=ending
+            GameTelemetry.notice="Sońǵı shegara · kampaniya tamamlandı · $ending"
+            saveNow()
         }
     }
     private fun chooseMissionChoice(index:Int) {
-        val choice=NativeMissionCatalog.step(missionIndex).choices.getOrNull(index)?:return
+        val choice=NativeMissionCatalog.step(missionIndex,storyFlags).choices.getOrNull(index)?:return
         storyFlags.add(choice.flag)
         advanceMission()
-        GameTelemetry.notice=if(campaignComplete) "Kampaniya tamamlandı · ${choice.outcome}" else choice.outcome
+        if(campaignComplete) GameTelemetry.notice="${choice.outcome} · ${GameTelemetry.objective}"
+        else GameTelemetry.notice=choice.outcome
     }
 
     private fun buildDistrictBoundaryVertices():MutableList<Float> {
@@ -568,6 +613,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
     private fun spawnHostiles() {
         hostiles.clear()
+        val action=NativeMissionCatalog.step(missionIndex,storyFlags).actionType
+        if(action!=MissionActionType.COMBAT && action!=MissionActionType.PROTECT) return
         val center=missionTarget
         val candidates=ArrayList<RoadPoint>()
         for(path in roadPaths) for(point in path) {
