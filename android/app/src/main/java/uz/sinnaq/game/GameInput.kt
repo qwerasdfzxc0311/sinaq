@@ -1,0 +1,68 @@
+package uz.sinnaq.game
+import android.view.MotionEvent
+import kotlin.math.hypot
+data class InputFrame(val moveX: Float, val moveY: Float, val lookX: Float, val lookY: Float, val jump: Boolean, val interact: Boolean, val sprint: Boolean)
+class GameInput {
+    private var movePointer = MotionEvent.INVALID_POINTER_ID
+    private var lookPointer = MotionEvent.INVALID_POINTER_ID
+    private var sprintPointer = MotionEvent.INVALID_POINTER_ID
+    private var moveX = 0f; private var moveY = 0f
+    private var lookX = 0f; private var lookY = 0f
+    private var jumpQueued = false; private var interactQueued = false; private var sprintHeld = false
+    private var lastLookX = 0f; private var lastLookY = 0f
+
+    @Synchronized fun onTouchEvent(event: MotionEvent, width: Int, height: Int): Boolean {
+        if (width <= 0 || height <= 0) return true
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                val index = event.actionIndex
+                val id = event.getPointerId(index)
+                val x = event.getX(index); val y = event.getY(index)
+                when {
+                    x < width * 0.42f && y > height * 0.43f && movePointer == MotionEvent.INVALID_POINTER_ID -> {
+                        movePointer = id; updateMove(x,y,width,height)
+                    }
+                    x > width * 0.80f && y > height * 0.70f -> interactQueued = true
+                    x > width * 0.56f && x <= width * 0.80f && y > height * 0.70f -> jumpQueued = true
+                    x > width * 0.80f && y > height * 0.47f && y <= height * 0.70f -> {
+                        sprintPointer = id; sprintHeld = true
+                    }
+                    lookPointer == MotionEvent.INVALID_POINTER_ID -> {
+                        lookPointer = id; lastLookX = x; lastLookY = y
+                    }
+                }
+            }
+            MotionEvent.ACTION_MOVE -> for (i in 0 until event.pointerCount) {
+                val id = event.getPointerId(i); val x = event.getX(i); val y = event.getY(i)
+                if (id == movePointer) updateMove(x,y,width,height)
+                if (id == lookPointer) {
+                    lookX += (x-lastLookX)/width.toFloat()*5.2f
+                    lookY += (y-lastLookY)/height.toFloat()*2.6f
+                    lastLookX=x; lastLookY=y
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> {
+                val index = if (event.actionMasked == MotionEvent.ACTION_CANCEL) 0 else event.actionIndex
+                val id = if (event.pointerCount > 0) event.getPointerId(index) else MotionEvent.INVALID_POINTER_ID
+                if (id == movePointer || event.actionMasked == MotionEvent.ACTION_CANCEL) { movePointer=MotionEvent.INVALID_POINTER_ID; moveX=0f; moveY=0f }
+                if (id == lookPointer || event.actionMasked == MotionEvent.ACTION_CANCEL) lookPointer=MotionEvent.INVALID_POINTER_ID
+                if (id == sprintPointer || event.actionMasked == MotionEvent.ACTION_CANCEL) { sprintPointer=MotionEvent.INVALID_POINTER_ID; sprintHeld=false }
+            }
+        }
+        return true
+    }
+
+    private fun updateMove(x: Float, y: Float, width: Int, height: Int) {
+        val cx=width*.18f; val cy=height*.78f; val radius=width*.105f
+        var dx=(x-cx)/radius; var dy=(cy-y)/radius
+        val length=hypot(dx,dy)
+        if (length>1f) { dx/=length; dy/=length }
+        moveX=dx; moveY=dy
+    }
+    @Synchronized fun consume(): InputFrame {
+        val frame=InputFrame(moveX,moveY,lookX,lookY,jumpQueued,interactQueued,sprintHeld)
+        lookX=0f; lookY=0f; jumpQueued=false; interactQueued=false
+        return frame
+    }
+    @Synchronized fun joystick(): Pair<Float,Float> = moveX to moveY
+}
