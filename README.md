@@ -17,7 +17,7 @@ soń brauzerde `http://localhost:8000` ashıń. `file://` arqalı ashılmaydı: 
 - WASD / baǵdar kiltleri — júriw
 - SHIFT — tez júriw
 - SPACE — sekiriw
-- E yamasa «Ámel» — imaratqa kiriw/shıǵıw, NPC menen sóylesiw, mashinaǵa miniw
+- E yamasa «Ámel» — imaratqa kiriw/shıǵıw, NPC menen sóylesiw, mashinaǵa miniw, sawdagar menen dúkan ashıw
 - V — mashinadan túsip qalıw
 - G — oyın ishindegi policiya waqıyasın baslaw
 - F — policiya uslaw sinawı
@@ -46,6 +46,7 @@ OSM derekleri © OpenStreetMap contributors, ODbL 1.0. Attribution hám share-al
 - Imarat ishindegi bólimler procedurally generaciya etiledi; olar real úy ishiniń skanı emes.
 - Jayaý NPC hám sawda xızmetkerleri OSM building/POI koordinataları átirapında payda boladı.
 - Park mashinalar hám ambient traffic OSM jol poliliniyaları boyınsha jaylastırıladı. Traffic házir bir jol segmenti boyınsha alǵa-artqa júredi; bul tolıq jol grafı emes.
+- Sawdagarlar menen dúkan ashıladı: suw, nan, dárilik qutı, janılǵı kanistrı hám karta satıp alıw; wallet UZS menen esaplanadı. Tapsırma sıylıqları qarjı qosadı, inventory hám tranzakciyalar local save ishinde saqlanadı.
 - Tapsırmalar hám GPS baǵdarı atı bar OSM noqatlarına baylanadı. GPS baǵdarı júklengen jol torında A* algoritmi negizindegi jol izlewdi qollanadı; jol grafı jetispegen yamasa noqat jol torınan alıs bolsa, oyın jalǵan jol sızbaydı. Oyın progressi, player ornı hám tapsırma avtomat saqlanadı.
 
 ## Házirgi sheklewler
