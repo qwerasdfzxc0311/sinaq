@@ -59,6 +59,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0x553A4B4B; canvas.drawCircle(cx,cy,radius,paint)
         paint.color=0x99DCE9DE.toInt(); canvas.drawCircle(cx+mx*radius*.72f,cy-my*radius*.72f,radius*.34f,paint)
         drawMiniMap(canvas,w-82f*d,153f*d,58f*d)
+        if(!settingsOpen && !spacePanelOpen) drawWeatherEffects(canvas,w,h,d)
         if(GameTelemetry.choicePrompt.isNotEmpty()) drawChoicePanel(canvas,w,h,d)
         if(GameTelemetry.dialogueVisible) drawDialoguePanel(canvas,w,h,d)
         else if(GameTelemetry.missionPrompt.isNotEmpty()) drawMissionPrompt(canvas,w,h,d)
@@ -79,6 +80,33 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         canvas.drawText("KAMERA: OŃ JAQTA SÚYREŃ",w*.397f,h-18f*d,paint)
         if(settingsOpen) drawSettingsPanel(canvas,w,h,d) else if(spacePanelOpen) drawSpacePanel(canvas,w,h,d)
         if(!settingsOpen && !spacePanelOpen) postInvalidateOnAnimation()
+    }
+    private fun drawWeatherEffects(canvas:Canvas,w:Float,h:Float,d:Float) {
+        val weather=GameTelemetry.weatherLabel
+        if(weather!="QAR" && weather!="JAŃBIR" && weather!="BORAN") return
+        val phase=GameTelemetry.weatherAnimationSeconds
+        val count=if(weather=="QAR")34 else if(weather=="JAŃBIR")52 else 24
+        paint.style=Paint.Style.STROKE
+        for(i in 0 until count) {
+            val seed=i.toFloat()
+            val x=((seed*97f+phase*(if(weather=="QAR")18f else 95f))%w)
+            val y=((seed*53f+phase*(if(weather=="QAR")42f else 310f))%h)
+            when(weather) {
+                "QAR" -> {
+                    paint.style=Paint.Style.FILL; paint.color=0xBFEAF5FF.toInt()
+                    canvas.drawCircle(x,y,(1.0f+(i%3)*.45f)*d,paint)
+                }
+                "JAŃBIR" -> {
+                    paint.style=Paint.Style.STROKE; paint.strokeWidth=1.2f*d; paint.color=0x997CC6E8.toInt()
+                    canvas.drawLine(x,y,x-3f*d,y+10f*d,paint)
+                }
+                else -> {
+                    paint.style=Paint.Style.STROKE; paint.strokeWidth=1.4f*d; paint.color=0x667B8A8C.toInt()
+                    canvas.drawLine(x,y,x-8f*d,y+1.5f*d,paint)
+                }
+            }
+        }
+        paint.style=Paint.Style.FILL
     }
     private fun drawDialoguePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
         val left=w*.30f; val top=h*.56f; val right=w*.75f; val bottom=h*.77f
@@ -358,6 +386,7 @@ object GameTelemetry {
     @Volatile var weatherLabel:String="ASHIQ"
     @Volatile var orbitDay:Double=0.0
     @Volatile var moonIllumination:Float=0f
+    @Volatile var weatherAnimationSeconds:Float=0f
     @Volatile var stamina:Float=100f
     @Volatile var speedKmh:Int=0
     @Volatile var playerX:Float=0f
