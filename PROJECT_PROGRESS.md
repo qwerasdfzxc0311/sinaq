@@ -161,3 +161,26 @@ This section supersedes older 2026-12-07 notes that said the regional manifest w
 - geoBoundaries source geometry represents 2017 and is not a legal cadastral determination.
 - OSM is not complete everywhere; absence of a mapped feature does not prove that a real-world feature does not exist.
 - Building interiors are generated; entry points are approximations from footprint edges.
+
+
+## 2026-12-08: Full regional data build completed and validated
+- [x] Regional build workflow run 48010375606 completed successfully and committed the refreshed dataset. Manifest status: `ready`.
+- [x] 13,566 chunks; 80,179,450 bytes of chunk JSON; largest chunk 1,651,148 bytes.
+- [x] 61,784 road records (41,025 unique OSM IDs).
+- [x] 169,340 building records (166,193 unique OSM IDs).
+- [x] 11,514 waterway records (4,574 unique OSM IDs).
+- [x] 4,830 water-area polygon records (843 unique OSM IDs).
+- [x] 12,964 place/POI points, including 7,662 named places in the searchable index.
+- [x] Data files are sharded by x-coordinate under `data/world/chunks/<x>/`; the root folder no longer contains thousands of chunk files.
+- [x] Full validation passed: chunk IDs/files, manifest counts, coordinate bounds and POI index coverage. Machine report: `data/world/VALIDATION_REPORT.json`.
+- [x] Source provenance includes PBF SHA-256, boundary ID/year/licence, boundary SHA-256 and build timestamp.
+- [x] Added polygonal OSM shops/services/landmarks and mapped water areas to the build pipeline; runtime renders flat streamed ground tiles and water-area surfaces.
+- [x] Added multilingual alternate POI names; destination search can match alternate local-language names.
+- [x] Added perimeter-based approximate building entry points, player-vs-building collision, deduplicated building anchors and cached geographic anchors.
+- [x] NPC merchants/citizens, parked vehicles, ambient traffic and mission targets use imported OSM geographic anchors.
+- [x] Game startup HUD reports regional chunk/feature counts and updates the nearest settlement label from the imported POI index.
+- [x] GitHub quality checks passed after the regional startup syntax fix (run 48010715024; PR check 48010721107 also passed).
+- [ ] Browser runtime, WebGL visual coverage and Android/Samsung device testing remain unverified.
+- [ ] Terrain elevation is still flat: no Copernicus DEM terrain, Aral seabed elevation or Ustyurt relief has been integrated.
+- [ ] Traffic follows individual OSM road segments, not a connected route graph; vehicle physics, junction logic and road-lane rules remain incomplete.
+- [ ] OSM building entry points are estimated from footprint edges; interiors are generated and are not surveyed real floor plans.
