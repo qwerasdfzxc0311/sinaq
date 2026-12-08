@@ -84,3 +84,24 @@ Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-
 - Roads/buildings/places come from OpenStreetMap via Geofabrik; OSM coverage is incomplete in some rural areas.
 - A building centroid is only an approximate entry anchor; OSM does not provide private door locations or room plans.
 - Road polyline following is not yet a connected road-network route planner.
+
+
+## 2026-12-08: First real Karakalpakstan OSM dataset generated
+- [x] Downloaded Geofabrik Uzbekistan OSM PBF in GitHub Actions; checksum and build timestamp stored in `data/world/SOURCE_PROVENANCE.md`.
+- [x] Downloaded geoBoundaries gbOpen UZB ADM1 metadata and full GeoJSON; selected the Karakalpakstan feature and clipped the OSM PBF to that boundary.
+- [x] Exported roads, buildings, waterways and place/POI features to GeoJSON and generated 2 km regional chunks.
+- [x] Committed generated data to `realistic-nukus-world-foundation`; `data/world/manifest.json` now has `status: ready`.
+- [x] Current manifest: 10,632 chunk files (~72.1 MB total); chunk-fragment counts: 61,784 roads, 169,339 buildings, 11,514 waterways, 7,309 places. These are per-chunk clipped feature records, not guaranteed unique source-object counts.
+- [x] Spot-checked `chunk-0_0.json` for Nukus: 834 road records, 2,960 building records, 33 waterways and 694 place/POI records. The place index includes Nókis and named local facilities/shops, including pharmacies, post office, cafés and a police facility.
+- [x] Verified generated files and provenance are present on the feature branch; source PBF and boundary checksums are recorded.
+- [x] Regional rendering now merges road, water and building geometry per chunk to reduce mobile draw calls.
+- [x] When the regional dataset loads, the old artificial terrain undulation/dunes are removed and replaced with a flat provisional ground plane so OSM roads/buildings do not intersect fake hills.
+- [x] Vehicle mode now pauses on-foot movement and updates the camera after the vehicle position, avoiding character movement fighting the car controls.
+- [ ] Browser runtime and Samsung S22 Ultra runtime/FPS/memory tests are not yet performed.
+- [ ] Terrain elevation/DEM, lane-aware road graph routing, collision and traffic rules, accurate building door anchors and full region-wide mission routing remain open.
+
+### Actual source provenance
+- Build generated at 2026-12-08T07:03:56Z.
+- Geofabrik PBF SHA-256: `50bae786533de1e78de33684161e243808ff3c0431aca8b26c4fa8b9cdfd7c5b`.
+- geoBoundaries boundary ID: `UZB-ADM1-4885205`; represented year: 2017; licence: ODbL 1.0.
+- Boundary GeoJSON SHA-256: `c71fc3cb16cde4cbaa32b1f2a3f7a9e4dcf7da624ebc818bf51de6e210fd948a`.
