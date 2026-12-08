@@ -1,0 +1,66 @@
+# SINNAQ Native Android Development Status
+
+Updated: 2026-12-08
+Repository: qwerasdfzxc0311/sinaq
+Primary branch: android-native-game
+Primary deliverable: installable Android APK (Kotlin + OpenGL ES 3). No WebView/HTML runtime.
+
+## Product architecture
+- Native Android Activity, landscape immersive mode and GLSurfaceView/OpenGL ES 3 renderer.
+- Local offline world ZIP archive with SHA-256 verification; no server/CDN required at runtime.
+- Browser/Three.js code is a separate reference prototype and is not the shipping product.
+
+## World data
+- 13,566 regional 2 km chunks.
+- 61,784 road features; 169,340 building footprints; 11,514 waterways; 4,830 water areas; 12,964 place features.
+- 7,662 named places/POIs in places-index.json.
+- Copernicus DEM GLO-90 DSM.
+- 17 administrative units: Amudaryo, Beruniy, Bo‘zatov, Chimboy, Ellikqal’a, Kegeyli, Mo‘ynoq, Nukus city, Nukus district, Qanliko‘l, Qo‘ng‘irot, Qorao‘zak, Shumanay, Taxiatosh, Taxtako‘pir, To‘rtko‘l and Xo‘jayli.
+- OSM ODbL 1.0 attribution and boundary dataset CC BY 4.0 provenance are packaged. Boundaries are reference data, not a legal/cadastral survey.
+
+## Implemented native systems
+- Third-person movement, jump, sprint, touch joystick and camera drag.
+- Native terrain, roads, building shells, water geometry and district boundary lines.
+- ZIP-backed chunk index, SHA-256 integrity, nearby chunk selection and streaming.
+- Polygon-aware building collision and triangulation.
+- Native A* road graph, route line and minimap.
+- Basic vehicle dynamics and interaction.
+- Pedestrian/hostile NPC foundations, melee combat, health and damage.
+- Ten-chapter, thirty-step campaign with dialogue, player choices and story flags.
+- Native local save data for player, mission, vehicle and story state.
+
+## Verified CI and APK
+- Run #14 (48029225174): SUCCESS, native unit tests, APK build and artifact upload.
+- Run #17 (48029557375): SUCCESS, native unit tests, APK build and artifact upload.
+- Artifact #17: SINNAQ-native-debug-apk; APK 2,034,683 bytes; SHA-256 46150b12b979db41c62a0504f80fdd5e35159d6ce9b5bb329fbcfe896f1c3b47; source commit 57c5e2eaeac1f177b8e8c809d5d11a90ed54da2b.
+- Run #180 (48042590033): asset validation, boundary build, full offline world archive, JVM tests and APK assembly succeeded; emulator smoke test was in progress at last check. Final result and artifact upload not yet confirmed.
+- Changes after run #180: deterministic hostile spawn planner and global player damage cooldown. They require a subsequent CI run.
+
+## Current-session implementation
+### Global district-aware mission targeting
+- Added WorldDataStore.readPlaceIndex() to read/cache the complete 7,662-entry offline POI index from the world ZIP.
+- GameRenderer now maps global POIs to the 17 district polygons and uses them for mission target selection instead of restricting missions to currently loaded chunk POIs.
+- MissionPoi stores its district; NativeMissionCatalog assigns the campaign route through all 17 administrative units.
+- DistrictBoundaryIndex now uses bounding boxes and chooses the smallest containing polygon when city/district geometries overlap.
+- Emulator test asserts global POI count >= 7,000 and that chapter 1 targets Nukus city.
+- Commits: 188c99241855aa81303363154a802326c1b99af8; 2c5e14864f4e68d7e6cc01deb5cc9cd7bbd96142; 9063819d59eda4047d28e863c8d9178757a2b328; 8dc4fddfcace878bdc9ed31fd170c1e4e3c1dd80; 8bf8c0ef4feed823bf3805e40d50a396650bd616; 700eaa9abbdadee1e28f380e2ad5fb1f9a876d54; f0ae56dcdcba86f8a10cac5ca98db865090e4577; ef48bf962f8a62c23e304069b5c20044570795aa; 04bc20406f230b67b90530c99bfdcd197c8e4dc0; fb2d831c9cdd008793390c74e73336eed5498d5e.
+### Combat reliability
+- Added HostileSpawnPlanner with deterministic open-ground fallback when local OSM road vertices are sparse.
+- Added unit tests for fallback count, collision rejection and blocked terrain.
+- Added global player damage cooldown to prevent multiple hostiles dealing damage in one frame.
+- Commits: 1a8bf9c90dc6833ecaf598010108cfacd9969bc3; 2d9ed85ccb08a9cacc5c7dc55cbf47347bc3190d; 325969f500016122434c22f88cd574dacf9967d5; 1708d835af309ad422d2214948d5ce188084498f.
+
+## Known limitations
+This is an early native playable foundation, not a completed GTA-scale game. Buildings are extruded OSM footprints, pedestrians are simple local walkers, hostiles have basic chase behavior, combat is melee-only, and vehicle physics are simplified. Full interiors, ranged weapons, police/faction systems, cinematic cutscenes, audio, detailed character/vehicle models, traffic rules and sustained mobile profiling remain incomplete.
+Chunk parsing and geometry rebuilding currently happen synchronously in the OpenGL render path during streaming and may cause frame-time spikes. This is the next major performance task.
+
+## Next actions
+1. Confirm run #180 emulator test and APK artifact upload.
+2. Confirm CI for combat fallback and damage cooldown.
+3. Validate district mission targets and remote chunk loading during a full campaign route.
+4. Move chunk reading/parsing and geometry construction off the GL thread; keep GPU buffer upload on GL thread.
+5. Add pedestrian routing/schedules, traffic, vehicle collision/parking/garage, ranged combat, police/wanted systems, building interiors, cinematic/audio.
+6. Run physical Samsung Galaxy S22 Ultra tests: install, airplane-mode startup, touch, save persistence, all-district travel, FPS, RAM and thermal stability.
+
+## Release rule
+Do not merge PR #2 or call the game release-ready until current native CI, emulator tests, APK artifact verification and physical Samsung device QA are complete. Never invent missing geographic data or underwater Aral bathymetry.
