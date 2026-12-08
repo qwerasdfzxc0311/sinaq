@@ -329,6 +329,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             if(missionTargetId!=null && savedTarget==null) missionTargetId=null
             if(savedTarget!=null) {
                 missionTarget=WorldProjection.LocalPoint(savedTarget.x,savedTarget.z)
+                GameTelemetry.targetX=savedTarget.x; GameTelemetry.targetZ=savedTarget.z
+                GameTelemetry.routeDistanceMeters=hypot(savedTarget.x-player.x,savedTarget.z-player.z)
+                GameTelemetry.routeMode="DIR"
                 GameTelemetry.missionTargetDistrict=savedTarget.district ?: ""
             }
             GameTelemetry.missionPoiCount=missionPois.size
@@ -360,6 +363,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(selected!=null) {
             missionTarget=WorldProjection.LocalPoint(selected.x,selected.z)
             missionTargetId=selected.id
+            GameTelemetry.targetX=selected.x; GameTelemetry.targetZ=selected.z
+            GameTelemetry.routeDistanceMeters=hypot(selected.x-player.x,selected.z-player.z)
+            GameTelemetry.routeMode="DIR"
             GameTelemetry.missionPoiCount=missionPois.size
             GameTelemetry.missionTargetDistrict=selected.district ?: "District data unavailable"
             visitedMissionPoiIds.add(selected.id)
