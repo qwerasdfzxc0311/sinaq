@@ -115,7 +115,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.seasonLabel=climate.season
         GameTelemetry.weatherLabel=weather.label
         ambientLight=.16f+.84f*daylight
-        GLES20.glClearColor((.018f+.30f*daylight),(.025f+.48f*daylight),(.075f+.57f*daylight),1f)
+        val cloudFactor=if(weather.label=="JAŃBIR") .82f else if(weather.label=="QAR") .90f else if(weather.label=="SHAŃ") .76f else 1f
+        GLES20.glClearColor((.018f+.30f*daylight)*cloudFactor,(.025f+.48f*daylight)*cloudFactor,(.075f+.57f*daylight)*cloudFactor,1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val groundY=terrainAt(player.x,player.z)
         val playerY=groundY+verticalOffset
