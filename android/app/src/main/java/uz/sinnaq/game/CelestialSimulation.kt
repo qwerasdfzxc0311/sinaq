@@ -87,6 +87,10 @@ object SolarSystem {
     }
 
     fun position(body:CelestialBody,gameDay:Double):OrbitalPosition {
+        val elements=listOf(body.orbitRadiusAu,body.orbitalPeriodDays,body.phaseRadians,body.eccentricity,
+            body.inclinationDegrees,body.longitudeAscendingNodeDegrees,body.argumentPeriapsisDegrees)
+        if(elements.any { !it.isFinite() } || body.orbitRadiusAu<=0.0 || body.orbitalPeriodDays<=0.0 ||
+            body.eccentricity !in 0.0..<1.0) return OrbitalPosition(0.0,0.0,0.0)
         val day=if(gameDay.isFinite())gameDay else 0.0
         val mean=body.phaseRadians+2.0*PI*day/body.orbitalPeriodDays
         val eccentricAnomaly=solveEccentricAnomaly(mean,body.eccentricity) ?: return OrbitalPosition(0.0,0.0,0.0)
