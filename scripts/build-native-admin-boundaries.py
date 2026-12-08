@@ -174,7 +174,6 @@ output = {
         "ADM2": SOURCES["ADM2"],
         "citation": "Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLOS ONE 15(4): e0231866.",
     },
-    "parentBoundary": parent,
     "features": selected,
 }
 target = OUT / "karakalpakstan-admin2.geojson"
@@ -192,4 +191,15 @@ provenance = {
 (OUT / "ADMIN_BOUNDARY_PROVENANCE.json").write_text(
     json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
 )
+attribution_file = OUT / "ATTRIBUTION.txt"
+existing_attribution = attribution_file.read_text(encoding="utf-8") if attribution_file.exists() else ""
+boundary_credit = (
+    "\nAdministrative boundaries: geoBoundaries, Uzbekistan ADM2 (2020), "
+    "upstream OCHA ROCCA, CC BY 3.0 IGO; geoBoundaries release commit 9469f09. "
+    "ADM1 parent-name reference: geoBoundaries Uzbekistan ADM1 (2017), "
+    "OpenStreetMap/Wambacher, ODbL 1.0; parent geometry is not redistributed. "
+    "Citation: Runfola et al. (2020), PLOS ONE 15(4): e0231866.\n"
+)
+if "geoBoundaries, Uzbekistan ADM2" not in existing_attribution:
+    attribution_file.write_text(existing_attribution.rstrip() + boundary_credit, encoding="utf-8")
 print(json.dumps(provenance, ensure_ascii=False, indent=2))
