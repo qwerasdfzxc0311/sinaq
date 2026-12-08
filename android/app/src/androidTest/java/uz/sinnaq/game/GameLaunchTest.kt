@@ -33,6 +33,8 @@ class GameLaunchTest {
         assertTrue(GameTelemetry.worldLoaded)
         assertTrue(GameTelemetry.loadedRoads>3000)
         assertTrue(GameTelemetry.loadedBuildings>9000)
+        assertTrue(GameTelemetry.availableWorldChunks>10000)
+        assertTrue(GameTelemetry.loadedWorldChunks>0)
     }
 
     @Test fun includesOfflineNukusMapAsset() {
