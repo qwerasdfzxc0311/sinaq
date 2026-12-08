@@ -17,6 +17,10 @@ object CombatEngine {
     }
     fun cooldownReady(nowSeconds:Float,lastAttackSeconds:Float,cooldownSeconds:Float=.65f):Boolean =
         nowSeconds-lastAttackSeconds>=cooldownSeconds
+    fun damageWindowReady(nowSeconds:Float,lastDamageSeconds:Float,invulnerabilitySeconds:Float=.85f):Boolean =
+        nowSeconds.isFinite() && lastDamageSeconds.isFinite() && invulnerabilitySeconds.isFinite() &&
+            invulnerabilitySeconds.coerceIn(.1f,3f)>=0f && nowSeconds-lastDamageSeconds>=invulnerabilitySeconds.coerceIn(.1f,3f)
+
     fun applyDamage(currentHealth:Int,damage:Int):Int =
         (currentHealth-max(0,damage)).coerceAtLeast(0)
 }
