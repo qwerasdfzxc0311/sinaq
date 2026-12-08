@@ -64,3 +64,14 @@ Chunk parsing and geometry rebuilding currently happen synchronously in the Open
 
 ## Release rule
 Do not merge PR #2 or call the game release-ready until current native CI, emulator tests, APK artifact verification and physical Samsung device QA are complete. Never invent missing geographic data or underwater Aral bathymetry.
+
+
+## Follow-up native gameplay and navigation work — 2026-12-08
+
+- Added `HostileSpawnPlanner`: combat encounters first use valid road vertices, then deterministic open-ground fallback points when remote OSM road data is sparse. Building collision is checked and duplicate spawn points are rejected.
+- Added unit tests for fallback count, collision rejection and fully blocked terrain.
+- Added a shared player damage invulnerability window. Multiple nearby enemies can no longer remove several health hits in the same render frame.
+- Added a minimap target-bearing line and explicit `ROAD` versus `DIR` state. When the currently loaded local road graph cannot connect a long-distance mission target, the UI shows a direction indicator rather than drawing a false road route.
+- Saved mission targets are reconciled against the new global POI index on load; legacy target IDs are discarded and reselected safely if they cannot be found.
+- Commits: `1a8bf9c90dc6833ecaf598010108cfacd9969bc3`, `2d9ed85ccb08a9cacc5c7dc55cbf47347bc3190d`, `325969f500016122434c22f88cd574dacf9967d5`, `1708d835af309ad422d2214948d5ce188084498f`, `c8f474fc8c726f6341842deb447eca11946b894f`, `0b0b1e4b4577bd72f26de22e44092da3460e0d24`, `bf15121b86b83a7175b774b027951b7eb241c66e`, `a4ad935b00ead7e5efa9734c0d05e1744695ba6e`.
+- These changes are newer than run #180 and must be validated by the next native CI run. The native workflow allows a running job to finish; newer pending runs may replace older pending runs in the same concurrency group.
