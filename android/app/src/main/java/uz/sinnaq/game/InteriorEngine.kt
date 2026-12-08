@@ -71,7 +71,7 @@ object InteriorEngine {
                 val (name,wh,depth)=selected[index%selected.size]
                 val column=index%4
                 val row=index/4
-                val x=-4.0f+column*2.65f+shift*.35f
+                val x=if(row==4) listOf(-4.2f,-3.2f,3.2f,4.2f)[column] else -4.0f+column*2.65f+shift*.35f
                 val z=-3.55f+row*1.62f
                 val (width,height)=wh
                 val palette=when(name) {
