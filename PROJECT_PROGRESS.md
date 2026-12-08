@@ -222,3 +222,10 @@ This section supersedes older 2026-12-07 notes that said the regional manifest w
 - [x] Added responsive shop UI and wallet HUD.
 - [x] Added automated economy tests for purchases, insufficient funds, mission rewards and save restoration; GitHub quality checks passed (run 48021525589).
 - [ ] Inventory items are tracked and purchasable; consuming items, player health/stamina, vehicle fuel consumption and repair service remain future gameplay systems.
+
+
+## 2026-12-08: NPC and vehicle animation pass
+- [x] Added visible arm/leg swing cycles to roaming citizens and merchants.
+- [x] Added rolling wheel animation to player-driven and ambient traffic vehicles.
+- [x] Added automated syntax coverage for the new economy engine and its purchase/save tests.
+- [ ] Full skeletal animation, vehicle suspension, steering wheel animation, wheel collision and damage remain unimplemented.
