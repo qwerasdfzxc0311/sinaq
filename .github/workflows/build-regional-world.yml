@@ -48,7 +48,7 @@ jobs:
       - name: Clip OSM and export game features
         run: |
           osmium extract --strategy=smart -p .world-build/karakalpakstan-boundary.geojson -o .world-build/karakalpakstan.osm.pbf .world-build/uzbekistan-latest.osm.pbf
-          osmium tags-filter .world-build/karakalpakstan.osm.pbf w/highway w/building w/waterway r/building r/waterway n/place n/amenity n/shop n/tourism -o .world-build/selected.osm.pbf
+          osmium tags-filter .world-build/karakalpakstan.osm.pbf w/highway w/building w/waterway w/amenity w/shop w/tourism w/leisure w/office r/building r/waterway r/amenity r/shop r/tourism r/leisure r/office n/place n/amenity n/shop n/tourism n/leisure n/office n/public_transport n/railway -o .world-build/selected.osm.pbf
           osmium export .world-build/selected.osm.pbf -o .world-build/karakalpakstan.geojson
       - name: Build clipped 2 km chunks
         run: |
