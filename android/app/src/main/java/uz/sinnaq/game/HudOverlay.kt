@@ -177,7 +177,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         canvas.drawText("QUYOSH SISTEMASI",left+20f*d,top+31f*d,paint)
         paint.textSize=9f*d; paint.isFakeBoldText=false; paint.color=0xFF9FB6D1.toInt()
         canvas.drawText("Sxematik orbital ko'rinish · 1 sutka = 24 daqiqa · bosib yopish",left+20f*d,top+48f*d,paint)
-        val cx=w*.5f; val cy=h*.43f; val maxR=min(w*.34f,h*.29f)
+        val cx=w*.5f; val cy=h*.43f; val maxR=min(w*.34f,h*.29f).toDouble()
         paint.style=Paint.Style.STROKE; paint.strokeWidth=1f*d; paint.color=0x553D6387
         SolarSystem.bodies().forEach { body ->
             val radius=(kotlin.math.ln(1.0+body.orbitRadiusAu)/kotlin.math.ln(31.11)*maxR).toFloat()
