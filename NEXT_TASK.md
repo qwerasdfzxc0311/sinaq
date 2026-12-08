@@ -53,3 +53,37 @@ Browser/Three.js remains a separate reference branch: `realistic-nukus-world-fou
 
 ## Accuracy constraints
 OSM coverage is not guaranteed complete. District polygons are reference boundaries, not a 2026 cadastral/legal survey. Copernicus GLO-90 is a DSM, not bare-earth survey. No Aral seabed bathymetry exists; never fabricate seabed elevation. Missing villages, roads, buildings or interiors must not be represented as verified real-world data.
+
+
+## Product acceptance target clarified — 2026-12-08
+
+The product is NOT merely an offline map viewer. Offline capability is a reliability feature; the primary deliverable is a fully playable, large-scale, open-world native Android game. Its movement freedom, systemic depth and presentation should be benchmarked against modern open-world action games such as GTA 6, without claiming parity until independently demonstrated.
+
+### World fidelity and scale
+- Preserve the complete Karakalpakstan region as one connected playable world. Do not replace it with a small Nukus-only map or shrink geographic coverage to improve frame rate.
+- Use real, attributable geographic source data for district boundaries, roads, settlements, building footprints, waterways and elevation. Clearly distinguish sourced geometry from designed/procedural additions.
+- Include Nukus, all 16 districts, Mo‘ynoq and the Aral region, Ustyurt and inter-district road travel. Stream world tiles/regions with stable transitions and no invisible walls at chunk edges.
+- Build a living world layer on top of geography: traversable streets, accessible selected buildings/interiors, landmarks, traffic, pedestrian areas and points of interest. OSM building footprints alone do not count as finished buildings or interiors.
+- Never invent real-world roads, settlements, building interiors, bathymetry or elevation and label them as verified. Procedural game content must be visibly treated as fictional/gameplay content.
+
+### Playability and systemic acceptance
+- Seamless third-person movement with responsive acceleration, stopping, turning, jumping, sprinting, collision and camera control.
+- Drivable vehicles with believable steering, suspension/road response, braking, reverse, collisions, enter/exit, parking, garages and persistence.
+- NPCs with navigation, schedules/states, reactions, dialogue/interactions and crowd-distance LOD.
+- Mission system with objectives, branching choices, fail/retry states, world-state changes and persistent progress; missions must work when the player is far from the currently loaded region.
+- Combat and threat systems with readable feedback, AI perception/chase/cover or retreat behaviours, health/damage cooldowns, equipment and later police/faction response.
+- Buildings with entrances, door transitions and interiors; not every OSM footprint must be enterable, but selected important buildings must be fully playable.
+- Day/night, weather, audio, animation, UI/map/GPS, inventory and save/load must be integrated into the same game state rather than isolated mock screens.
+
+### Visual and performance acceptance
+- Replace the current flat unlit single-colour shader and primitive-only presentation with a real material/lighting pipeline: textured terrain, terrain normals, sky/fog, directional lighting, shadows, material variation, detailed building facades/roofs, animated character/vehicle meshes and readable environment props.
+- Use LOD, frustum/distance culling, instancing/batching, background CPU parsing/mesh generation and GL-thread-only GPU uploads. Do not reduce geographic coverage to hide performance problems.
+- Profile sustained travel across multiple districts on the target Samsung Galaxy S22 Ultra class device. Record FPS/frame-time percentiles, memory, thermal throttling, chunk load latency and missing-chunk counts.
+- Provide scalable graphics settings and graceful fallback quality while preserving world size, mission logic and core gameplay.
+
+### Mandatory verification gates for every milestone
+1. JVM unit tests for movement, vehicle dynamics, collision, mission progression, save/load, NPC navigation and streaming.
+2. Android emulator launch and interaction tests; test remote mission-target chunk loading and district transitions, not only initial Nukus launch.
+3. Build and upload APK from the exact tested commit; record commit SHA, artifact size and SHA-256.
+4. Physical-device QA before release: install, offline/online launch, touch controls, long-distance driving, save/restart, heat, memory and frame-time stability.
+5. Do not call the game complete, realistic, GTA 6-equivalent or release-ready while any required system is only a placeholder, static mesh or untested prototype.
