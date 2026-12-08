@@ -38,13 +38,17 @@ public final class GameLaunchTest {
                 + "const r=await fetch('./data/world/manifest.json');"
                 + "const m=await r.json();"
                 + "const t=await import('three');"
+                + "const deadline=Date.now()+28000;"
+                + "while(window.__SINNAQ_BOOT__?.state==='starting'&&Date.now()<deadline)"
+                + "await new Promise(resolve=>setTimeout(resolve,150));"
+                + "const boot=window.__SINNAQ_BOOT__||{state:'missing'};"
                 + "const c=document.getElementById('game-canvas');"
                 + "const gl=c&&(c.getContext('webgl2')||c.getContext('webgl'));"
                 + "NativeTest.report(JSON.stringify({ok:r.ok,chunks:(m.chunks||[]).length,"
-                + "three:t.REVISION,canvas:!!c,webgl:!!gl}));"
+                + "three:t.REVISION,canvas:!!c,webgl:!!gl,boot}));"
                 + "}catch(e){NativeTest.report('ERROR:'+String(e&&e.stack||e));}})();";
-        target.postDelayed(() -> target.evaluateJavascript(script, null), 2500);
-        assertTrue("Game assets did not report back within 35 seconds",
+        target.postDelayed(() -> target.evaluateJavascript(script, null), 1800);
+        assertTrue("Game startup did not report back within 35 seconds",
                 bridge.latch.await(35, TimeUnit.SECONDS));
         String raw = bridge.result.get();
         assertNotNull(raw);
@@ -55,6 +59,11 @@ public final class GameLaunchTest {
         assertEquals("160", result.getString("three"));
         assertTrue("Game canvas must exist", result.getBoolean("canvas"));
         assertTrue("WebGL must be available on the emulator", result.getBoolean("webgl"));
+        JSONObject boot = result.getJSONObject("boot");
+        assertEquals("Game must finish its startup path", "ready", boot.getString("state"));
+        assertTrue("Regional offline world must be enabled in APK", boot.getBoolean("regionalEnabled"));
+        assertTrue("At least one real regional chunk must load", boot.getInt("loadedChunks") > 0);
+        assertTrue("World chunk index must be retained", boot.getInt("totalChunks") > 0);
         activity.runOnUiThread(activity::finish);
     }
 }
