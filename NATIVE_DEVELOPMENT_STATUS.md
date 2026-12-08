@@ -87,3 +87,12 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Commits: `8a55d51b183bd5cfaaa3f43d3944978ea454255a`, `a4f6690417fc59c5dfb1c53494d95b1307310522`, `eeeafb0ea918e5800331ad3dc5c0b41c64a10014`, `14747d934296b88081ff3016cc677bf676f8cef1`.
 - The background reader moves ZIP file I/O off the GL thread, but JSON parsing, geometry construction and GPU uploads are still synchronous. A further background geometry build/GL upload queue remains necessary for stable long-distance streaming.
 - Latest native run #180 still had its emulator smoke-test step in progress at last check. Later commits and the new district-coverage CI step require the subsequent native run; do not mark them tested until then.
+
+
+## Emulator CI timeout safeguards — 2026-12-08
+
+- The full-region run #180 (`48042590033`) has remained in the Android emulator smoke-test step beyond the expected startup window; the step has not returned a final conclusion or artifact upload. It is not marked as passed.
+- Increased the emulator startup wait inside `GameLaunchTest.kt` from 30s to 90s to account for first-time full-region ZIP verification, POI mapping and native geometry initialization.
+- Added a 15-minute timeout to the emulator CI step and a 30-minute overall Android job timeout so future runs cannot hang indefinitely.
+- Commits: `27399cca4dd6e53bf1e84fcf85236330c8d30025`, `86a60e83f7fbb6a248229eb605e7031e5c784b4b`.
+- Native Actions run #197 (`48044625003`) is pending against the timeout-adjusted workflow and latest source. It should be checked after the older run #180 concludes.
