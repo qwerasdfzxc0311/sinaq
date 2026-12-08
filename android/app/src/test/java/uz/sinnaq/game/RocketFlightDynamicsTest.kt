@@ -35,6 +35,23 @@ class RocketFlightDynamicsTest {
         assertTrue(result.thrustNewtons<=vehicle.thrustNewtons)
     }
 
+    @Test fun engineStopsProvidingThrustWhenPropellantRunsOutMidFrame() {
+        val lowFuel=RocketState(fuelKg=.001)
+        val result=RocketFlightDynamics.step(vehicle,lowFuel,1.0,0.0,.25)!!
+        assertEquals(0.0,result.state.fuelKg,1e-12)
+        assertEquals(0.0,result.state.altitudeMeters,1e-9)
+        assertEquals(RocketPhase.LANDED,result.state.phase)
+        assertTrue(result.thrustNewtons<vehicle.thrustNewtons)
+    }
+
+    @Test fun oversizedFrameDeltaIsCappedToQuarterSecond() {
+        val initial=RocketState(fuelKg=8000.0)
+        val capped=RocketFlightDynamics.step(vehicle,initial,1.0,0.0,.25)!!
+        val oversized=RocketFlightDynamics.step(vehicle,initial,1.0,0.0,5.0)!!
+        assertEquals(capped.state.altitudeMeters,oversized.state.altitudeMeters,1e-9)
+        assertEquals(capped.state.fuelKg,oversized.state.fuelKg,1e-9)
+    }
+
     @Test fun invalidVehicleOrStateIsRejected() {
         assertNull(RocketFlightDynamics.step(vehicle.copy(dryMassKg=0.0),RocketState(fuelKg=8000.0),1.0,0.0,.1))
         assertNull(RocketFlightDynamics.step(vehicle,RocketState(fuelKg=Double.NaN),1.0,0.0,.1))
