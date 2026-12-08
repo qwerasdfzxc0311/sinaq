@@ -43,7 +43,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         canvas.drawText("${GameTelemetry.speedKmh} km/soat",w-155f*d,55f*d,paint)
         paint.color=0xFFB8D6C5.toInt(); paint.textSize=9f*d
         canvas.drawText("${GameTelemetry.fps}FPS · ${GameTelemetry.frameTimeMs.toInt()}ms · ${GameTelemetry.heapMb}MB",w-155f*d,74f*d,paint)
-        val (mx,my)=input.joystick(); val cx=w*.18f; val cy=h*.78f; val radius=w*.105f
+        val (mx,my)=input.joystick(); val cx=w*.18f; val cy=h*.78f; val radius=w*.105f*GameSettings.joystickSize
         paint.color=0x553A4B4B; canvas.drawCircle(cx,cy,radius,paint)
         paint.color=0x99DCE9DE.toInt(); canvas.drawCircle(cx+mx*radius*.72f,cy-my*radius*.72f,radius*.34f,paint)
         drawMiniMap(canvas,w-82f*d,153f*d,58f*d)
