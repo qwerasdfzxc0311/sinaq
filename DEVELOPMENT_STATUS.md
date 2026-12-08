@@ -84,3 +84,33 @@ Next: inspect the DEM generation pipeline for row/column orientation; then add r
 - Regional manifest currently has 13,566 chunk records. All chunk JSON and place index are included in the asset copy; this makes APK size/build duration a key verification point.
 - Build run `48031272947` (#4) was still in progress at the time of this update. Do not mark APK built until the workflow finishes, artifact exists and is downloadable.
 - This is the native Android packaging foundation, not yet a device-tested release. Samsung device installation, WebGL rendering, touch controls, memory/FPS, offline boot and save persistence remain to be verified.
+
+
+## Android installable game clarification — 2026-12-08
+
+The intended deliverable is an installable Android game package (APK), not a browser-only HTML deliverable. The current architecture keeps the Three.js gameplay code as bundled local assets inside a native Android Activity/WebView host. The APK itself is a native Android application package with launcher entry point, immersive mode, hardware-accelerated WebView and Android asset loading. This is the current packaging stage; a fully native 3D renderer is not yet implemented.
+
+### Android pipeline audit
+- `.github/workflows/android-apk.yml` prepares offline assets, runs JS regression tests, builds `:app:assembleDebug`, runs emulator instrumentation test `GameLaunchTest`, verifies APK output and uploads the APK artifact.
+- `scripts/prepare-android-assets.mjs` copies JS/CSS and all `data/world` chunks, vendors Three.js 0.160.0 locally, and removes the Google Fonts network import.
+- `GameLaunchTest.java` checks local manifest fetch, regional chunk index, local Three.js module revision, game canvas and WebGL context in an Android emulator.
+- Android package config: application ID `uz.sinnaq.game` (debug suffix `.debug`), min SDK 26, target SDK 35, Java 17, Android Gradle Plugin 8.7.3, Gradle 8.9.
+
+### Build failure / cancellation and workflow repair
+- Android workflow run #4 (`48031272947`) completed asset preparation and all game logic tests, installed JDK and Gradle, but the APK build step was cancelled. APK verification, emulator test and artifact upload were skipped. Therefore no installable APK was produced by that run.
+- The workflow had `cancel-in-progress: true`, which could cancel Gradle builds when a later push arrived. Changed it to `false` so ongoing APK builds are allowed to finish while code work continues. Also corrected the concurrency group expression to use the GitHub Actions ref expression.
+- Workflow edit commit: `019ccf742da3e345759a254db92c356f2231b288`.
+- This workflow edit did not return a new run ID in the GitHub connector; check Actions directly or the next triggered run before claiming a successful APK build.
+
+### Android packaging risks to resolve
+- The current asset-preparation script copies the entire `data/world` tree into the base APK, including 13,566 manifest chunk records. APK size, build time, install time and device storage need measured results. If the full world exceeds practical base APK limits, split the regional world into downloadable/offline region packs or Play Asset Delivery; do not silently omit chunks or fake offline coverage.
+- The Android host is currently WebView-based. It can be installed as a native APK and run offline with packaged assets, but this does not mean the renderer is a native Android 3D engine. Do not describe it as a fully native renderer.
+- Required real-device tests: Samsung Galaxy S22 Ultra launch/install, WebGL context, touch UI, rotation/resume, local storage persistence, airplane-mode startup, long-distance chunk streaming, thermal/memory/FPS profiling.
+
+### Next work sequence
+1. Obtain a non-cancelled APK workflow run; inspect the final APK size and artifact. Confirm emulator test result.
+2. Fix any Android compile, startup, asset or WebGL errors.
+3. Add a size report and chunk asset integrity check (all manifest chunk paths resolve) to the packaging workflow.
+4. Build region-pack strategy if the whole-world APK is too large.
+5. Continue game systems in parallel: terrain/streaming, districts, vehicles, NPC, missions, combat, interiors, save and cinematics. Do not wait idle for CI; run independent coding and data audits while it executes.
+6. Update Notion and this file with every commit, CI result and verified/unverified device state.
