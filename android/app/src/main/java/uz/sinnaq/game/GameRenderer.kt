@@ -326,22 +326,22 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(missionIndex<NativeMissionCatalog.steps.lastIndex) {
             missionIndex++
             choicePending=false
-            GameTelemetry.choicePrompt=""
+            GameTelemetry.choicePrompt=""; GameTelemetry.choiceA=""; GameTelemetry.choiceB=""
             resolveMissionTarget()
             spawnHostiles()
             updateRoute()
         } else {
             campaignComplete=true
             choicePending=false
-            GameTelemetry.choicePrompt=""
+            GameTelemetry.choicePrompt=""; GameTelemetry.choiceA=""; GameTelemetry.choiceB=""
             GameTelemetry.notice="Sońǵı shegara · kampaniya tamamlandı"
         }
     }
     private fun chooseMissionChoice(index:Int) {
         val choice=NativeMissionCatalog.step(missionIndex).choices.getOrNull(index)?:return
         storyFlags.add(choice.flag)
-        GameTelemetry.notice=choice.outcome
         advanceMission()
+        GameTelemetry.notice=if(campaignComplete) "Kampaniya tamamlandı · ${choice.outcome}" else choice.outcome
     }
 
     private fun maybeStreamWorld() {
