@@ -155,7 +155,7 @@ object MissionDialogueCatalog {
                 MissionDialogueLine("Aydos", "Dálildi qayta tekseremiz. Hesh kimge soqqır isenbeymiz.")
             )
         }
-        15 -> if ("publish_evidence" in storyFlags) {
+        15 -> if ("evidence_public" in storyFlags) {
             listOf(
                 MissionDialogueLine("Zarina", "Dálil járiyalandı. Endi hár bir adam onı tekseriwge múmkinshilik aladı."),
                 MissionDialogueLine("Aydos", "Shınlıq ashıq bolıwı kerek, biraq derek kózin qorǵaymız.")
@@ -177,7 +177,7 @@ object MissionDialogueCatalog {
                 MissionDialogueLine("Aydos", "Qorıqpa. Men seni qorǵayman.")
             )
         }
-        29 -> if ("trust_local" in storyFlags && "publish_evidence" in storyFlags) {
+        29 -> if ("trust_local" in storyFlags && "evidence_public" in storyFlags) {
             listOf(
                 MissionDialogueLine("Zarina", "Jergilikli adamlar hám ashıq dáliller bir jerge jıynaldı. Endi aqırǵı qarar qaldı."),
                 MissionDialogueLine("Aydos", "Keleshекti qasos emes, birlesken is penen quramız.")
