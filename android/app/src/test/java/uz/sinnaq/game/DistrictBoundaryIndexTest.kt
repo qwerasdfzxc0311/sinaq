@@ -25,6 +25,17 @@ class DistrictBoundaryIndexTest {
         assertEquals("Muynak",index.findAt(25f,25f))
     }
 
+    @Test fun choosesMostSpecificBoundaryWhenCityIsNestedInsideDistrict() {
+        val district=listOf(point(0f,0f),point(100f,0f),point(100f,100f),point(0f,100f))
+        val city=listOf(point(20f,20f),point(40f,20f),point(40f,40f),point(20f,40f))
+        val index=DistrictBoundaryIndex(listOf(
+            DistrictBoundary("district","Nukus tumani",listOf(district)),
+            DistrictBoundary("city","Nukus shahri",listOf(city))
+        ))
+        assertEquals("Nukus shahri",index.findAt(30f,30f))
+        assertEquals("Nukus tumani",index.findAt(70f,70f))
+    }
+
     @Test fun rejectsNonFiniteCoordinates() {
         val index=DistrictBoundaryIndex(listOf(DistrictBoundary("1","Nukus",listOf(square))))
         assertNull(index.findAt(Float.NaN,0f))
