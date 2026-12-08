@@ -11,8 +11,10 @@ class CelestialSimulationTest {
     }
 
     @Test fun oneGameDayTakesTwentyFourRealMinutes() {
-        assertEquals(86400.0,WorldClock.advance(0.0,1440.0),.01)
-        assertEquals(1L,WorldClock.dayIndex(86400.0))
+        var elapsed=0.0
+        repeat(5760) { elapsed=WorldClock.advance(elapsed,.25) }
+        assertEquals(86400.0,elapsed,.01)
+        assertEquals(1L,WorldClock.dayIndex(elapsed))
         assertEquals("06:00",WorldClock.formattedTime(21600.0))
     }
 
@@ -38,6 +40,11 @@ class CelestialSimulationTest {
         assertEquals(5040.0,mars.gameMinutes,.001)
         assertEquals(210.0,mars.gameDays,.001)
         assertTrue(SolarSystem.climate(100.0).averageTemperatureC.isFinite())
+    }
+
+    @Test fun weatherIsDeterministicForTheSameDayAndSixHourSlot() {
+        assertEquals(SolarSystem.weather(100.0,6.0),SolarSystem.weather(100.0,6.0))
+        assertTrue(SolarSystem.weather(100.0,6.0).visibilityKm>0.0)
     }
 
     @Test fun sunElevationChangesWithTimeOfDay() {
