@@ -32,7 +32,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val model=FloatArray(16); private val mvp=FloatArray(16)
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingBoxes=mutableListOf<BuildingBox>()
     private val pedestrians=mutableListOf<Pedestrian>()
-    private var player=MotionState(-45f,85f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
+    private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false
     private val vehicleX=-18f; private val vehicleZ=105f; private val vehicleYaw=0f
     private var missionIndex=0; private var elapsed=0f; private var lastFrameNanos=0L
@@ -105,6 +105,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun loadRegionalWorld() {
+        terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>()
         val buildingVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
         val assets=listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
