@@ -44,3 +44,25 @@ Existing modules include regional streaming, character movement, NPC spawning/di
 
 ## Session discipline
 Each session must compare the active branch HEAD with this file, inspect the current GitHub Actions result, and continue from the first unfinished task. Record exact changed files, commit SHAs, CI outcome, device-test status, and remaining blockers. Never claim a test passed unless it was actually run and its result was checked.
+
+
+## Follow-up engineering — 2026-12-08
+
+### Road routing changes
+- Replaced the A* open-set full scan in `js/road-navigation.js` with a binary min-heap priority queue.
+- Added a connected 30×30 road-grid regression fixture in `scripts/test-road-navigation.mjs`. The first fixture incorrectly represented each road as a two-point line, so intersections were not graph nodes; CI exposed the bad fixture. The fixture was corrected to include explicit intersection vertices.
+- Updated `js/game.js` to rebuild the road graph only when `regional.anchorVersion` changes, rather than rebuilding it on every periodic route refresh.
+
+### Commits
+- `a8db07722a934777e1d977268b897c6b60ceee2c` — heap-based A* routing
+- `872afb59b3ef267b94e882598546f4b01dc340df` — large road graph regression test (initial fixture failed)
+- `cd3d77f99350f4575f9289b13ab9448772415f40` — cache route graph by regional anchor version
+- `1e6850ad20d976f5e2b4ca787f90f9fede491b1f` — correct connected grid fixture
+
+### CI verification
+- Run `48026867475` (#356) failed because the initial synthetic road-grid fixture omitted intermediate intersection vertices; the assertion expected 900 graph nodes from only line endpoints. This was a test-fixture error, not a production-code failure.
+- Run `48026993382` (#360, SINNAQ quality checks) completed successfully after the fixture correction. Its `npm run check` step passed, including road navigation and terrain regression tests.
+- No browser or Android device QA has been performed.
+
+### Current resume point
+Next: inspect the DEM generation pipeline for row/column orientation; then add regression tests for regional chunk load/unload boundaries, elevation interpolation and building collision. Keep PR #1 in draft; do not merge it as part of this work.
