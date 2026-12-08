@@ -161,6 +161,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val index=worldDataStore.open()
             worldChunkIndex=index
             val nearby=index.nearby(player.x,player.z,1800f,maxChunks=12)
+            GameTelemetry.availableWorldChunks=index.size
+            GameTelemetry.loadedWorldChunks=nearby.size
             check(nearby.isNotEmpty()) { "No regional world chunks near the saved player position" }
             nearby.map { it.file to worldDataStore.readChunk(it) }
         } catch(error:Exception) {
