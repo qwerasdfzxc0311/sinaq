@@ -106,6 +106,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.mission=missionNames[missionIndex]
         if(elapsed-lastRouteAt>2f) updateRoute()
         GameTelemetry.inVehicle=inVehicle
+        GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z
         GameTelemetry.speedKmh=if(hypot(frame.moveX,frame.moveY)<.05f)0 else (speed*min(1f,hypot(frame.moveX,frame.moveY))*3.6f).toInt()
     }
 
@@ -198,7 +199,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             addVertex(vertices,a.x,terrainAt(a.x,a.z)+.42f,a.z)
             addVertex(vertices,b.x,terrainAt(b.x,b.z)+.42f,b.z)
         }
-        routeBuffer=makeBuffer(vertices); routeCount=vertices.size/3; lastRouteAt=elapsed
+        routeBuffer=makeBuffer(vertices); routeCount=vertices.size/3; GameTelemetry.routePoints=route?.points?:emptyList(); lastRouteAt=elapsed
     }
 
     private fun coordinate(value:JSONArray)=WorldProjection.toLocal(value.optDouble(0),value.optDouble(1))
