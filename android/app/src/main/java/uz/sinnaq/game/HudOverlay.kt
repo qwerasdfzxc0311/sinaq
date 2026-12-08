@@ -32,6 +32,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         drawMiniMap(canvas,w-82f*d,153f*d,58f*d)
         drawButton(canvas,w*.69f,h*.82f,34f*d,if(GameTelemetry.inVehicle) "TORMOZ" else "SEKIR")
         drawButton(canvas,w*.88f,h*.82f,46f*d,"ÁMEL")
+        drawButton(canvas,w*.70f,h*.58f,35f*d,"UR")
         drawButton(canvas,w*.88f,h*.58f,35f*d,"JÚGIR")
         paint.color=0xAA0E1718.toInt(); canvas.drawRoundRect(RectF(w*.40f,h-34f*d,w*.61f,h-10f*d),8f*d,8f*d,paint)
         paint.color=0xFFE0E8E2.toInt(); paint.textSize=9f*d
@@ -88,4 +89,5 @@ object GameTelemetry {
     @Volatile var worldLoaded:Boolean = false
     @Volatile var loadedRoads:Int = 0
     @Volatile var loadedBuildings:Int = 0
+    @Volatile var health:Int = 100
 }
