@@ -54,5 +54,6 @@ class GameLaunchTest {
         assertTrue("Full regional manifest must be packaged",GameTelemetry.availableWorldChunks>=13000)
         assertTrue("Nearby offline chunks must be loaded",GameTelemetry.loadedWorldChunks>=4)
         assertEquals("No regional chunk may be silently skipped",0,GameTelemetry.failedWorldChunks)
+        assertTrue("Karakalpakstan ADM2 boundaries must be loaded",GameTelemetry.districtCount>=14)
     }
 }
