@@ -15,6 +15,7 @@ import androidx.webkit.WebViewClientCompat;
 
 public final class MainActivity extends Activity {
     private static final String TAG = "SINNAQ";
+    public static final int GAME_WEBVIEW_ID = 0x53494E51;
     private static final String START_URL =
             "https://appassets.androidplatform.net/assets/game/index.html";
     private WebView webView;
@@ -31,7 +32,7 @@ public final class MainActivity extends Activity {
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
         webView = new WebView(this);
-        webView.setId(View.generateViewId());
+        webView.setId(GAME_WEBVIEW_ID);
         webView.setBackgroundColor(Color.rgb(16, 27, 26));
         webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
