@@ -49,6 +49,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var surfaceWidth=1; private var surfaceHeight=1
     private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
     private val storyFlags=mutableSetOf<String>()
+    private var currentMissionPoiId:String?=null
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
     private var missionTargetId:String?=null
     private var choicePending=false; private var campaignComplete=false
@@ -314,6 +315,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun resolveMissionTarget() {
+        if(currentMissionPoiId!=null)return
         val selected=NativeMissionCatalog.resolveTarget(missionIndex,missionPois,RoadPoint(player.x,player.z),visitedMissionPoiIds)
         if(selected!=null) {
             missionTarget=WorldProjection.LocalPoint(selected.x,selected.z)
@@ -328,6 +330,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun advanceMission() {
         if(missionIndex<NativeMissionCatalog.steps.lastIndex) {
             missionIndex++
+            currentMissionPoiId=null
             choicePending=false
             GameTelemetry.choicePrompt=""; GameTelemetry.choiceA=""; GameTelemetry.choiceB=""
             resolveMissionTarget()
