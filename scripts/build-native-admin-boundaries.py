@@ -371,7 +371,7 @@ provenance = {
     "geoBoundariesCommit": COMMIT,
     "parentShapeId": parent_id,
     "parentShapeName": parent_name,
-    "selectionMethod": "ADM2 polygon centroid contained by pinned Karakalpakstan ADM1 polygon",
+    "selectionMethod": "ADM2 polygon vertex containment in pinned Karakalpakstan ADM1 polygon plus current OSM district relations",
 }
 (OUT / "ADMIN_BOUNDARY_PROVENANCE.json").write_text(
     json.dumps(provenance, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
