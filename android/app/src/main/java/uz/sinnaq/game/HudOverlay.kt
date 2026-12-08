@@ -18,6 +18,8 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         canvas.drawText("SINNAQ  ·  NÓKIS",30f*d,37f*d,paint)
         paint.textSize=11f*d; paint.isFakeBoldText=false; paint.color=0xFFD6E1D8.toInt()
         canvas.drawText(GameTelemetry.mission,30f*d,55f*d,paint)
+        drawButton(canvas,w*.51f,39f*d,27f*d,"SAQLAW")
+        if(GameTelemetry.notice.isNotEmpty()) { paint.color=0xFFE5ECE6.toInt(); paint.textSize=10f*d; canvas.drawText(GameTelemetry.notice,w*.43f,h-45f*d,paint) }
         paint.color=0xB0182425.toInt()
         canvas.drawRoundRect(RectF(w-170f*d,14f*d,w-18f*d,66f*d),12f*d,12f*d,paint)
         paint.color=0xFFFFFFFF.toInt(); paint.textSize=14f*d; paint.isFakeBoldText=true
@@ -82,4 +84,5 @@ object GameTelemetry {
     @Volatile var playerX:Float=0f
     @Volatile var playerZ:Float=0f
     @Volatile var routePoints:List<RoadPoint> = emptyList()
+    @Volatile var notice:String = ""
 }
