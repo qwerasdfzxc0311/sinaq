@@ -25,8 +25,10 @@ GitHub Actions builds the APK and publishes it as the `SINNAQ-native-debug-apk` 
 - Four real OSM 2 km chunks around Nukus, including road geometry, building footprints, waterways, place records and Copernicus DEM samples.
 - Local offline world data bundled as Android assets.
 - Touch joystick, camera drag, jump, sprint and interaction controls.
+- Native A* road graph, visible 3D GPS route and HUD minimap.
 - Basic player movement, collision against building bounds, a drivable vehicle state, pedestrian placeholders anchored around mapped POIs, and a three-stage starter objective.
-- JVM tests for geographic projection and movement math.
+- JVM tests for geographic projection, movement math and connected/disconnected A* road routing.
+- Static world meshes are uploaded to GPU vertex buffers to reduce repeated CPU-to-GPU transfers.
 
 ## Known limitations — not release-ready
 
