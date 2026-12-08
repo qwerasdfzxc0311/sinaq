@@ -84,7 +84,7 @@ The native Android build is the product target. The game is intended to become a
 
 | System | Current state | Completion criteria |
 |---|---|---|
-| Enter/exit and basic driving | Implemented foundation | Safe exit placement, speed/steering/brake tuning and collision response |
+| Enter/exit and basic driving | Implemented foundation | Collision-aware safe exit placement is implemented; speed/steering/brake tuning and full vehicle damage remain incomplete |
 | Passenger seats and vehicle classes | Planned | Cars, buses, trucks, motorcycles and service vehicles with distinct handling |
 | Traffic and road rules | Planned | Lane following, intersections, lights, yielding, overtaking and traffic density controls |
 | Damage, repair, fuel and garages | Planned | Persistent vehicle condition, service stations, repair interaction and ownership |
