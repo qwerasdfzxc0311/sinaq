@@ -194,7 +194,7 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 
 - Added `WorldClock`: 24 real minutes per in-game day, 60 simulated seconds per real second, bounded frame deltas, HH:MM clock and day indexing. Clock state is persisted in `GameSaveData`.
 - Replaced the previous 240-second lighting loop with solar elevation based on time of day, latitude and axial tilt. Seasonal temperature, snow/rain probability and deterministic six-hour weather slots now feed the HUD and sky cloud tint.
-- Added `SolarSystem` with circular-orbit approximations for all eight planets, lunar orbital phase and illumination, seasonal model and transit estimate helper.
+- Added `SolarSystem` with approximate J2000 Keplerian elements for all eight planets, an iterative eccentric-anomaly solver, inclined 3D orbital transforms, a simplified inclined/eccentric lunar orbit and synodic illumination phase, plus seasonal model and transit estimate helper.
 - Added `GlobeProjection` for latitude/longitude to spherical Earth coordinates, inverse conversion, altitude and daily rotation transform. It is not yet a rendered globe or full global terrain dataset.
 - Added `SpaceflightSystem` launch checks and ascent/orbit/transit/approach/landing/abort phases with representative nominal mission durations. This is a tested simulation foundation, not yet connected to a physical launchpad, rocket vehicle, spacecraft cockpit, orbital rendering or interactive planet travel.
 - Added unit tests for clock, orbital positions, lunar phase, globe coordinates, solar elevation and spaceflight transitions. Weather is deterministic and currently changes visual sky tint only; precipitation particles, wind, snow accumulation and ground wetness are not yet implemented.
@@ -240,3 +240,14 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - The current effect is a HUD overlay. It does not yet collide with terrain, accumulate snow, wet roads, affect vehicle traction, reduce pedestrian visibility through a 3D particle volume or influence tree/building physics.
 - Commits: 323ce5be8323365684fa1ff73a8bcd2ed61eb94d, ffa94eafc7fe86c127b3097ee93a10fd78ad760a.
 - CI run #316 (48104305571) was queued for this weather rendering update; it has not yet produced a non-cancelled job result.
+
+
+## Keplerian planetary motion — 2026-12-08
+
+- Replaced circular-orbit positions with approximate J2000 Keplerian elements for Mercury through Neptune: semi-major axis, eccentricity, inclination, longitude of ascending node, argument of periapsis and epoch mean anomaly.
+- Added iterative Kepler-equation solving with bounded iterations and invalid-element guards. Positions are returned in 3D ecliptic coordinates.
+- Moon motion now uses a separate inclined/eccentric geocentric orbit combined with Earth's heliocentric position. Illumination phase uses the 29.53059-day synodic month rather than the 27.321661-day sidereal orbital period.
+- Tests cover solver residual, Earth perihelion and aphelion radii, Mercury inclination, invalid orbital elements and lunar motion/illumination.
+- This remains an approximate two-body educational model. It does not include perturbations, precession, barycentric corrections, relativistic effects or high-precision ephemerides. The on-screen solar system remains schematic.
+- Commits: 5c7c1899cee18799625dcb46d549c41a378e338a, 5b01ffb938b969cde0a9b47e71b3651c7e7241f5, f42c88d52c43978f29feb94a2f9b401204481238, ca50e7ea839fb8d45a12d4d2b316a678acd03a70, 0defde86c14125fd15e8dc68ac38367b63243a07.
+- CI run #317 (48117067952) completed native unit tests and APK build successfully; Android emulator smoke test was still running at last check. Runs #318–#321 were cancelled by subsequent rapid pushes. A final run for the latest documented branch head is required before treating the Kepler update as verified.
