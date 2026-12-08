@@ -12,7 +12,8 @@ data class GameSaveData(
     val vehicleX:Float=0f,
     val vehicleZ:Float=56.38f,
     val vehicleYaw:Float=0f,
-    val vehicleSpeed:Float=0f
+    val vehicleSpeed:Float=0f,
+    val playerHealth:Int=100
 ) {
     fun sanitized():GameSaveData = copy(
         playerX=playerX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-43f,
@@ -23,7 +24,8 @@ data class GameSaveData(
         vehicleX=vehicleX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:0f,
         vehicleZ=vehicleZ.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:56.38f,
         vehicleYaw=vehicleYaw.takeIf{it.isFinite()}?.coerceIn(-1000f,1000f)?:0f,
-        vehicleSpeed=vehicleSpeed.takeIf{it.isFinite()}?.coerceIn(-8f,42f)?:0f
+        vehicleSpeed=vehicleSpeed.takeIf{it.isFinite()}?.coerceIn(-8f,42f)?:0f,
+        playerHealth=playerHealth.coerceIn(0,100)
     )
 }
 
@@ -41,7 +43,8 @@ class GameSaveStore(context:Context) {
             vehicleX=preferences.getFloat("vehicle_x",0f),
             vehicleZ=preferences.getFloat("vehicle_z",56.38f),
             vehicleYaw=preferences.getFloat("vehicle_yaw",0f),
-            vehicleSpeed=preferences.getFloat("vehicle_speed",0f)
+            vehicleSpeed=preferences.getFloat("vehicle_speed",0f),
+            playerHealth=preferences.getInt("player_health",100)
         ).sanitized()
     }
     fun save(data:GameSaveData) {
@@ -58,6 +61,7 @@ class GameSaveStore(context:Context) {
             .putFloat("vehicle_z",safe.vehicleZ)
             .putFloat("vehicle_yaw",safe.vehicleYaw)
             .putFloat("vehicle_speed",safe.vehicleSpeed)
+            .putInt("player_health",safe.playerHealth)
             .apply()
     }
 }
