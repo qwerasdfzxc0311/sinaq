@@ -148867,5 +148867,8 @@
       "waterways": 0,
       "places": 0
     }
-  ]
+  ],
+  "placeIndexUrl": "./data/world/places-index.json",
+  "namedPlaceCount": 4765,
+  "placeIndexSha256": "0b79565c0c26b46e4e1ca8d00b277c9fa70164ac87bd309d39d833b49264915f"
 }
