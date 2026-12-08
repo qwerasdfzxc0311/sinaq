@@ -117,3 +117,10 @@ Bul branch birinshi oynalatın texnikalıq qatlamǵa jaqın alfa. OSM hám Open-
 - [x] Quality CI also passed after the mission compass update. These are code/data integrity checks, not browser or Android runtime performance tests.
 - [ ] Need runtime testing in a browser and on Samsung S22 Ultra; test chunk transitions, interior entry, vehicle control, NPC dialogue, target progression, FPS and memory.
 - [ ] Need DEM terrain and connected road routing; compass bearing is straight-line guidance, not a navigable route.
+
+
+## 2026-12-08: Searchable regional destinations
+- [x] Added a Qaraqalpaq-language destination search panel backed by the 4,765-name OSM place index.
+- [x] Search supports diacritic-insensitive matching and displays feature type plus source coordinates.
+- [x] Selecting a result creates a world-space waypoint marker and displays live straight-line distance and compass bearing; regional chunk streaming continues loading map data as the player moves.
+- [ ] This is not yet road-network GPS navigation: no route line, turn-by-turn instructions or travel-time estimate is provided.
