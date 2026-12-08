@@ -78,9 +78,15 @@ class BuildingSpatialIndex(private val cellSize: Float = 64f) {
                 val edgeZ = az + dz * t
                 val distanceSquared = (x - edgeX) * (x - edgeX) + (z - edgeZ) * (z - edgeZ)
                 if (distanceSquared < bestSquared) {
-                    val outwardX = edgeX - centerX
-                    val outwardZ = edgeZ - centerZ
-                    val length = kotlin.math.hypot(outwardX, outwardZ).coerceAtLeast(.001f)
+                    var outwardX = x - edgeX
+                    var outwardZ = z - edgeZ
+                    var length = kotlin.math.hypot(outwardX, outwardZ)
+                    if (length < .001f) {
+                        outwardX = edgeX - centerX
+                        outwardZ = edgeZ - centerZ
+                        length = kotlin.math.hypot(outwardX, outwardZ)
+                    }
+                    length = length.coerceAtLeast(.001f)
                     bestSquared = distanceSquared
                     best = BuildingEntryPoint(
                         box.id, edgeX + outwardX / length * 1.15f,
