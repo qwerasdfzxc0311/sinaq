@@ -35,11 +35,14 @@ EXPECTED = {
     "beruniy": "Beruniy",
     "bozatau": "Bo‘zatov",
     "ellikqala": "Ellikqal’a",
+    "ellikkala": "Ellikqal’a",
     "kegeyli": "Kegeyli",
     "chimbay": "Chimboy",
     "karauzyak": "Qorao‘zak",
     "kungrad": "Qo‘ng‘irot",
     "kanlikul": "Qanliko‘l",
+    "qanlikul": "Qanliko‘l",
+    "qongirot": "Qo‘ng‘irot",
     "muynak": "Mo‘ynoq",
     "nukus": "Nukus",
     "taxiatosh": "Taxiatosh",
@@ -183,7 +186,12 @@ for feature in all_adm2:
         valid_geometry(feature)
         props = feature.get("properties") or {}
         source_name = str(props.get("shapeName", ""))
-        props["displayName"] = EXPECTED.get(norm(source_name), source_name)
+        normalized_name = norm(source_name)
+        display_name = next(
+            (label for key, label in EXPECTED.items() if normalized_name == key or normalized_name.startswith(key)),
+            source_name,
+        )
+        props["displayName"] = display_name
         props["sourceName"] = source_name
         selected.append(feature)
 
