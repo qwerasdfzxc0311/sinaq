@@ -27,7 +27,8 @@ class CelestialSimulationTest {
 
     @Test fun keplerOrbitsRespectEccentricityAndOrbitalInclination() {
         val earth=SolarSystem.bodies().first { it.id=="earth" }
-        val perihelion=SolarSystem.position(earth,0.0)
+        val perihelionDay=((2.0*kotlin.math.PI-earth.phaseRadians)%(2.0*kotlin.math.PI))*earth.orbitalPeriodDays/(2.0*kotlin.math.PI)
+        val perihelion=SolarSystem.position(earth,perihelionDay)
         val radius=kotlin.math.sqrt(perihelion.xAu*perihelion.xAu+perihelion.yAu*perihelion.yAu+perihelion.zAu*perihelion.zAu)
         assertEquals(earth.orbitRadiusAu*(1.0-earth.eccentricity),radius,.0002)
         val mercury=SolarSystem.bodies().first { it.id=="mercury" }
