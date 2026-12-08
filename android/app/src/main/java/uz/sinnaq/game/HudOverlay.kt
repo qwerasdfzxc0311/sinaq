@@ -6,12 +6,19 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.RadialGradient
+import android.graphics.Shader
+import kotlin.math.atan2
+import kotlin.math.PI
 import android.view.View
 class HudOverlay(context: Context, private val input: GameInput) : View(context) {
     private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     private val density=resources.displayMetrics.density
     private var settingsOpen=false
     private var spacePanelOpen=false
+    private var spacePanelMode=0
+    private var globeRotation=atan2(GlobeProjection.toSphere(WorldProjection.ORIGIN_LAT,WorldProjection.ORIGIN_LON)!!.x,GlobeProjection.toSphere(WorldProjection.ORIGIN_LAT,WorldProjection.ORIGIN_LON)!!.z)
+    private var lastGlobeTouchX=0f
     init { isClickable=true }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -71,7 +78,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xFFE0E8E2.toInt(); paint.textSize=9f*d
         canvas.drawText("KAMERA: OŃ JAQTA SÚYREŃ",w*.397f,h-18f*d,paint)
         if(settingsOpen) drawSettingsPanel(canvas,w,h,d) else if(spacePanelOpen) drawSpacePanel(canvas,w,h,d)
-        postInvalidateOnAnimation()
+        if(!settingsOpen && !spacePanelOpen) postInvalidateOnAnimation()
     }
     private fun drawDialoguePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
         val left=w*.30f; val top=h*.56f; val right=w*.75f; val bottom=h*.77f
@@ -170,6 +177,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         canvas.drawText(label,x-paint.measureText(label)/2f,y+4f*density,paint); paint.isFakeBoldText=false
     }
     private fun drawSpacePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
+        if(spacePanelMode==1) { drawGlobePanel(canvas,w,h,d); return }
         paint.color=0xE8050A14.toInt(); canvas.drawRect(0f,0f,w,h,paint)
         val left=w*.09f; val right=w*.91f; val top=h*.08f; val bottom=h*.92f
         paint.color=0xF0192638.toInt(); canvas.drawRoundRect(RectF(left,top,right,bottom),18f*d,18f*d,paint)
@@ -217,6 +225,62 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.color=0xFFFFD98B.toInt(); paint.textSize=9f*d
         canvas.drawText("Ay fazası: ${(GameTelemetry.moonIllumination*100f).toInt()}%   ·   Ay: 3 kún   ·   Mars: 210 kún   ·   Yupiter: 5 jıl",left+20f*d,bottom-18f*d,paint)
     }
+    private fun drawGlobePanel(canvas:Canvas,w:Float,h:Float,d:Float) {
+        paint.color=0xE8050A14.toInt(); canvas.drawRect(0f,0f,w,h,paint)
+        val left=w*.09f; val right=w*.91f; val top=h*.08f; val bottom=h*.92f
+        paint.color=0xF0192638.toInt(); canvas.drawRoundRect(RectF(left,top,right,bottom),18f*d,18f*d,paint)
+        paint.color=0xFFE8F1FF.toInt(); paint.textSize=17f*d; paint.isFakeBoldText=true
+        canvas.drawText("YER GLOBUSI",left+20f*d,top+31f*d,paint)
+        paint.textSize=9f*d; paint.isFakeBoldText=false; paint.color=0xFF9FB6D1.toInt()
+        canvas.drawText("Sferik koordinatalar · sudrab aylantiriń · batafsil xarita: Qoraqalpog'iston",left+20f*d,top+48f*d,paint)
+        val cx=w*.5f; val cy=h*.49f; val radius=min(w*.27f,h*.32f)
+        paint.shader=RadialGradient(cx-radius*.28f,cy-radius*.32f,radius*1.45f,intArrayOf(0xFF397CA2.toInt(),0xFF143451.toInt(),0xFF071725.toInt()),null,Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx,cy,radius,paint)
+        paint.shader=null
+        val path=Path()
+        paint.style=Paint.Style.STROKE; paint.strokeWidth=1f*d; paint.color=0x6689B9D4
+        val latitudes=listOf(-60.0,-30.0,0.0,30.0,60.0)
+        latitudes.forEach { lat ->
+            path.reset(); var drawing=false
+            for(lon in -180..180 step 8) {
+                val point=GlobeProjection.toSphere(lat,lon.toDouble())!!
+                val rotated=GlobeProjection.rotate(point,globeRotation)
+                if(rotated.z>0.0) {
+                    val px=cx+(rotated.x/GlobeProjection.EARTH_MEAN_RADIUS_KM*radius).toFloat()
+                    val py=cy-(rotated.y/GlobeProjection.EARTH_MEAN_RADIUS_KM*radius).toFloat()
+                    if(!drawing) { path.moveTo(px,py); drawing=true } else path.lineTo(px,py)
+                } else drawing=false
+            }
+            canvas.drawPath(path,paint)
+        }
+        for(lon in -150..180 step 30) {
+            path.reset(); var drawing=false
+            for(lat in -88..88 step 4) {
+                val point=GlobeProjection.toSphere(lat.toDouble(),lon.toDouble())!!
+                val rotated=GlobeProjection.rotate(point,globeRotation)
+                if(rotated.z>0.0) {
+                    val px=cx+(rotated.x/GlobeProjection.EARTH_MEAN_RADIUS_KM*radius).toFloat()
+                    val py=cy-(rotated.y/GlobeProjection.EARTH_MEAN_RADIUS_KM*radius).toFloat()
+                    if(!drawing) { path.moveTo(px,py); drawing=true } else path.lineTo(px,py)
+                } else drawing=false
+            }
+            canvas.drawPath(path,paint)
+        }
+        paint.style=Paint.Style.FILL
+        val qp=GlobeProjection.toSphere(WorldProjection.ORIGIN_LAT,WorldProjection.ORIGIN_LON)!!
+        val qpr=GlobeProjection.rotate(qp,globeRotation)
+        if(qpr.z>0.0) {
+            val qx=cx+(qpr.x/GlobeProjection.EARTH_MEAN_RADIUS_KM*radius).toFloat()
+            val qy=cy-(qpr.y/GlobeProjection.EARTH_MEAN_RADIUS_KM*radius).toFloat()
+            paint.color=0xFFFFD66B.toInt(); canvas.drawCircle(qx,qy,5f*d,paint)
+            paint.color=0xFFFFE7A5.toInt(); paint.textSize=9f*d
+            canvas.drawText("Qoraqalpog'iston",qx+8f*d,qy-7f*d,paint)
+        }
+        paint.color=0xFFEAF0F9.toInt(); paint.textSize=9f*d
+        canvas.drawText("Yer aylanishi: ${GameTelemetry.clockLabel}   ·   1 sutka = 24 daqiqa",left+20f*d,bottom-35f*d,paint)
+        paint.color=0xFFFFD98B.toInt()
+        canvas.drawText("Boshqa qit'alarning batafsil xarita ma'lumotlari hali ulanmagan",left+20f*d,bottom-18f*d,paint)
+    }
     private fun drawSettingsPanel(canvas:Canvas,w:Float,h:Float,d:Float) {
         paint.color=0xCC050A0B.toInt()
         canvas.drawRect(0f,0f,w,h,paint)
@@ -246,12 +310,18 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         paint.isFakeBoldText=false
     }
     override fun onTouchEvent(event:android.view.MotionEvent):Boolean {
+        if(spacePanelOpen && event.actionMasked==android.view.MotionEvent.ACTION_MOVE && spacePanelMode==1) {
+            val current=event.x; globeRotation+=(current-lastGlobeTouchX)/width.toFloat()*2f*PI.toFloat(); lastGlobeTouchX=current; invalidate(); return true
+        }
         if(event.actionMasked!=android.view.MotionEvent.ACTION_DOWN) {
-            if(settingsOpen) return true
+            if(spacePanelOpen || settingsOpen) return true
             return input.onTouchEvent(event,width,height)
         }
         val x=event.x; val y=event.y; val w=width.toFloat(); val h=height.toFloat(); val d=density
-        if(spacePanelOpen) { spacePanelOpen=false; invalidate(); return true }
+        if(spacePanelOpen) {
+            if(y<h*.20f && x>w*.68f) { spacePanelMode=1-spacePanelMode; lastGlobeTouchX=x; invalidate(); return true }
+            spacePanelOpen=false; invalidate(); return true
+        }
         if(settingsOpen) {
             val top=h*.13f
             val row=((y-top-55f*d)/(34f*d)).toInt()
@@ -271,7 +341,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
             settingsOpen=true; spacePanelOpen=false; invalidate(); return true
         }
         if(x>w*.665f && x<w*.735f && y<62f*d) {
-            spacePanelOpen=true; invalidate(); return true
+            spacePanelOpen=true; spacePanelMode=0; invalidate(); return true
         }
         if(GameSettings.vibrationEnabled && x>w*.55f && y>h*.43f) performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
         return input.onTouchEvent(event,width,height)
