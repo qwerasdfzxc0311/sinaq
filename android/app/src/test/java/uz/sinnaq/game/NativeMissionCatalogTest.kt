@@ -21,6 +21,7 @@ class NativeMissionCatalogTest {
         assertEquals("Mo‘ynoq tumani",NativeMissionCatalog.step(15).preferredDistrict)
         assertEquals("Beruniy tumani",NativeMissionCatalog.step(24).preferredDistrict)
         assertEquals("Bo‘zatov tumani",NativeMissionCatalog.step(27).preferredDistrict)
+        assertEquals(17,NativeMissionCatalog.steps.mapNotNull{it.preferredDistrict}.toSet().size)
     }
 
     @Test fun targetResolverPrefersTheAuthoredDistrictBeforeNearestCityPoi() {
