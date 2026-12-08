@@ -11,7 +11,7 @@
 
 A source-backed dataset has been generated and committed to this branch. The current checked-in `data/world/manifest.json` is the source of truth for the latest feature counts and chunk count. The first validated build contained 10,632 2 km chunks, 61,784 clipped road records, 169,339 clipped building records, 11,514 waterways and 7,309 place/POI records. Those are clipped records, not unique OSM objects. The provenance report also records unique IDs and total chunk bytes.
 
-The build is being expanded to include polygonal shops/services/landmarks, multilingual POI name aliases and sharded chunk folders. A later rebuild may change feature counts. Always read the manifest rather than hardcoding counts in the game.
+The latest validated build (2026-12-08 07:25 UTC) contains 13,566 chunks and 80,179,450 bytes of chunk JSON (largest chunk 1,651,148 bytes). Clipped records: 61,784 roads, 169,340 buildings, 11,514 waterways, 4,830 water-area polygons and 12,964 place/POI points. Unique OSM feature IDs: 41,025 roads, 166,193 buildings, 4,574 waterways, 843 water areas and 12,964 POIs. The searchable multilingual index contains 7,662 named places. Coordinate, chunk-boundary, manifest and POI-index validation passed in GitHub Actions run 48010375606. Full report: `data/world/VALIDATION_REPORT.json`; source checksums: `data/world/SOURCE_PROVENANCE.md`. Always read the manifest rather than hardcoding counts in the game.
 
 ## Automated build
 
