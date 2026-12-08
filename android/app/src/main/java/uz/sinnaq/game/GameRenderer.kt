@@ -177,8 +177,20 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     .minByOrNull { hypot(it.x-player.x,it.z-player.z) }
                 val poiDistance=nearbyPoi?.let { hypot(it.x-player.x,it.z-player.z) } ?: Float.POSITIVE_INFINITY
                 val vehicleDistance=hypot(player.x-vehicleX,player.z-vehicleZ)
+                val buildingEntry=buildingIndex.nearestEntry(player.x,player.z,12f)
+                val buildingDistance=buildingEntry?.distanceMeters ?: Float.POSITIVE_INFINITY
                 when {
-                    nearbyPoi!=null && poiDistance<10f && poiDistance<=vehicleDistance -> enterInterior(nearbyPoi)
+                    nearbyPoi!=null && poiDistance<10f && poiDistance<=min(vehicleDistance,buildingDistance) -> enterInterior(nearbyPoi)
+                    buildingEntry!=null && buildingDistance<8f && buildingDistance<vehicleDistance && buildingDistance<poiDistance -> {
+                        val genericBuilding=MissionPoi(
+                            "footprint-${buildingEntry.buildingId}",
+                            "Imarat",
+                            "house",
+                            buildingEntry.approachX,
+                            buildingEntry.approachZ
+                        )
+                        enterInterior(genericBuilding)
+                    }
                     vehicleDistance<20f -> { inVehicle=true; vehicleSpeed=0f; player=player.copy(x=vehicleX,z=vehicleZ) }
                     nearbyPoi!=null && poiDistance<10f -> enterInterior(nearbyPoi)
                     else -> {
