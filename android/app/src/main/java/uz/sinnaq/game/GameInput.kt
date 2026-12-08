@@ -1,7 +1,7 @@
 package uz.sinnaq.game
 import android.view.MotionEvent
 import kotlin.math.hypot
-data class InputFrame(val moveX: Float, val moveY: Float, val lookX: Float, val lookY: Float, val jump: Boolean, val interact: Boolean, val sprint: Boolean, val save: Boolean, val attack: Boolean, val accelerate: Boolean, val brake: Boolean, val handbrake: Boolean)
+data class InputFrame(val moveX: Float, val moveY: Float, val lookX: Float, val lookY: Float, val jump: Boolean, val interact: Boolean, val sprint: Boolean, val save: Boolean, val attack: Boolean, val accelerate: Boolean, val brake: Boolean, val handbrake: Boolean, val crouch: Boolean)
 class GameInput {
     private var movePointer = MotionEvent.INVALID_POINTER_ID
     private var lookPointer = MotionEvent.INVALID_POINTER_ID
@@ -9,10 +9,12 @@ class GameInput {
     private var acceleratePointer = MotionEvent.INVALID_POINTER_ID
     private var brakePointer = MotionEvent.INVALID_POINTER_ID
     private var handbrakePointer = MotionEvent.INVALID_POINTER_ID
+    private var crouchPointer = MotionEvent.INVALID_POINTER_ID
     private var moveX = 0f; private var moveY = 0f
     private var lookX = 0f; private var lookY = 0f
     private var jumpQueued = false; private var interactQueued = false; private var sprintHeld = false; private var saveQueued = false; private var attackQueued = false
     private var accelerateHeld = false; private var brakeHeld = false; private var handbrakeHeld = false
+    private var crouchHeld = false
     private var lastLookX = 0f; private var lastLookY = 0f
 
     @Synchronized fun onTouchEvent(event: MotionEvent, width: Int, height: Int): Boolean {
@@ -38,6 +40,7 @@ class GameInput {
                     }
                     GameTelemetry.inVehicle && x > width * 0.80f && y > height * 0.47f && y <= height * 0.70f -> interactQueued=true
                     !GameTelemetry.inVehicle && x > width * 0.80f && y > height * 0.70f -> interactQueued = true
+                    !GameTelemetry.inVehicle && x > width * 0.56f && x <= width * 0.65f && y > height * 0.47f && y <= height * 0.70f -> { crouchPointer=id; crouchHeld=true }
                     !GameTelemetry.inVehicle && x > width * 0.56f && x <= width * 0.80f && y > height * 0.70f -> jumpQueued = true
                     !GameTelemetry.inVehicle && x > width * 0.65f && x <= width * 0.80f && y > height * 0.47f && y <= height * 0.70f -> attackQueued = true
                     !GameTelemetry.inVehicle && x > width * 0.80f && y > height * 0.47f && y <= height * 0.70f -> {
@@ -66,6 +69,7 @@ class GameInput {
                 if (id == acceleratePointer || event.actionMasked == MotionEvent.ACTION_CANCEL) { acceleratePointer=MotionEvent.INVALID_POINTER_ID; accelerateHeld=false }
                 if (id == brakePointer || event.actionMasked == MotionEvent.ACTION_CANCEL) { brakePointer=MotionEvent.INVALID_POINTER_ID; brakeHeld=false }
                 if (id == handbrakePointer || event.actionMasked == MotionEvent.ACTION_CANCEL) { handbrakePointer=MotionEvent.INVALID_POINTER_ID; handbrakeHeld=false }
+                if (id == crouchPointer || event.actionMasked == MotionEvent.ACTION_CANCEL) { crouchPointer=MotionEvent.INVALID_POINTER_ID; crouchHeld=false }
             }
         }
         return true
@@ -79,7 +83,7 @@ class GameInput {
         moveX=dx; moveY=dy
     }
     @Synchronized fun consume(): InputFrame {
-        val frame=InputFrame(moveX,moveY,lookX,lookY,jumpQueued,interactQueued,sprintHeld,saveQueued,attackQueued,accelerateHeld,brakeHeld,handbrakeHeld)
+        val frame=InputFrame(moveX,moveY,lookX,lookY,jumpQueued,interactQueued,sprintHeld,saveQueued,attackQueued,accelerateHeld,brakeHeld,handbrakeHeld,crouchHeld)
         lookX=0f; lookY=0f; jumpQueued=false; interactQueued=false; saveQueued=false; attackQueued=false
         return frame
     }
