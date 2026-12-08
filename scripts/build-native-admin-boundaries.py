@@ -5,6 +5,8 @@ import hashlib
 import json
 import re
 import urllib.request
+import urllib.parse
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,31 +32,27 @@ SOURCES = {
     },
 }
 PARENT_SHAPE_ID = "4885205B61406292800140"
-EXPECTED = {
-    "amudarya": "Amudaryo",
-    "beruniy": "Beruniy",
-    "bozatau": "Bo‘zatov",
-    "ellikqala": "Ellikqal’a",
-    "ellikkala": "Ellikqal’a",
-    "ellikkala": "Ellikqal’a",
-    "kegeyli": "Kegeyli",
-    "chimbay": "Chimboy",
-    "karauzyak": "Qorao‘zak",
-    "kungrad": "Qo‘ng‘irot",
-    "kanlikul": "Qanliko‘l",
-    "qanlikul": "Qanliko‘l",
-    "qongirot": "Qo‘ng‘irot",
+DISPLAY_ALIASES = {
+    "amudarya": "Amudaryo", "beruni": "Beruniy",
+    "bozatau": "Bo‘zatov", "bozataw": "Bo‘zatov", "bozatov": "Bo‘zatov",
+    "ellikqala": "Ellikqal’a", "ellikkala": "Ellikqal’a",
+    "kegeyli": "Kegeyli", "chimbay": "Chimboy",
+    "karauzyak": "Qorao‘zak", "karauzek": "Qorao‘zak",
+    "kungrad": "Qo‘ng‘irot", "qongirot": "Qo‘ng‘irot",
+    "kanlikul": "Qanliko‘l", "kalykyl": "Qanliko‘l", "qanlikul": "Qanliko‘l",
     "muynak": "Mo‘ynoq",
-    "nukus": "Nukus",
-    "taxiatosh": "Taxiatosh",
-    "takhtakupyr": "Taxtako‘pir",
-    "takhtakupir": "Taxtako‘pir",
+    "taxiatosh": "Taxiatosh", "takhiatash": "Taxiatosh", "taqiyatas": "Taxiatosh",
+    "takhtakupyr": "Taxtako‘pir", "takhtakupir": "Taxtako‘pir",
     "turtkul": "To‘rtko‘l",
-    "khodjeili": "Xo‘jayli",
-    "khojeyli": "Xo‘jayli",
+    "khodjeili": "Xo‘jayli", "khojeyli": "Xo‘jayli",
     "shumanay": "Shumanay",
 }
-
+EXPECTED_NAMES = [
+    "Amudaryo", "Beruniy", "Bo‘zatov", "Chimboy", "Ellikqal’a",
+    "Qanliko‘l", "Qorao‘zak", "Kegeyli", "Xo‘jayli", "Qo‘ng‘irot",
+    "Mo‘ynoq", "Nukus tumani", "Shumanay", "Taxiatosh",
+    "Taxtako‘pir", "To‘rtko‘l", "Nukus shahri",
+]
 def download_lfs(path: str, oid: str, size: int) -> bytes:
     media_url = f"https://media.githubusercontent.com/media/{REPO}/{COMMIT}/{path}"
     request = urllib.request.Request(media_url, headers={"User-Agent": "SINNAQ-world-data-builder/1.0"})
@@ -175,6 +173,94 @@ if not parent_rings:
 def in_parent(point: list) -> bool:
     return any(point_in_ring(float(point[0]), float(point[1]), ring) for ring in parent_rings)
 
+def polygon_area(feature: dict) -> float:
+    area = 0.0
+    for ring in outer_rings(feature):
+        for i, point in enumerate(ring):
+            nxt = ring[(i + 1) % len(ring)]
+            area += float(point[0]) * float(nxt[1]) - float(nxt[0]) * float(point[1])
+    return abs(area) * 0.5
+
+def canonical_name(source_name: str, feature: dict | None = None) -> str:
+    normalized = norm(source_name)
+    if normalized.startswith("nukus"):
+        return "Nukus shahri" if feature is not None and polygon_area(feature) < 0.12 else "Nukus tumani"
+    return next((label for key, label in DISPLAY_ALIASES.items() if key in normalized), source_name)
+
+def same_point(a: list, b: list) -> bool:
+    return abs(float(a[0]) - float(b[0])) < 1e-7 and abs(float(a[1]) - float(b[1])) < 1e-7
+
+def stitch_outer_rings(members: list) -> list:
+    segments = []
+    for member in members:
+        if member.get("type") != "way" or member.get("role", "outer") not in ("outer", ""):
+            continue
+        geometry = member.get("geometry") or []
+        points = [[float(point["lon"]), float(point["lat"])] for point in geometry if "lon" in point and "lat" in point]
+        if len(points) >= 2:
+            segments.append(points)
+    rings = []
+    while segments:
+        ring = segments.pop(0)
+        guard = len(segments) + 2
+        while not same_point(ring[0], ring[-1]) and guard > 0:
+            guard -= 1
+            joined = False
+            for index, segment in enumerate(segments):
+                if same_point(ring[-1], segment[0]):
+                    ring.extend(segment[1:])
+                elif same_point(ring[-1], segment[-1]):
+                    ring.extend(reversed(segment[:-1]))
+                elif same_point(ring[0], segment[-1]):
+                    ring = segment[:-1] + ring
+                elif same_point(ring[0], segment[0]):
+                    ring = list(reversed(segment[1:])) + ring
+                else:
+                    continue
+                segments.pop(index)
+                joined = True
+                break
+            if not joined:
+                raise RuntimeError("OSM district relation has an unclosed outer ring")
+        if len(ring) >= 4 and same_point(ring[0], ring[-1]):
+            rings.append(ring)
+    return rings
+
+def osm_district_name(raw_name: str) -> str | None:
+    normalized = norm(raw_name)
+    raw_lower = raw_name.lower()
+    if any(alias in normalized for alias in ("taxiatosh", "takhiatash", "taqiyatas", "tahiyatash")) or "тахиаташ" in raw_lower:
+        return "Taxiatosh"
+    if any(alias in normalized for alias in ("bozatau", "bozataw", "bozatov")) or "бозатау" in raw_lower:
+        return "Bo‘zatov"
+    return None
+
+def fetch_osm_district_relations() -> list:
+    regex = "Taxiatosh|Takhiatash|Taqiyatas|Takhiyatash|Bozatau|Bozataw|Bozatov|Тахиаташ|Бозатау"
+    query = (
+        '[out:json][timeout:90];'
+        f'relation["boundary"="administrative"]["name"~"(?i)({regex})"](40.0,54.0,47.0,65.0);'
+        'out geom;'
+    )
+    body = urllib.parse.urlencode({"data": query}).encode("utf-8")
+    errors = []
+    for endpoint in (
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.nchc.org.tw/api/interpreter",
+    ):
+        try:
+            request = urllib.request.Request(
+                endpoint, data=body,
+                headers={"User-Agent": "SINNAQ-world-data-builder/1.0", "Content-Type": "application/x-www-form-urlencoded"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=120) as response:
+                return json.load(response).get("elements", [])
+        except Exception as error:
+            errors.append(f"{endpoint}: {error}")
+    raise RuntimeError("All Overpass endpoints failed: " + " | ".join(errors))
+
 selected = []
 all_adm2 = downloaded["ADM2"].get("features", [])
 for feature in all_adm2:
@@ -183,18 +269,11 @@ for feature in all_adm2:
     if not points:
         continue
     inside_count = sum(1 for point in points if in_parent(point))
-    # ADM2 districts are nested in the ADM1 parent. A majority-of-vertices test
-    # tolerates slight source-version differences along shared administrative edges.
     if inside_count / len(points) >= 0.50:
         valid_geometry(feature)
         props = feature.get("properties") or {}
         source_name = str(props.get("shapeName", ""))
-        normalized_name = norm(source_name)
-        display_name = next(
-            (label for key, label in EXPECTED.items() if normalized_name == key or normalized_name.startswith(key)),
-            source_name,
-        )
-        props["displayName"] = display_name
+        props["displayName"] = canonical_name(source_name, feature)
         props["sourceName"] = source_name
         selected.append(feature)
 
@@ -204,24 +283,77 @@ if not selected:
         [feature.get("properties", {}) for feature in all_adm2[:8]], ensure_ascii=False
     ))
     raise RuntimeError("No ADM2 features intersect the Republic of Karakalpakstan parent polygon")
-if not 14 <= len(selected) <= 20:
-    raise RuntimeError(f"Unexpected Karakalpakstan ADM2 count: {len(selected)}")
-selected.sort(key=lambda feature: norm(feature.get("properties", {}).get("displayName", "")))
-found = {norm(f.get("properties", {}).get("sourceName", "")) for f in selected}
-missing_names = [label for key, label in EXPECTED.items() if not any(key in name or name in key for name in found)]
 
+existing_names = {norm(feature.get("properties", {}).get("displayName", "")) for feature in selected}
+osm_candidates = {}
+for relation in fetch_osm_district_relations():
+    if relation.get("type") != "relation":
+        continue
+    tags = relation.get("tags") or {}
+    raw_name = str(tags.get("name", tags.get("official_name", "")))
+    display_name = osm_district_name(raw_name)
+    if display_name is None or norm(display_name) in existing_names:
+        continue
+    admin_level = str(tags.get("admin_level", ""))
+    if admin_level and admin_level not in ("6", "7"):
+        continue
+    rings = stitch_outer_rings(relation.get("members", []))
+    if not rings:
+        continue
+    geometry = (
+        {"type": "Polygon", "coordinates": [rings[0]]}
+        if len(rings) == 1
+        else {"type": "MultiPolygon", "coordinates": [[ring] for ring in rings]}
+    )
+    feature = {
+        "type": "Feature",
+        "properties": {
+            "shapeID": f"osm-relation-{relation.get('id')}",
+            "shapeName": raw_name,
+            "sourceName": raw_name,
+            "displayName": display_name,
+            "source": "OpenStreetMap",
+            "osmRelationId": relation.get("id"),
+            "admin_level": admin_level,
+            "wikidata": tags.get("wikidata", ""),
+        },
+        "geometry": geometry,
+    }
+    valid_geometry(feature)
+    area = polygon_area(feature)
+    if display_name not in osm_candidates or area > osm_candidates[display_name][0]:
+        osm_candidates[display_name] = (area, feature)
+
+osm_added = []
+for display_name, (_, feature) in osm_candidates.items():
+    selected.append(feature)
+    osm_added.append(display_name)
+
+selected.sort(key=lambda feature: norm(feature.get("properties", {}).get("displayName", "")))
+found = {norm(feature.get("properties", {}).get("displayName", "")) for feature in selected}
+missing_names = [name for name in EXPECTED_NAMES if norm(name) not in found]
+if missing_names:
+    raise RuntimeError(
+        f"Missing current Karakalpakstan administrative units: {missing_names}; "
+        f"selected={[(feature.get('properties') or {}).get('displayName') for feature in selected]}"
+    )
+if len(selected) != len(EXPECTED_NAMES):
+    raise RuntimeError(f"Expected {len(EXPECTED_NAMES)} administrative units, found {len(selected)}")
 output = {
     "type": "FeatureCollection",
     "metadata": {
         "region": "Republic of Karakalpakstan",
         "parentShapeId": parent_id,
         "parentShapeName": parent_name,
-        "selectionMethod": "ADM2 polygon centroid contained by pinned Karakalpakstan ADM1 polygon",
+        "selectionMethod": "ADM2 polygon vertex containment in pinned Karakalpakstan ADM1 polygon plus current OSM district relations",
         "districtCount": len(selected),
+        "expectedDistrictCount": len(EXPECTED_NAMES),
+        "osmSupplementalDistricts": osm_added,
         "missingExpectedNames": missing_names,
         "geoBoundariesCommit": COMMIT,
         "ADM1": SOURCES["ADM1"],
         "ADM2": SOURCES["ADM2"],
+        "OSMOverpass": {"retrievedAt": datetime.now(timezone.utc).isoformat(), "license": "ODbL 1.0"},
         "citation": "Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLOS ONE 15(4): e0231866.",
     },
     "features": selected,
@@ -232,6 +364,8 @@ provenance = {
     "region": "Republic of Karakalpakstan",
     "districtCount": len(selected),
     "districtNames": [f.get("properties", {}).get("displayName") for f in selected],
+    "districtSourceNames": [f.get("properties", {}).get("sourceName") for f in selected],
+    "osmSupplementalDistricts": osm_added,
     "missingExpectedNames": missing_names,
     "sources": SOURCES,
     "geoBoundariesCommit": COMMIT,
@@ -249,6 +383,7 @@ boundary_credit = (
     "upstream OCHA ROCCA, CC BY 3.0 IGO; geoBoundaries release commit 9469f09. "
     "ADM1 parent-name reference: geoBoundaries Uzbekistan ADM1 (2017), "
     "OpenStreetMap/Wambacher, ODbL 1.0; parent geometry is not redistributed. "
+    "Current supplemental district relations: OpenStreetMap contributors, ODbL 1.0. "
     "Citation: Runfola et al. (2020), PLOS ONE 15(4): e0231866.\n"
 )
 if "geoBoundaries, Uzbekistan ADM2" not in existing_attribution:
