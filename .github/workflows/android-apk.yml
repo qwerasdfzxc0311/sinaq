@@ -33,7 +33,8 @@ permissions:
   contents: read
 concurrency:
   group: sinnaq-android-\${{ github.ref }}
-  cancel-in-progress: true
+  # Keep Gradle builds running while the next code changes are prepared.
+  cancel-in-progress: false
 jobs:
   android-debug-apk:
     runs-on: ubuntu-latest
