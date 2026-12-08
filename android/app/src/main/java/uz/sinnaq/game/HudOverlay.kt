@@ -162,4 +162,6 @@ object GameTelemetry {
     @Volatile var dialogueSpeaker:String = ""
     @Volatile var dialogueText:String = ""
     @Volatile var missionPrompt:String = ""
+    @Volatile var missionPoiCount:Int = 0
+    @Volatile var missionTargetDistrict:String = ""
 }
