@@ -224,3 +224,12 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - The rocket equation and gravity calculations are not yet coupled to a thrust/mass/fuel time-step simulation, an actual rocket vehicle, launch pad, flight controls, spacecraft camera or landing terrain. Those are the next integration tasks; current phase transitions remain a simplified flight-state model.
 - Commits: e334f82ff9131d6396a38b3e2649f1a07b31981a, f52f89130c04b501c6e74d14de73e98cdd6dddcc, 470a7ee5343094a3cfbd53884e67e16cf5a4581e, 65458e515507b769695b506df3172f98bd2ed507, b0f2fd130143d607c838ba48b4b7e5ead9d8dae7, 54b0a3c7f2172ad9278022fe5414e958442dc1a3.
 - CI run #311 (48103710428) was cancelled before any job was created; no current build/test pass is claimed. Earlier runs #293–#310 were also cancelled without a test result. The latest code is committed, but needs a non-cancelled native CI run before APK/test verification.
+
+## Rocket ascent dynamics — 2026-12-08
+
+- Added `RocketFlightDynamics` with SI-unit thrust, dry/payload/fuel mass, specific impulse, throttle, pitch-from-vertical, altitude, vertical/horizontal velocity, downrange, gravity, atmospheric drag and fuel depletion.
+- The integrator bounds each time step, clamps throttle/pitch, prevents negative fuel, rejects non-finite/invalid states and detects ground contact. Abort is terminal except a landed vehicle remains landed.
+- Unit tests cover liftoff, no-thrust ground contact, fuel bounds, invalid inputs and abort/landing terminal behavior.
+- This is a standalone physics foundation. It is not yet wired to an in-world launchpad, rocket mesh, staging/separation, gimbal controls, guidance computer, orbital insertion, re-entry heating, parachutes or landing control. Those must be integrated before claiming playable rocket travel.
+- Commits: 2ba0df9f622a5d37d4a073491f98d404008fb03b, 4b4385837137a96c1674171804e2809948d39d8d.
+- CI run #313 (48104065285) was cancelled before jobs started; no compilation or unit-test pass is claimed for this iteration.
