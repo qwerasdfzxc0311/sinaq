@@ -215,3 +215,12 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - The KOINOT panel can switch between the solar-system orbit schematic and Earth globe. Panel rendering stops continuous HUD invalidation while open to avoid unnecessary repeated globe-grid allocations.
 - Commits: 9c2f2ec555e30d4f73512fe3a2a37085f0587214, 944f13ed116b2e6a58bbfeb9078b9ac7d2b31b3c.
 - Recent CI runs #293, #297 and #299 were cancelled before providing test evidence; run #304 was also cancelled. The latest globe/solar panel source therefore remains unverified by CI until a non-cancelled build completes.
+
+## Rocket and orbital physics foundation — 2026-12-08
+
+- Added `OrbitalMechanics` for Earth, Moon, Mars, Venus and the outer planets: Newtonian gravity by altitude, circular orbital speed, escape velocity, orbital period, exponential atmospheric density approximation, drag acceleration and ideal Tsiolkovsky delta-v.
+- Added unit tests for Earth/ISS/Moon/Mars gravity and velocity ranges, atmospheric drag falloff, escape speed, orbital period and invalid input rejection.
+- Launch gating now rejects invalid geographic coordinates, non-finite weather values, precipitation above threshold, poor visibility and high wind. The weather model can produce deterministic storm conditions.
+- The rocket equation and gravity calculations are not yet coupled to a thrust/mass/fuel time-step simulation, an actual rocket vehicle, launch pad, flight controls, spacecraft camera or landing terrain. Those are the next integration tasks; current phase transitions remain a simplified flight-state model.
+- Commits: e334f82ff9131d6396a38b3e2649f1a07b31981a, f52f89130c04b501c6e74d14de73e98cdd6dddcc, 470a7ee5343094a3cfbd53884e67e16cf5a4581e, 65458e515507b769695b506df3172f98bd2ed507, b0f2fd130143d607c838ba48b4b7e5ead9d8dae7, 54b0a3c7f2172ad9278022fe5414e958442dc1a3.
+- CI run #311 (48103710428) was cancelled before any job was created; no current build/test pass is claimed. Earlier runs #293–#310 were also cancelled without a test result. The latest code is committed, but needs a non-cancelled native CI run before APK/test verification.
