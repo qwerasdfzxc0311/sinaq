@@ -233,3 +233,10 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - This is a standalone physics foundation. It is not yet wired to an in-world launchpad, rocket mesh, staging/separation, gimbal controls, guidance computer, orbital insertion, re-entry heating, parachutes or landing control. Those must be integrated before claiming playable rocket travel.
 - Commits: 2ba0df9f622a5d37d4a073491f98d404008fb03b, 4b4385837137a96c1674171804e2809948d39d8d.
 - CI run #313 (48104065285) was cancelled before jobs started; no compilation or unit-test pass is claimed for this iteration.
+
+## Weather visual feedback — 2026-12-08
+
+- Added deterministic screen-space snowflakes, rain streaks and wind/dust streaks driven by the weather state. The effects are not random; they appear only when the seasonal six-hour weather model selects snow, rain or storm.
+- The current effect is a HUD overlay. It does not yet collide with terrain, accumulate snow, wet roads, affect vehicle traction, reduce pedestrian visibility through a 3D particle volume or influence tree/building physics.
+- Commits: 323ce5be8323365684fa1ff73a8bcd2ed61eb94d, ffa94eafc7fe86c127b3097ee93a10fd78ad760a.
+- CI run #316 (48104305571) was queued for this weather rendering update; it has not yet produced a non-cancelled job result.
