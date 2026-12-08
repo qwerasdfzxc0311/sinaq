@@ -111,7 +111,7 @@ object InteriorEngine {
                 for(x in listOf(-2.7f+shift,2.7f-shift)) for(z in listOf(-2.1f,1.1f)) {
                     box(x,.55f,z,1.65f,.16f,1.25f,.38f,.22f,.12f)
                     box(x-1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
-                    box(x+1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f,.22f)
+                    box(x+1f,.42f,z,.38f,.8f,.38f,.22f,.16f,.11f)
                 }
                 box(0f,1.3f,-4.55f,3.8f,2.4f,.3f,.28f,.24f,.18f)
             }
