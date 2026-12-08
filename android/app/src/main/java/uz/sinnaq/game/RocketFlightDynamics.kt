@@ -82,7 +82,12 @@ object RocketFlightDynamics {
             val nextRange=current.downrangeMeters+(current.horizontalVelocityMps+nextHorizontal)*.5*segmentSeconds
             lastGravity=gravity
             lastDrag=drag
-            current=if(nextAltitude<=0.0 && nextVertical<0.0) {
+            current=if(current.phase==RocketPhase.PAD && current.altitudeMeters<=0.0 && nextAltitude<=0.0 && nextVertical<=0.0) {
+                current.copy(
+                    altitudeMeters=0.0,verticalVelocityMps=0.0,downrangeMeters=current.downrangeMeters,
+                    horizontalVelocityMps=0.0,phase=RocketPhase.PAD
+                )
+            } else if(nextAltitude<=0.0 && nextVertical<0.0) {
                 current.copy(
                     altitudeMeters=0.0,verticalVelocityMps=0.0,downrangeMeters=nextRange,
                     horizontalVelocityMps=0.0,phase=RocketPhase.LANDED
