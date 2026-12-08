@@ -66,3 +66,11 @@ Each session must compare the active branch HEAD with this file, inspect the cur
 
 ### Current resume point
 Next: inspect the DEM generation pipeline for row/column orientation; then add regression tests for regional chunk load/unload boundaries, elevation interpolation and building collision. Keep PR #1 in draft; do not merge it as part of this work.
+
+
+## Geography coverage audit note — 2026-12-08
+
+- `js/regions.js` currently contains 17 named region/landscape labels and priorities only. It does not contain district polygons, boundary geometry, or district-to-village membership. It must not be presented as a complete administrative map.
+- `data/world/places-index.json` contains 7,662 named OSM places/POIs with coordinates and available name variants. The regional manifest separately reports 12,964 place feature records, including unnamed/place-kind records.
+- Next geography task: obtain and validate authoritative ADM2 district boundary polygons and village/settlement points, preserve source/license/provenance, and render/select districts without inventing coordinates or assuming that OSM administrative coverage is complete.
+- GitHub Actions run #362 (`48027125929`) on this status update completed successfully.
