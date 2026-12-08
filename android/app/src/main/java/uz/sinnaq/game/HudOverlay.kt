@@ -13,11 +13,17 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
         super.onDraw(canvas)
         val w=width.toFloat(); val h=height.toFloat(); val d=density
         paint.color=0xB0182425.toInt()
-        canvas.drawRoundRect(RectF(18f*d,14f*d,250f*d,66f*d),12f*d,12f*d,paint)
+        canvas.drawRoundRect(RectF(18f*d,14f*d,250f*d,80f*d),12f*d,12f*d,paint)
         paint.color=0xFFFFFFFF.toInt(); paint.textSize=16f*d; paint.isFakeBoldText=true
         canvas.drawText("SINNAQ  ·  NÓKIS",30f*d,37f*d,paint)
         paint.textSize=11f*d; paint.isFakeBoldText=false; paint.color=0xFFD6E1D8.toInt()
         canvas.drawText(GameTelemetry.mission,30f*d,55f*d,paint)
+        paint.color=0xFF263332.toInt()
+        canvas.drawRoundRect(RectF(30f*d,64f*d,230f*d,71f*d),4f*d,4f*d,paint)
+        paint.color=if(GameTelemetry.health>60)0xFF57C98C.toInt() else if(GameTelemetry.health>25)0xFFFFC45C.toInt() else 0xFFE45C55.toInt()
+        canvas.drawRoundRect(RectF(30f*d,64f*d,30f*d+200f*d*GameTelemetry.health/100f,71f*d),4f*d,4f*d,paint)
+        paint.color=0xFFE5ECE6.toInt(); paint.textSize=8f*d
+        canvas.drawText("HP ${GameTelemetry.health}",235f*d,71f*d,paint)
         drawButton(canvas,w*.51f,39f*d,27f*d,"SAQLAW")
         if(GameTelemetry.notice.isNotEmpty()) { paint.color=0xFFE5ECE6.toInt(); paint.textSize=10f*d; canvas.drawText(GameTelemetry.notice,w*.43f,h-45f*d,paint) }
         paint.color=0xB0182425.toInt()
