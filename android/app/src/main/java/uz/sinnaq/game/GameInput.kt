@@ -52,8 +52,8 @@ class GameInput {
                 val id = event.getPointerId(i); val x = event.getX(i); val y = event.getY(i)
                 if (id == movePointer) updateMove(x,y,width,height)
                 if (id == lookPointer) {
-                    lookX += (x-lastLookX)/width.toFloat()*5.2f
-                    lookY += (y-lastLookY)/height.toFloat()*2.6f
+                    lookX += (x-lastLookX)/width.toFloat()*GameSettings.lookSensitivity
+                    lookY += (y-lastLookY)/height.toFloat()*GameSettings.lookSensitivity*(if(GameSettings.invertCameraY) -1f else 1f)
                     lastLookX=x; lastLookY=y
                 }
             }
