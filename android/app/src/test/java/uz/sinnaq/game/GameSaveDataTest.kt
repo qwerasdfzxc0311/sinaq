@@ -3,6 +3,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 class GameSaveDataTest {
+    @Test fun worldClockIsSanitizedAndPreserved() {
+        val safe=GameSaveData(worldTimeSeconds=Double.NaN).sanitized()
+        assertEquals(WorldClock.GAME_SECONDS_PER_DAY*100.0,safe.worldTimeSeconds,0.0)
+        val valid=GameSaveData(worldTimeSeconds=123456.0).sanitized()
+        assertEquals(123456.0,valid.worldTimeSeconds,0.0)
+    }
+
     @Test fun clampsInvalidProgressAndWorldCoordinates() {
         val safe=GameSaveData(playerX=Float.NaN,playerZ=900000f,missionIndex=99).sanitized()
         assertEquals(-43f,safe.playerX,0f); assertEquals(500000f,safe.playerZ,0f); assertEquals(29,safe.missionIndex)
