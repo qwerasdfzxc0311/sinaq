@@ -700,7 +700,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(action!=MissionActionType.COMBAT && action!=MissionActionType.PROTECT) return
         val center=missionTarget
         val roadPoints=roadPaths.flatMap { it }
-        val spawnPoints=HostileSpawnPlanner.plan(RoadPoint(center.x,center.z),roadPoints) { x,z -> isPointBlocked(x,z,1f) }
+        val spawnPoints=HostileSpawnPlanner.plan(
+            target=RoadPoint(center.x,center.z),
+            roadPoints=roadPoints,
+            isBlocked={ x,z -> isPointBlocked(x,z,1f) }
+        )
         spawnPoints.forEachIndexed{index,p->hostiles.add(Hostile(p.x,p.z,index*.91f))}
         if(hostiles.isEmpty()) GameTelemetry.notice="Qarsılaslar ushın qáwipsiz orın tabılmadı"
     }
