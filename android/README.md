@@ -26,6 +26,8 @@ GitHub Actions builds the APK and publishes it as the `SINNAQ-native-debug-apk` 
 - Local offline world data bundled as Android assets.
 - Touch joystick, camera drag, jump, sprint and interaction controls.
 - Native A* road graph, visible 3D GPS route and HUD minimap.
+- Polygon-aware building collision, simple wandering pedestrian state and contextual dialogue.
+- Versioned SharedPreferences save data, 15-second autosave and manual save control; player, mission, camera and vehicle state persist.
 - Basic player movement, collision against building bounds, a drivable vehicle state, pedestrian placeholders anchored around mapped POIs, and a three-stage starter objective.
 - JVM tests for geographic projection, movement math and connected/disconnected A* road routing.
 - Static world meshes are uploaded to GPU vertex buffers to reduce repeated CPU-to-GPU transfers.
