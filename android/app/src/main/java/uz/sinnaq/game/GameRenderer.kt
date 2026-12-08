@@ -50,6 +50,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
     private var missionIndex=0; private var playerHealth=100; private var lastMeleeAt=-10f; private var lastPlayerDamageAt=-10f; private var elapsed=0f; private var lastFrameNanos=0L
     private var surfaceWidth=1; private var surfaceHeight=1
+    private var fpsWindowSeconds=0f; private var fpsWindowFrames=0
     private val missionPois=mutableListOf<MissionPoi>(); private val visitedMissionPoiIds=mutableSetOf<String>()
     private var globalMissionPois:List<MissionPoi> = emptyList()
     @Volatile private var streamLoading=false
@@ -84,7 +85,18 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         Matrix.perspectiveM(projection,0,58f,surfaceWidth.toFloat()/surfaceHeight,.1f,9000f)
     }
     override fun onDrawFrame(gl:javax.microedition.khronos.opengles.GL10?) {
-        val now=System.nanoTime(); val dt=((now-lastFrameNanos)/1_000_000_000f).coerceIn(0f,.05f)
+        val now=System.nanoTime()
+        val rawFrameMs=if(lastFrameNanos>0L)(now-lastFrameNanos)/1_000_000f else 0f
+        GameTelemetry.frameTimeMs=rawFrameMs
+        if(rawFrameMs>GameTelemetry.maxFrameTimeMs)GameTelemetry.maxFrameTimeMs=rawFrameMs
+        val dt=(rawFrameMs/1000f).coerceIn(0f,.05f)
+        fpsWindowSeconds+=dt; fpsWindowFrames++
+        if(fpsWindowSeconds>=1f) {
+            GameTelemetry.fps=(fpsWindowFrames/fpsWindowSeconds).toInt()
+            val runtime=Runtime.getRuntime()
+            GameTelemetry.heapMb=((runtime.totalMemory()-runtime.freeMemory())/(1024L*1024L)).toInt()
+            fpsWindowSeconds=0f; fpsWindowFrames=0
+        }
         lastFrameNanos=now; elapsed+=dt; updateGame(dt)
         val daylight=(.5f+.5f*sin((elapsed/240f)*2f*PI.toFloat()-PI.toFloat()/2f)).coerceIn(.12f,1f)
         GLES20.glClearColor(.30f*daylight,.48f*daylight,.57f*daylight,1f)
@@ -201,6 +213,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
 
     private fun loadRegionalWorld(preloaded:PendingChunkLoad?=null) {
+        val worldLoadStarted=System.nanoTime()
         deleteWorldBuffers()
         GameTelemetry.worldLoaded=false
         GameTelemetry.loadedWorldChunks=0; GameTelemetry.failedWorldChunks=0
@@ -360,7 +373,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         routeVbo=0; routeCount=0; updateRoute()
         GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingIndex.size
         GameTelemetry.loadedWorldChunks=parsedChunkCount; GameTelemetry.failedWorldChunks=failedChunkCount
-        GameTelemetry.worldLoaded=parsedChunkCount>0
+        GameTelemetry.worldLoadMs=(System.nanoTime()-worldLoadStarted)/1_000_000f
+                GameTelemetry.worldLoaded=parsedChunkCount>0
         if(parsedChunkCount==0) GameTelemetry.notice="World data failed to load"
     }
 
@@ -520,9 +534,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         streamLoading=true
         val snapshot=desired.toList()
         Thread({
+            val readStarted=System.nanoTime()
             val sources=snapshot.map { chunk ->
                 chunk.file to runCatching { worldDataStore.readChunk(chunk) }.getOrNull()
             }
+            GameTelemetry.streamReadMs=(System.nanoTime()-readStarted)/1_000_000f
             pendingChunkLoad=PendingChunkLoad(desiredIds,sources)
             streamLoading=false
         },"SINNAQ-WorldChunkRead").apply { isDaemon=true; start() }
