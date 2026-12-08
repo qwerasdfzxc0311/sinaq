@@ -29,6 +29,15 @@ class WorldChunkIndexTest {
         assertTrue(index.nearby(0f, 0f, 50f).size <= 2)
     }
 
+    @Test fun retainsRemoteMissionTargetChunkAlongsidePlayerChunks() {
+        val index=WorldChunkIndex(chunks)
+        val playerChunks=index.nearby(100f,100f,1800f,maxChunks=10)
+        val targetChunks=index.nearby(13000f,13000f,260f,maxChunks=2)
+        val desired=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
+        assertTrue(desired.any{it.id=="east"})
+        assertTrue(desired.any{it.id=="far"})
+    }
+
     @Test fun distanceUsesChunkRectangleNotItsCenter() {
         val chunk = chunks.first()
         assertEquals(0f, chunk.distanceSquared(-100f, 0f), 0f)
