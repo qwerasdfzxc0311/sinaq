@@ -167,3 +167,9 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Basic ambient intensity now follows the existing daylight cycle, affecting static meshes and box objects together.
 - Static regional terrain/building meshes still use flat colors; this is a modest readability/depth improvement, not PBR, authored textures, real-time shadows or photorealism.
 - Renderer change commit: d5b5afa1a5762854231fa907576372ccd07501b5. Await native CI/emulator verification before treating it as validated.
+
+## Follow-up diagnosis of remaining interior corridor failures — 2026-12-08
+
+- Run #259 (48095217337) still failed the same aisle test after the first layout correction. The test was still exercising shop and residential layouts whose central counters/seating obstructed the spawn-to-exit route.
+- Split the shop checkout counter into two side counters and moved the residential seating fixtures to the room sides, preserving the central passage. Commit: 82ec4fcbbeb5933c16cecde200e84b0920377d1e.
+- Later run #265 (48095977049) was queued after this fix; run #271 (48096267920) includes the crouch and stamina implementation and is being used for the next validation. Run #272 (48096517482) includes the renderer shading change. All remain unverified until final CI conclusions and artifact evidence are inspected.
