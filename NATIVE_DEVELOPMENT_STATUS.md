@@ -160,3 +160,10 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Added JVM coverage for sprint drain, exhaustion, recovery, crouch recovery, invalid values and large frame deltas.
 - This remains a simple stamina foundation; animation blending, fatigue effects, injuries, swimming breath and equipment weight are not yet integrated.
 - Commits: 5b535abd5486372f5fad172575c09a073c71472c, 12a0ef0c7c1084e91e058052d2aff70945e78b3b, 08d02a6e1bb0e6a2c32878ceff584a7e72306c15, 31b1d95038ebaa9e353bd7879caee26cb8d78e34, 69546a389358eac183f621d60be9b08c1fbdf00f, 1fb392352203c244f3be571adbbbf0714811c5cb.
+
+## Renderer depth and daylight response — 2026-12-08
+
+- Cube-based world objects now carry per-face shade values in an interleaved vertex buffer, adding consistent top/side/bottom tonal separation without multiplying each object into six draw calls.
+- Basic ambient intensity now follows the existing daylight cycle, affecting static meshes and box objects together.
+- Static regional terrain/building meshes still use flat colors; this is a modest readability/depth improvement, not PBR, authored textures, real-time shadows or photorealism.
+- Renderer change commit: d5b5afa1a5762854231fa907576372ccd07501b5. Await native CI/emulator verification before treating it as validated.
