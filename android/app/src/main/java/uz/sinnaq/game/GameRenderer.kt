@@ -277,7 +277,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             GameTelemetry.notice="Imarattan shıqtıńız"
             return
         }
-        val speed=if(frame.crouch)1.3f else if(frame.sprint)3.4f else 2.2f
+        val speed=if(frame.crouch)1.3f else if(sprinting)3.4f else 2.2f
         val next=PlayerMotion.step(MotionState(interiorPlayerX,interiorPlayerZ,player.yaw),frame.moveX,frame.moveY,cameraYaw,speed,dt)
         if(InteriorEngine.canMove(next.x,next.z,room)) {
             interiorPlayerX=next.x; interiorPlayerZ=next.z; interiorPlayerYaw=next.yaw
