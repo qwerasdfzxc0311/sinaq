@@ -1,23 +1,42 @@
 # SINNAQ regional map data pipeline
 
-## Verified source endpoints
+## Source and provenance
 
-- Roads, buildings, waterways and mapped place features: OpenStreetMap via the daily Geofabrik Uzbekistan PBF extract. Geofabrik lists the current PBF at about 120 MB; the exact checksum is recorded for each build. Source: https://download.geofabrik.de/asia/uzbekistan.html
-- Administrative boundary: geoBoundaries `gbOpen/UZB/ADM1` current API. The metadata currently reports boundary ID `UZB-ADM1-4885205`, 14 first-level units, boundary year 2017, and ODbL 1.0; it provides the full-resolution GeoJSON URL. The workflow downloads that URL and selects the Karakalpakstan feature by its name attributes, failing if the match is not unique. API: https://www.geoboundaries.org/api/current/gbOpen/UZB/ADM1/
-- The boundary is a community-derived reference dataset, not a legal cadastral border survey. Its source metadata says the represented year is 2017.
+- Roads, building footprints, waterways and mapped POIs: OpenStreetMap through the daily Geofabrik Uzbekistan PBF extract.
+- Administrative boundary: geoBoundaries `gbOpen/UZB/ADM1`; metadata reports boundary ID `UZB-ADM1-4885205`, boundary year 2017 and ODbL 1.0. It is a reference boundary, not a legal cadastral survey.
+- The exact PBF and boundary GeoJSON SHA-256 values, build timestamp, boundary ID/year/licence and OSM attribution are written to `data/world/SOURCE_PROVENANCE.md`.
+- OSM-derived data is ODbL 1.0: preserve © OpenStreetMap contributors attribution and share-alike obligations.
+
+## Generated dataset
+
+A source-backed dataset has been generated and committed to this branch. The current checked-in `data/world/manifest.json` is the source of truth for the latest feature counts and chunk count. The first validated build contained 10,632 2 km chunks, 61,784 clipped road records, 169,339 clipped building records, 11,514 waterways and 7,309 place/POI records. Those are clipped records, not unique OSM objects. The provenance report also records unique IDs and total chunk bytes.
+
+The build is being expanded to include polygonal shops/services/landmarks, multilingual POI name aliases and sharded chunk folders. A later rebuild may change feature counts. Always read the manifest rather than hardcoding counts in the game.
 
 ## Automated build
 
-A GitHub Actions workflow is configured to run on a push to `realistic-nukus-world-foundation` when the workflow or regional builder changes. It can also be manually dispatched once GitHub exposes the workflow. The build downloads the PBF and boundary metadata, fetches the full GeoJSON, extracts the unique Karakalpakstan polygon, clips OSM, filters roads/buildings/waterways/places, and builds 2 km chunks. It validates a non-empty ready manifest, writes provenance (boundary ID/year/licence, source checksums and build time), and commits generated `data/world` chunks to the feature branch.
+GitHub Actions workflow `.github/workflows/build-regional-world.yml`:
+1. Downloads the Geofabrik Uzbekistan PBF and geoBoundaries ADM1 metadata/GeoJSON.
+2. Selects exactly one Karakalpakstan boundary feature; fails on zero or multiple matches.
+3. Clips the PBF to that boundary and filters roads, buildings, waterways and POIs.
+4. Exports GeoJSON and converts features into 2 km chunks.
+5. Builds the searchable multilingual place index.
+6. Validates every chunk coordinate against its chunk bounds and checks manifest counts and POI index coverage.
+7. Records checksums/provenance and commits the generated data to the feature branch. Before pushing, the workflow rebases the generated commit onto the latest branch head to avoid losing concurrent code commits.
+
+The chunk builder clips line and outer building rings to chunk rectangles. It retains WGS84 longitude/latitude for feature geometry and uses local equirectangular metres centred on Nukus for chunk indexing. Chunk files are sharded by x-coordinate under `data/world/chunks/<x>/` so no single folder has thousands of files.
 
 ## Runtime integration
 
-`js/regional-world-stream.js` loads nearby chunks only when `manifest.json` has `status: ready`, and unloads distant chunks. The manifest remains `pending` until the real build succeeds and the resulting coverage is reviewed. The chunk builder retains WGS84 longitude/latitude in feature geometry and uses a local equirectangular projection centred on Nukus for chunk indexing.
+`js/regional-world-stream.js` loads nearby chunks when the manifest has `status: ready`, disposes distant geometry and exposes cached geographic anchors for gameplay. The game prefers the regional dataset and falls back to the limited Nukus demo only when regional data is unavailable.
 
-## Accuracy and coverage limits
+- Roads are rendered as simplified tubes; buildings as extruded footprint shells.
+- NPCs and merchant characters spawn near imported building/POI coordinates.
+- Parked vehicles and ambient traffic use imported road polylines.
+- Building entry points are estimated from the footprint perimeter; OSM does not reliably supply private door positions.
+- Interior rooms are generated gameplay content, not surveyed interior plans.
+- Mission and destination markers use named POI coordinates.
 
-OSM is community-maintained and may omit roads/buildings, especially in rural areas. Building heights are approximate when source tags are absent. Building entry points currently use footprint-centre approximations; interiors are generated game layouts, not surveyed floor plans. The renderer uses simplified road tubes and extruded building shells. It is not yet a connected road graph, full traffic simulator, cadastral model, or terrain DEM. Polygon holes/courtyards and elevation alignment remain to be implemented.
+## Remaining accuracy and gameplay limits
 
-## Licensing
-
-Preserve © OpenStreetMap contributors attribution and ODbL 1.0 share-alike obligations for the OSM-derived database. Record geoBoundaries boundary licence and attribution from the actual metadata for each build. Do not describe the resulting data as official cadastral or legally authoritative.
+OSM coverage is community-maintained and may omit rural roads/buildings. The 2017 boundary source is not a current legal border determination. Building height is estimated if tags are absent. Polygon holes/courtyards, DEM terrain and elevation alignment, connected road graph routing, lane directions, traffic rules, full vehicle physics and runtime browser/Android QA remain incomplete. Do not label the map as cadastral, survey-grade, photorealistic or fully navigable until those are separately implemented and verified.
