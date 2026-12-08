@@ -20,15 +20,15 @@ object NativeMissionCatalog {
     private data class Definition(val title:String,val objective:String,val kinds:Set<String>,val choices:List<MissionChoice> = emptyList())
     private val districtRoute = listOf(
         listOf("Nukus shahri","Nukus shahri","Nukus shahri"),
-        listOf("Xo‘jayli tumani","Xo‘jayli tumani","Xo‘jayli tumani"),
+        listOf("Xo‘jayli tumani","Taxiatosh tumani","Shumanay tumani"),
         listOf("Qorao‘zak tumani","Taxtako‘pir tumani","Qorao‘zak tumani"),
         listOf("Chimboy tumani","Chimboy tumani","Chimboy tumani"),
         listOf("Kegeyli tumani","Qanliko‘l tumani","Kegeyli tumani"),
         listOf("Mo‘ynoq tumani","Mo‘ynoq tumani","Mo‘ynoq tumani"),
         listOf("Qo‘ng‘irot tumani","Qo‘ng‘irot tumani","Qo‘ng‘irot tumani"),
-        listOf("Nukus shahri","Nukus shahri","Nukus shahri"),
+        listOf("Nukus shahri","Nukus tumani","Nukus shahri"),
         listOf("Beruniy tumani","To‘rtko‘l tumani","Amudaryo tumani"),
-        listOf("Bo‘zatov tumani","Qo‘ng‘irot tumani","Bo‘zatov tumani")
+        listOf("Bo‘zatov tumani","Ellikqal’a tumani","Qo‘ng‘irot tumani")
     )
     private val definitions=listOf(
         listOf(
