@@ -55,17 +55,20 @@ object PoliceSystem {
             val arrested = state.copy(heat = 0f, wantedLevel = 0, pursuitActive = false, arrested = true)
             return PoliceTick(arrested, false, true)
         }
-        val escaped = if (state.pursuitActive && !hasLineOfSight) state.escapedSeconds + dt else 0f
-        val heat = if (state.pursuitActive && escaped >= 18f) {
-            max(0f, state.heat - 2.5f * dt)
-        } else state.heat
+        val escaped = when {
+            hasLineOfSight -> 0f
+            state.heat >= 20f || state.escapedSeconds > 0f -> state.escapedSeconds + dt
+            else -> 0f
+        }
+        val escapedLongEnough = !hasLineOfSight && escaped >= 18f
+        val heat = if (escapedLongEnough) max(0f, state.heat - 2.5f * dt) else state.heat
         val level = levelFor(heat)
-        val pursuit = heat >= 20f && (hasLineOfSight || escaped < 18f)
+        val pursuit = heat >= 20f && !escapedLongEnough
         val next = state.copy(
             heat = heat,
             wantedLevel = level,
             pursuitActive = pursuit,
-            escapedSeconds = if (pursuit) escaped else 0f
+            escapedSeconds = if (heat > 0f && !hasLineOfSight) escaped else 0f
         )
         return PoliceTick(next, !state.pursuitActive && pursuit, false)
     }
