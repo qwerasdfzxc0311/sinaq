@@ -12,6 +12,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         requestedOrientation=ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         hideSystemUi()
+        GameSettings.load(applicationContext)
         val input=GameInput()
         gameSurface=GameSurface(this,input)
         val root=FrameLayout(this)
