@@ -75,3 +75,15 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Saved mission targets are reconciled against the new global POI index on load; legacy target IDs are discarded and reselected safely if they cannot be found.
 - Commits: `1a8bf9c90dc6833ecaf598010108cfacd9969bc3`, `2d9ed85ccb08a9cacc5c7dc55cbf47347bc3190d`, `325969f500016122434c22f88cd574dacf9967d5`, `1708d835af309ad422d2214948d5ce188084498f`, `c8f474fc8c726f6341842deb447eca11946b894f`, `0b0b1e4b4577bd72f26de22e44092da3460e0d24`, `bf15121b86b83a7175b774b027951b7eb241c66e`, `a4ad935b00ead7e5efa9734c0d05e1744695ba6e`.
 - These changes are newer than run #180 and must be validated by the next native CI run. The native workflow allows a running job to finish; newer pending runs may replace older pending runs in the same concurrency group.
+
+
+## Streaming and district coverage hardening — 2026-12-08
+
+- Added a background chunk-read worker for regional streaming. ZIP-backed chunk reads now happen off the OpenGL render thread; prepared data is applied on the GL thread, and stale requests are discarded if the player/mission target moved before completion.
+- Mission-target changes now trigger chunk selection even if the player has not yet moved 700 metres. This ensures a newly selected remote mission chunk is prefetched immediately.
+- Added a regression test proving that the remote mission target chunk remains in the desired set alongside nearby player chunks.
+- Added `scripts/test-native-district-coverage.py` and a native CI step after boundary generation. It checks all 17 boundary units have indexed OSM POIs and the 30 campaign assignments include every administrative unit exactly as intended.
+- Source data was independently inspected: 7,662 named POIs; all 17 district/city names match the campaign route, with non-zero POI coverage in each.
+- Commits: `8a55d51b183bd5cfaaa3f43d3944978ea454255a`, `a4f6690417fc59c5dfb1c53494d95b1307310522`, `eeeafb0ea918e5800331ad3dc5c0b41c64a10014`, `14747d934296b88081ff3016cc677bf676f8cef1`.
+- The background reader moves ZIP file I/O off the GL thread, but JSON parsing, geometry construction and GPU uploads are still synchronous. A further background geometry build/GL upload queue remains necessary for stable long-distance streaming.
+- Latest native run #180 still had its emulator smoke-test step in progress at last check. Later commits and the new district-coverage CI step require the subsequent native run; do not mark them tested until then.
