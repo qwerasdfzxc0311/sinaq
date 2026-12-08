@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync, existsSync} from 'node:fs';
+import {readFileSync, existsSync, statSync} from 'node:fs';
 import {join} from 'node:path';
 
 const root='android/app/src/main/assets/world';
@@ -27,7 +27,25 @@ for(const name of files){
 }
 assert.equal(ids.size,4,'four distinct Nukus chunks must be bundled');
 assert.ok(totals.roads>3000 && totals.buildings>9000 && totals.waterways>100 && totals.places>3000,'bundled world coverage is unexpectedly small');
+
+const manifest=JSON.parse(readFileSync('data/world/manifest.json','utf8'));
+assert.equal(manifest.status,'ready','full regional manifest must be ready');
+assert.ok(manifest.chunks.length>=13000,'full regional manifest must cover the entire 2 km chunk grid');
+const chunkPaths=new Set();
+let sourceBytes=0;
+for(const item of manifest.chunks){
+  assert.ok(typeof item.file==='string'&&item.file.startsWith('chunks/')&&!item.file.split('/').includes('..'),'unsafe manifest chunk path');
+  assert.ok(!chunkPaths.has(item.file),'duplicate manifest chunk path');
+  chunkPaths.add(item.file);
+  const source=join('data/world',item.file);
+  assert.ok(existsSync(source),`missing source world chunk: ${item.file}`);
+  const size=statSync(source).size;
+  assert.ok(size>0&&size<32_000_000,`invalid source chunk size: ${item.file}`);
+  sourceBytes+=size;
+}
+assert.ok(manifest.featureCounts.roads>=60000&&manifest.featureCounts.buildings>=160000,'regional source feature counts unexpectedly low');
+
 const attribution=readFileSync(join(root,'ATTRIBUTION.txt'),'utf8');
 assert.match(attribution,/OpenStreetMap contributors/);
 assert.match(attribution,/ODbL/i);
-console.log('Native world asset checks passed',JSON.stringify(totals));
+console.log('Native world asset checks passed',JSON.stringify({...totals,manifestChunks:manifest.chunks.length,sourceBytes}));
