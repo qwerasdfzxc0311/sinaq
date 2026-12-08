@@ -173,3 +173,12 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Run #259 (48095217337) still failed the same aisle test after the first layout correction. The test was still exercising shop and residential layouts whose central counters/seating obstructed the spawn-to-exit route.
 - Split the shop checkout counter into two side counters and moved the residential seating fixtures to the room sides, preserving the central passage. Commit: 82ec4fcbbeb5933c16cecde200e84b0920377d1e.
 - Later run #265 (48095977049) was queued after this fix; run #271 (48096267920) includes the crouch and stamina implementation and is being used for the next validation. Run #272 (48096517482) includes the renderer shading change. All remain unverified until final CI conclusions and artifact evidence are inspected.
+
+## Vehicle exit collision safety — 2026-12-08
+
+- Added VehicleExitPlanner. It checks side, front, rear and diagonal exit candidates against building collision before placing the player outside a vehicle.
+- If every candidate is blocked or the vehicle pose is invalid, the player remains in the vehicle and receives a clear notice instead of being moved through a wall or into a building.
+- Applied the same safe-exit path to ordinary dismount and mission-triggered dismount.
+- Added JVM tests for first-clear candidate selection, all-candidates-blocked and invalid coordinates.
+- Commits: caa4fb4511bf9e5268cfed83f68ca94f46f9bed7, e868536f5424a020a292bff937a2a30ea9571444, 73d0cc8db7c2cb5ae89c98a35127343ae0583e9d.
+- Run #271 (48096267920) passed Kotlin compilation and APK assembly but still failed the residential layout-variation test after the first aisle correction. The residential side fixtures now retain deterministic variant offsets while preserving the center exit lane (commit e4d6353218dc5ab8988cd8491be7d687ca07eddd). Run #277 (48096975427) is queued to validate the complete current code.
