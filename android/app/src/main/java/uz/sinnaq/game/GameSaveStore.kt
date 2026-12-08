@@ -19,7 +19,8 @@ data class GameSaveData(
     val missionTargetZ:Float=115f,
     val missionPoiId:String?=null,
     val campaignComplete:Boolean=false,
-    val visitedMissionPoiIds:Set<String> = emptySet()
+    val visitedMissionPoiIds:Set<String> = emptySet(),
+    val worldTimeSeconds:Double=WorldClock.GAME_SECONDS_PER_DAY*100.0
 ) {
     fun sanitized():GameSaveData = copy(
         playerX=playerX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-43f,
@@ -36,7 +37,8 @@ data class GameSaveData(
         missionTargetX=missionTargetX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-280f,
         missionTargetZ=missionTargetZ.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:115f,
         missionPoiId=missionPoiId?.takeIf{it.length<=200},
-        visitedMissionPoiIds=visitedMissionPoiIds.filter{it.length<=200}.take(64).toSet()
+        visitedMissionPoiIds=visitedMissionPoiIds.filter{it.length<=200}.take(64).toSet(),
+        worldTimeSeconds=worldTimeSeconds.takeIf{it.isFinite()}?.coerceIn(0.0,WorldClock.GAME_SECONDS_PER_DAY*36500.0)?:WorldClock.GAME_SECONDS_PER_DAY*100.0
     )
 }
 
@@ -61,7 +63,8 @@ class GameSaveStore(context:Context) {
             missionTargetZ=preferences.getFloat("mission_target_z",115f),
             missionPoiId=preferences.getString("mission_poi_id",null),
             campaignComplete=preferences.getBoolean("campaign_complete",false),
-            visitedMissionPoiIds=preferences.getStringSet("visited_mission_pois",emptySet())?.toSet()?:emptySet()
+            visitedMissionPoiIds=preferences.getStringSet("visited_mission_pois",emptySet())?.toSet()?:emptySet(),
+            worldTimeSeconds=java.lang.Double.longBitsToDouble(preferences.getLong("world_time_bits",java.lang.Double.doubleToRawLongBits(WorldClock.GAME_SECONDS_PER_DAY*100.0)))
         ).sanitized()
     }
     fun save(data:GameSaveData) {
@@ -85,6 +88,7 @@ class GameSaveStore(context:Context) {
             .putString("mission_poi_id",safe.missionPoiId)
             .putBoolean("campaign_complete",safe.campaignComplete)
             .putStringSet("visited_mission_pois",safe.visitedMissionPoiIds)
+            .putLong("world_time_bits",java.lang.Double.doubleToRawLongBits(safe.worldTimeSeconds))
             .apply()
     }
 }
