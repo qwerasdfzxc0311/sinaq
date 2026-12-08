@@ -115,7 +115,7 @@ object InteriorEngine {
 
     fun canMove(x:Float,z:Float,room:InteriorRoom):Boolean =
         x.isFinite() && z.isFinite() && x in (-room.halfWidth+1f)..(room.halfWidth-1f) &&
-            z in (-room.halfDepth+1f)..(room.halfDepth-1f)
+            z in (-room.halfDepth+1f)..(room.halfDepth-.3f)
 
     fun atExit(x:Float,z:Float,room:InteriorRoom):Boolean =
         hypot(x,z-room.halfDepth+.65f)<1.8f
