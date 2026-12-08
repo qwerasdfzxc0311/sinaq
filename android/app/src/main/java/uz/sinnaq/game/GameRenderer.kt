@@ -29,8 +29,8 @@ private data class Pedestrian(
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
     private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
-    private var buildingVbo=0; private var waterVbo=0; private var routeVbo=0
-    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var waterCount=0; private var routeCount=0
+    private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var routeVbo=0
+    private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
     private val saveStore=GameSaveStore(context)
@@ -84,7 +84,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(routeVbo,routeCount,GLES20.GL_LINES,.10f,.92f,.72f,1f)
         val target=missionTargets[missionIndex]
         drawBox(target.x,terrainAt(target.x,target.z)+2.2f,target.z,.55f,4.4f,.55f,0f,.12f,.88f,.70f)
-        drawStatic(buildingVbo,buildingCount,GLES20.GL_TRIANGLES,.70f,.63f,.48f,1f)
+        drawStatic(buildingVbo,buildingCount,GLES20.GL_TRIANGLES,.62f,.53f,.40f,1f)
+        drawStatic(roofVbo,roofCount,GLES20.GL_TRIANGLES,.78f,.69f,.54f,1f)
+        drawStatic(facadeVbo,facadeCount,GLES20.GL_TRIANGLES,.10f,.19f,.23f,1f)
         drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
         if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw)
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
@@ -146,7 +148,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.worldLoaded=false
         terrainChunks.clear(); buildingBoxes.clear(); pedestrians.clear()
         val terrainVertices=mutableListOf<Float>(); val roadVertices=mutableListOf<Float>(); roadPaths.clear()
-        val buildingVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
+        val buildingVertices=mutableListOf<Float>(); val roofVertices=mutableListOf<Float>(); val facadeVertices=mutableListOf<Float>(); val waterVertices=mutableListOf<Float>()
         val assets=listOf("world/chunk--1_0.json","world/chunk--1_-1.json","world/chunk-0_0.json","world/chunk-0_-1.json")
         for(asset in assets) {
             try {
@@ -200,7 +202,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     val tags=item.optJSONObject("tags")?:JSONObject()
                     val levels=tags.optString("building:levels","").toFloatOrNull()
                     val height=(levels?.times(3f)?: (3.4f+(item.optString("id").hashCode().absoluteValue%4)*.75f)).coerceIn(2.8f,36f)
-                    addBuilding(buildingVertices,polygon,terrainAt(centerX,centerZ)+.10f,height)
+                    addBuilding(buildingVertices,roofVertices,facadeVertices,polygon,terrainAt(centerX,centerZ)+.10f,height)
                     val footprint=polygon.dropLast(1).ifEmpty{polygon}
                     val flat=FloatArray(footprint.size*2)
                     footprint.forEachIndexed{index,p->flat[index*2]=p.x;flat[index*2+1]=p.z}
@@ -222,9 +224,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
         roadVbo=uploadBuffer(makeBuffer(roadVertices),GLES20.GL_STATIC_DRAW)
         buildingVbo=uploadBuffer(makeBuffer(buildingVertices),GLES20.GL_STATIC_DRAW)
+        roofVbo=uploadBuffer(makeBuffer(roofVertices),GLES20.GL_STATIC_DRAW)
+        facadeVbo=uploadBuffer(makeBuffer(facadeVertices),GLES20.GL_STATIC_DRAW)
         waterVbo=uploadBuffer(makeBuffer(waterVertices),GLES20.GL_STATIC_DRAW)
         terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
-        buildingCount=buildingVertices.size/3; waterCount=waterVertices.size/3
+        buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3
         routeVbo=0; routeCount=0; updateRoute()
         GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingBoxes.size; GameTelemetry.worldLoaded=true
     }
@@ -285,14 +289,38 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         addTriangle(out,ax+px,.08f,az+pz,ax-px,.08f,az-pz,bx-px,.08f,bz-pz)
         addTriangle(out,ax+px,.08f,az+pz,bx-px,.08f,bz-pz,bx+px,.08f,bz+pz)
     }
-    private fun addBuilding(out:MutableList<Float>,polygon:List<WorldProjection.LocalPoint>,base:Float,height:Float) {
+    private fun addBuilding(walls:MutableList<Float>,roofs:MutableList<Float>,windows:MutableList<Float>,
+                            polygon:List<WorldProjection.LocalPoint>,base:Float,height:Float) {
         val ring=polygon.dropLast(1).ifEmpty{polygon}; if(ring.size<3)return
         val cx=ring.map{it.x}.average().toFloat(); val cz=ring.map{it.z}.average().toFloat()
         for(i in ring.indices) {
             val a=ring[i]; val b=ring[(i+1)%ring.size]
-            addTriangle(out,a.x,base,a.z,b.x,base,b.z,b.x,base+height,b.z)
-            addTriangle(out,a.x,base,a.z,b.x,base+height,b.z,a.x,base+height,a.z)
-            addTriangle(out,cx,base+height,cz,a.x,base+height,a.z,b.x,base+height,b.z)
+            addTriangle(walls,a.x,base,a.z,b.x,base,b.z,b.x,base+height,b.z)
+            addTriangle(walls,a.x,base,a.z,b.x,base+height,b.z,a.x,base+height,a.z)
+            addTriangle(roofs,cx,base+height,cz,a.x,base+height,a.z,b.x,base+height,b.z)
+            addFacadeWindows(windows,a,b,cx,cz,base,height)
+        }
+    }
+    private fun addFacadeWindows(out:MutableList<Float>,a:WorldProjection.LocalPoint,b:WorldProjection.LocalPoint,
+                                 centerX:Float,centerZ:Float,base:Float,height:Float) {
+        val dx=b.x-a.x; val dz=b.z-a.z; val length=hypot(dx,dz)
+        if(length<5f||height<5.2f)return
+        val columns=floor(length/4f).toInt().coerceIn(1,4)
+        val rows=floor((height-1.8f)/2.8f).toInt().coerceIn(1,6)
+        val ux=dx/length; val uz=dz/length
+        val midX=(a.x+b.x)*.5f; val midZ=(a.z+b.z)*.5f
+        val nx0=midX-centerX; val nz0=midZ-centerZ; val normalLength=max(.001f,hypot(nx0,nz0))
+        val nx=nx0/normalLength*.035f; val nz=nz0/normalLength*.035f
+        val halfWidth=min(.58f,length/columns*.22f); val halfHeight=.43f
+        for(row in 0 until rows) for(column in 0 until columns) {
+            val along=length*(column+.5f)/columns
+            val px=a.x+ux*along+nx; val pz=a.z+uz*along+nz
+            val y=base+1.45f+row*2.65f
+            if(y+halfHeight>base+height-.25f)continue
+            val lx=px-ux*halfWidth; val lz=pz-uz*halfWidth
+            val rx=px+ux*halfWidth; val rz=pz+uz*halfWidth
+            addTriangle(out,lx,y-halfHeight,lz,rx,y-halfHeight,rz,rx,y+halfHeight,rz)
+            addTriangle(out,lx,y-halfHeight,lz,rx,y+halfHeight,rz,lx,y+halfHeight,lz)
         }
     }
     private fun addTriangle(o:MutableList<Float>,ax:Float,ay:Float,az:Float,bx:Float,by:Float,bz:Float,cx:Float,cy:Float,cz:Float) {
