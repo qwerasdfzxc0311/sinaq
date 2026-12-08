@@ -138,7 +138,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(waterAreaVbo,waterAreaCount,GLES20.GL_TRIANGLES,.14f,.40f,.55f,.92f)
         drawStatic(districtBoundaryVbo,districtBoundaryCount,GLES20.GL_LINES,.95f,.77f,.36f,1f)
         drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
-        if(!inVehicle) drawPlayer(player.x,playerY,player.z,player.yaw,playerCrouched)
+        if(!inVehicle) {
+            val movement=input.joystick()
+            drawPlayer(player.x,playerY,player.z,player.yaw,playerCrouched,hypot(movement.first,movement.second)>.08f,sprinting)
+        }
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
         drawPedestrians()
         drawHostiles()
@@ -774,17 +777,22 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glDrawArrays(mode,0,count); GLES20.glDisableVertexAttribArray(positionAttribute)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
-    private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float,crouched:Boolean=false) {
+    private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float,crouched:Boolean,moving:Boolean,sprinting:Boolean) {
+        val gait=if(sprinting)10.5f else 7f
+        val swing=if(moving)sin(elapsed*gait)*(if(sprinting).52f else .34f) else sin(elapsed*1.7f)*.018f
+        val bob=if(moving)abs(sin(elapsed*gait*2f))*(if(sprinting).045f else .025f) else sin(elapsed*1.8f)*.012f
         if(crouched) {
-            drawBox(x,y+.68f,z,.58f,.76f,.38f,yaw,.16f,.30f,.34f)
-            drawBox(x,y+1.22f,z,.38f,.36f,.36f,yaw,.76f,.60f,.43f)
-            drawBox(x-.19f,y+.22f,z,.20f,.38f,.26f,yaw,.12f,.14f,.16f)
-            drawBox(x+.19f,y+.22f,z,.20f,.38f,.26f,yaw,.12f,.14f,.16f)
+            drawBox(x,y+.68f+bob,z,.58f,.76f,.38f,yaw,.16f,.30f,.34f)
+            drawBox(x,y+1.22f+bob,z,.38f,.36f,.36f,yaw,.76f,.60f,.43f)
+            drawBox(x-.19f,y+.22f+bob,z+swing*.06f,.20f,.38f,.26f,yaw,.12f,.14f,.16f,pitch=swing*.35f)
+            drawBox(x+.19f,y+.22f+bob,z-swing*.06f,.20f,.38f,.26f,yaw,.12f,.14f,.16f,pitch=-swing*.35f)
         } else {
-            drawBox(x,y+.95f,z,.55f,1.05f,.34f,yaw,.16f,.30f,.34f)
-            drawBox(x,y+1.68f,z,.38f,.38f,.38f,yaw,.76f,.60f,.43f)
-            drawBox(x-.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
-            drawBox(x+.17f,y+.28f,z,.18f,.56f,.22f,yaw,.12f,.14f,.16f)
+            drawBox(x,y+.95f+bob,z,.55f,1.05f,.34f,yaw,.16f,.30f,.34f,pitch=if(sprinting).05f else 0f)
+            drawBox(x,y+1.68f+bob,z,.38f,.38f,.38f,yaw,.76f,.60f,.43f)
+            drawBox(x-.34f,y+1.02f+bob,z+swing*.10f,.14f,.58f,.16f,yaw,.16f,.30f,.34f,pitch=swing*.72f)
+            drawBox(x+.34f,y+1.02f+bob,z-swing*.10f,.14f,.58f,.16f,yaw,.16f,.30f,.34f,pitch=-swing*.72f)
+            drawBox(x-.17f,y+.28f+bob,z-swing*.11f,.18f,.56f,.22f,yaw,.12f,.14f,.16f,pitch=-swing)
+            drawBox(x+.17f,y+.28f+bob,z+swing*.11f,.18f,.56f,.22f,yaw,.12f,.14f,.16f,pitch=swing)
         }
     }
     private fun drawVehicle(x:Float,z:Float,yaw:Float) {
@@ -883,9 +891,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             drawBox(enemy.x+sin(facing)*.35f,y+.88f,enemy.z-cos(facing)*.35f,.12f,.18f,.42f,facing,.12f,.12f,.12f)
         }
     }
-    private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float) {
+    private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float,pitch:Float=0f) {
         Matrix.setIdentityM(model,0); Matrix.translateM(model,0,x,y,z)
-        Matrix.rotateM(model,0,yaw*180f/PI.toFloat(),0f,1f,0f); Matrix.scaleM(model,0,sx,sy,sz)
+        Matrix.rotateM(model,0,yaw*180f/PI.toFloat(),0f,1f,0f)
+        if(pitch!=0f) Matrix.rotateM(model,0,pitch*180f/PI.toFloat(),1f,0f,0f)
+        Matrix.scaleM(model,0,sx,sy,sz)
         Matrix.multiplyMM(mvp,0,viewProjection,0,model,0)
         GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0); GLES20.glUniform4f(colorUniform,r*ambientLight,g*ambientLight,b*ambientLight,1f)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,cubeVbo)
