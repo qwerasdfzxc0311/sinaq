@@ -112,3 +112,16 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - Recorded total initial world-load time and background ZIP chunk-read time in `GameTelemetry` for future device profiling.
 - Commits: `492ea41957cf86f17406b1f91a7cb0852bb51477`, `89c152e25ec4e2adca1e202e3458f00b20b42554`.
 - These metrics are for diagnosis; no performance target is marked as passed until sustained testing on a physical Samsung device.
+
+
+## Interior collision and regression-test correction — 2026-12-08
+
+- Updated `InteriorEngine.canMove`: the floor slab is not treated as a blocker, while raised furniture and fixed interior fixtures now block player movement.
+- Corrected the clinic furniture-count assertion in `InteriorEngineTest.kt`. The previous assertion counted all non-furniture structural objects and therefore failed despite the room having 20 furniture pieces.
+- Added a regression test proving that a floor slab remains walkable, a raised fixture blocks movement, and a clear aisle remains traversable.
+- Kept restaurant chair orientation unchanged after correcting an accidental parameter mismatch.
+- Commits: `819d14bafdf45bac8e7adb18a5553e76d78dd69a`, `e8d92d2a07174cc4b4c53cc0543ebcf71dda4408`, `1e8f5eff0ae84fe9b698b7616e4ed1aa7f20922c`.
+- Run #248 (`48059457043`, prior commit `ee29efea9391ec546ae4ff23bee9d7d00e154e41)) failed at `InteriorEngineTest.kt:17`: 69 tests ran, one assertion failed. Regional asset validation, boundary validation, district POI/campaign coverage and offline archive generation succeeded. APK task was stopped by the unit-test failure; emulator and artifact upload were skipped.
+- Run #249 (`48090829312`, commit `819d14bafdf45bac8e7adb18a5553e76d78dd69a`) was in progress at the last check and predates the assertion correction.
+- Run #251 (`48090906479`, current HEAD `1e8f5eff0ae84fe9b698b7616e4ed1aa7f20922c`) is pending and contains the corrected test. Do not mark the new code or APK as passed until this run completes, including emulator and artifact upload.
+- Next: inspect #249/#251 conclusions and logs; then continue door/footprint interaction and move chunk parsing/mesh generation to background work while keeping OpenGL uploads on the GL thread.
