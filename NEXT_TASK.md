@@ -1,22 +1,23 @@
 # SINNAQ — next implementation tasks
 
 ## Current verified state
-- Working branch: realistic-nukus-world-foundation. Main remains unchanged; PR #1 is still the review boundary.
-- The regional chunk builder, chunk streamer and geographic anchor APIs are implemented.
-- NPCs, parked cars, traffic, generated enterable interiors and mission targets now have code paths that bind to imported OSM building/road/place coordinates.
-- The actual regional data has not yet been generated. data/world/manifest.json remains pending, so the current running game still falls back to the limited Nukus demo until source data is built and committed.
-- GitHub Actions has a manual regional-data build workflow on this branch. GitHub manual workflow dispatch generally requires the workflow to exist on the default branch; do not merge the draft PR without explicit approval.
+- Working branch: `realistic-nukus-world-foundation`; PR #1 remains open and draft. Main remains unchanged.
+- Real OSM-derived Karakalpakstan regional data is committed under `data/world/`: 10,632 2 km chunks (~72.1 MB) and a ready manifest.
+- Manifest chunk-fragment counts: 61,784 road records, 169,339 building records, 11,514 waterway records and 7,309 place/POI records. Counts are clipped per-chunk records, not deduplicated source-object totals.
+- Source provenance records the Geofabrik PBF checksum, geoBoundaries boundary ID/year/licence and boundary checksum.
+- Regional game startup prefers these real chunks. Geometry is streamed near the player and merged per chunk to reduce draw calls. NPCs, parked cars, road-following traffic, generated interiors and mission markers have initial geographic anchor integration.
+- The game has not yet been browser-tested or profiled on the target Android phone. A successful CI check only verifies syntax and the GeoJSON builder regression fixture.
 
 ## Priority sequence
-1. Review PR #1, then after explicit approval make the manual world-data workflow available on the default branch and run it. It downloads the Geofabrik Uzbekistan PBF and pinned geoBoundaries ADM1 boundary, clips the OSM features and commits 2 km chunks.
-2. Review the generated manifest, feature counts, rural coverage, chunk sizes, OSM attribution and ODbL compliance. Keep manifest pending if validation fails.
-3. Add Copernicus DEM terrain chunks and align terrain, water and road elevations to the same coordinate system.
-4. Replace centroid entry anchors with robust building-edge door placement; improve footprint triangulation, courtyards and generated interior layouts by building type.
-5. Build a connected road graph with junctions, lane direction, vehicle collision/physics, traffic lights, parking and garages.
-6. Improve NPC navigation, pedestrian road crossings, schedules, crowd density, shops and economy.
-7. Expand mission branching and bind quest chains to region/town POIs; add GPS routing and a world map.
-8. Expand fictional police/wanted systems, save/load, cinematic sequence and audio.
-9. Test browser runtime and Android Chrome/Samsung S22 Ultra; profile memory/FPS and do not mark complete without runtime evidence.
+1. Verify actual regional chunk loading in a browser and on Samsung S22 Ultra; measure FPS, memory, load time and chunk transitions. Fix any geometry/streaming errors.
+2. Add a region-wide named-place index to support mission targets, GPS and map search without loading every chunk.
+3. Add Copernicus DEM elevation tiles and align terrain, water and road elevations; replace the flat provisional regional ground.
+4. Build a connected road graph with junctions, lane direction, pathfinding, collision, traffic lights, parking and garages.
+5. Improve NPC navigation, road crossing, schedules, crowd density, shops and working economy.
+6. Replace centroid entry points with building-edge doors; handle courtyards/holes and create building-type-aware generated interiors.
+7. Expand region-spanning mission chains, GPS route guidance and location-specific events.
+8. Add save/load, improved vehicle physics, cinematic sequence, audio and mobile performance profiles.
+9. Keep PR #1 separate until reviewed and explicitly approved; do not merge automatically.
 
-## Current limitations
-No actual PBF-derived chunk assets are committed; the map is not yet all of Karakalpakstan. The boundary source represents 2017. OSM may omit buildings/roads. Entry points are centroid approximations. Interiors are generated. Road-following traffic is a first pass and not a road-network simulator. Desktop and Android runtime tests remain unverified.
+## Accuracy and licensing limits
+OSM coverage is community-maintained and can omit rural buildings/roads. Building heights may be approximated when tags are absent. The geoBoundaries boundary represents 2017 and is not a cadastral/legal survey. Interiors are generated rather than surveyed. Current road-following vehicles are not a full traffic simulator. The regional ground is flat until DEM terrain is added. Preserve © OpenStreetMap contributors attribution and ODbL 1.0 obligations.
