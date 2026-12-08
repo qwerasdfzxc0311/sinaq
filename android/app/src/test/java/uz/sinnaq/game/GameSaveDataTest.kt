@@ -8,9 +8,9 @@ class GameSaveDataTest {
         assertEquals(-43f,safe.playerX,0f); assertEquals(500000f,safe.playerZ,0f); assertEquals(2,safe.missionIndex)
     }
     @Test fun preservesValidPlayerAndVehicleState() {
-        val safe=GameSaveData(playerX=-120f,playerZ=240f,missionIndex=1,inVehicle=true,vehicleX=12f,vehicleZ=56f,vehicleYaw=.7f).sanitized()
+        val safe=GameSaveData(playerX=-120f,playerZ=240f,missionIndex=1,inVehicle=true,vehicleX=12f,vehicleZ=56f,vehicleYaw=.7f,vehicleSpeed=18f).sanitized()
         assertEquals(-120f,safe.playerX,0f); assertEquals(240f,safe.playerZ,0f)
         assertEquals(1,safe.missionIndex); assertTrue(safe.inVehicle)
-        assertEquals(12f,safe.vehicleX,0f); assertEquals(56f,safe.vehicleZ,0f); assertEquals(.7f,safe.vehicleYaw,0f)
+        assertEquals(12f,safe.vehicleX,0f); assertEquals(56f,safe.vehicleZ,0f); assertEquals(.7f,safe.vehicleYaw,0f); assertEquals(18f,safe.vehicleSpeed,0f)
     }
 }
