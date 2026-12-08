@@ -44,4 +44,12 @@ class GameLaunchTest {
             assertTrue(chunk.getJSONArray("buildings").length() > 1000)
         }
     }
+
+    @Test fun fullRegionalChunkArchiveIsAvailableOffline() {
+        val deadline=System.currentTimeMillis()+30000
+        while(!GameTelemetry.worldLoaded && System.currentTimeMillis()<deadline) SystemClock.sleep(200)
+        assertTrue(GameTelemetry.worldLoaded)
+        assertTrue("Full regional manifest must be packaged",GameTelemetry.availableWorldChunks>=13000)
+        assertTrue("Nearby offline chunks must be loaded",GameTelemetry.loadedWorldChunks>=4)
+    }
 }
