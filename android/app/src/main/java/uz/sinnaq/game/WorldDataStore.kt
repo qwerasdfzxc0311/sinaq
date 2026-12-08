@@ -59,11 +59,11 @@ class WorldDataStore(context: Context) : AutoCloseable {
             val maxX = bounds.getDouble(2).toFloat()
             val maxZ = bounds.getDouble(3).toFloat()
             require(minX.isFinite() && minZ.isFinite() && maxX > minX && maxZ > minZ) {
-                "Invalid extent for chunk \${item.optString("id")}"
+                "Invalid extent for chunk ${item.optString("id")}"
             }
             val file = item.getString("file")
             require(file.startsWith("chunks/") && !file.split('/').contains("..")) {
-                "Unsafe archive path for chunk \${item.optString("id")}"
+                "Unsafe archive path for chunk ${item.optString("id")}"
             }
             metadata.add(WorldChunkMeta(item.getString("id"), file, minX, minZ, maxX, maxZ))
         }
@@ -74,8 +74,8 @@ class WorldDataStore(context: Context) : AutoCloseable {
 
     fun readChunk(meta: WorldChunkMeta): String = synchronized(lock) {
         val zip = archive ?: error("WorldDataStore is not open")
-        val entry = zip.getEntry(meta.file) ?: error("Missing bundled chunk: \${meta.file}")
-        require(!entry.isDirectory && entry.size in 1..32_000_000L) { "Invalid chunk entry: \${meta.file}" }
+        val entry = zip.getEntry(meta.file) ?: error("Missing bundled chunk: ${meta.file}")
+        require(!entry.isDirectory && entry.size in 1..32_000_000L) { "Invalid chunk entry: ${meta.file}" }
         zip.getInputStream(entry).bufferedReader(Charsets.UTF_8).use { it.readText() }
     }
 
