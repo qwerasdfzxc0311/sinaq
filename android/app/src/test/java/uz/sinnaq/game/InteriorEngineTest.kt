@@ -15,6 +15,17 @@ class InteriorEngineTest {
         assertTrue(clinic.objects.size>=12)
     }
 
+    @Test fun residentialInteriorsHaveDeterministicPoiSpecificLayouts() {
+        val firstPoi=MissionPoi("home-a","Residential building A","house",0f,0f)
+        val secondPoi=MissionPoi("home-b","Residential building B","house",0f,0f)
+        val first=InteriorEngine.build(firstPoi)
+        val second=InteriorEngine.build(secondPoi)
+        val repeated=InteriorEngine.build(firstPoi)
+        assertTrue(first.layoutVariant != second.layoutVariant)
+        assertEquals(first, repeated)
+        assertTrue(first.objects != second.objects)
+    }
+
     @Test fun playerCanReachDoorButCannotLeaveRoomBounds() {
         val room=InteriorEngine.build(MissionPoi("hotel-1","Guest house","hotel",0f,0f))
         assertTrue(InteriorEngine.canMove(0f,4.5f,room))
