@@ -629,14 +629,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val action=NativeMissionCatalog.step(missionIndex,storyFlags).actionType
         if(action!=MissionActionType.COMBAT && action!=MissionActionType.PROTECT) return
         val center=missionTarget
-        val candidates=ArrayList<RoadPoint>()
-        for(path in roadPaths) for(point in path) {
-            val distance=hypot(point.x-center.x,point.z-center.z)
-            if(distance in 22f..95f && !isPointBlocked(point.x,point.z,1f) &&
-                candidates.none{hypot(it.x-point.x,it.z-point.z)<18f}) candidates.add(point)
-        }
-        candidates.sortBy{hypot(it.x-center.x,it.z-center.z)}
-        candidates.take(4).forEachIndexed{index,p->hostiles.add(Hostile(p.x,p.z,index*.91f))}
+        val roadPoints=roadPaths.flatMap { it }
+        val spawnPoints=HostileSpawnPlanner.plan(center,roadPoints) { x,z -> isPointBlocked(x,z,1f) }
+        spawnPoints.forEachIndexed{index,p->hostiles.add(Hostile(p.x,p.z,index*.91f))}
+        if(hostiles.isEmpty()) GameTelemetry.notice="Qarsılaslar ushın qáwipsiz orın tabılmadı"
     }
     private fun performMeleeAttack() {
         player=player.copy(yaw=cameraYaw)
