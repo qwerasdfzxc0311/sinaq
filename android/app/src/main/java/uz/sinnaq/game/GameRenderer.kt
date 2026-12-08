@@ -28,7 +28,8 @@ private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:In
 private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
-    private var program=0; private var positionAttribute=0; private var mvpUniform=0; private var colorUniform=0
+    private var program=0; private var positionAttribute=0; private var shadeAttribute=0; private var mvpUniform=0; private var colorUniform=0
+    private var ambientLight=1f
     private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
     private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var waterAreaVbo=0; private var districtBoundaryVbo=0; private var routeVbo=0
     private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var districtBoundaryCount=0; private var routeCount=0
@@ -68,10 +69,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var missionRuntimeState=MissionRuntimeState()
 
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
-        val vertex="""attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0);}"""
-        val fragment="""precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}"""
+        val vertex="""attribute vec3 aPosition; attribute float aShade; uniform mat4 uMvp; varying float vShade; void main(){gl_Position=uMvp*vec4(aPosition,1.0);vShade=aShade;}"""
+        val fragment="""precision mediump float; uniform vec4 uColor; varying float vShade; void main(){gl_FragColor=vec4(uColor.rgb*vShade,uColor.a);}"""
         program=createProgram(vertex,fragment)
         positionAttribute=GLES20.glGetAttribLocation(program,"aPosition")
+        shadeAttribute=GLES20.glGetAttribLocation(program,"aShade")
         mvpUniform=GLES20.glGetUniformLocation(program,"uMvp")
         colorUniform=GLES20.glGetUniformLocation(program,"uColor")
         val saved=saveStore.load()
@@ -104,6 +106,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         }
         lastFrameNanos=now; elapsed+=dt; updateGame(dt)
         val daylight=(.5f+.5f*sin((elapsed/240f)*2f*PI.toFloat()-PI.toFloat()/2f)).coerceIn(.12f,1f)
+        ambientLight=.55f+.45f*daylight
         GLES20.glClearColor(.30f*daylight,.48f*daylight,.57f*daylight,1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val groundY=terrainAt(player.x,player.z)
@@ -752,9 +755,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun drawStatic(vbo:Int,count:Int,mode:Int,r:Float,g:Float,b:Float,a:Float) {
         if(count==0||vbo==0)return
         GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,viewProjection,0)
-        GLES20.glUniform4f(colorUniform,r,g,b,a); GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,vbo)
+        GLES20.glUniform4f(colorUniform,r*ambientLight,g*ambientLight,b*ambientLight,a); GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,vbo)
         GLES20.glEnableVertexAttribArray(positionAttribute)
         GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
+        GLES20.glDisableVertexAttribArray(shadeAttribute); GLES20.glVertexAttrib1f(shadeAttribute,1f)
         GLES20.glDrawArrays(mode,0,count); GLES20.glDisableVertexAttribArray(positionAttribute)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
@@ -871,11 +875,14 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         Matrix.setIdentityM(model,0); Matrix.translateM(model,0,x,y,z)
         Matrix.rotateM(model,0,yaw*180f/PI.toFloat(),0f,1f,0f); Matrix.scaleM(model,0,sx,sy,sz)
         Matrix.multiplyMM(mvp,0,viewProjection,0,model,0)
-        GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0); GLES20.glUniform4f(colorUniform,r,g,b,1f)
+        GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0); GLES20.glUniform4f(colorUniform,r*ambientLight,g*ambientLight,b*ambientLight,1f)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,cubeVbo)
         GLES20.glEnableVertexAttribArray(positionAttribute)
-        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
-        GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36); GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,16,0)
+        GLES20.glEnableVertexAttribArray(shadeAttribute)
+        GLES20.glVertexAttribPointer(shadeAttribute,1,GLES20.GL_FLOAT,false,16,12)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36)
+        GLES20.glDisableVertexAttribArray(positionAttribute); GLES20.glDisableVertexAttribArray(shadeAttribute)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
     private fun isBlocked(x:Float,z:Float):Boolean = isPointBlocked(x,z,if(inVehicle)1.6f else .8f)
@@ -900,8 +907,13 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun cubeVertices():FloatArray {
         val p=floatArrayOf(-.5f,-.5f,-.5f,.5f,-.5f,-.5f,.5f,.5f,-.5f,-.5f,.5f,-.5f,-.5f,-.5f,.5f,.5f,-.5f,.5f,.5f,.5f,.5f,-.5f,.5f,.5f)
         val f=intArrayOf(0,1,2,0,2,3,5,4,7,5,7,6,4,0,3,4,3,7,1,5,6,1,6,2,3,2,6,3,6,7,4,5,1,4,1,0)
-        val out=FloatArray(108); var k=0
-        for(i in f){out[k++]=p[i*3];out[k++]=p[i*3+1];out[k++]=p[i*3+2]}
+        val faceShade=floatArrayOf(.72f,.92f,.78f,.88f,1.18f,.55f)
+        val out=FloatArray(144); var k=0
+        for(i in f.indices){
+            val vertex=f[i]
+            out[k++]=p[vertex*3];out[k++]=p[vertex*3+1];out[k++]=p[vertex*3+2]
+            out[k++]=faceShade[i/6]
+        }
         return out
     }
     private fun createProgram(vs:String,fs:String):Int {
