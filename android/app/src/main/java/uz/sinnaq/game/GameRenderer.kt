@@ -265,8 +265,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,36); GLES20.glDisableVertexAttribArray(positionAttribute)
     }
     private fun isBlocked(x:Float,z:Float):Boolean {
-        if(inVehicle)return false
-        for(box in buildingBoxes) if(x>=box.minX-.8f&&x<=box.maxX+.8f&&z>=box.minZ-.8f&&z<=box.maxZ+.8f)return true
+        val radius=if(inVehicle)1.6f else .8f
+        for(box in buildingBoxes) if(x>=box.minX-radius&&x<=box.maxX+radius&&z>=box.minZ-radius&&z<=box.maxZ+radius)return true
         return false
     }
     private fun makeBuffer(values:List<Float>):FloatBuffer {
