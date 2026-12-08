@@ -24,7 +24,9 @@ class BuildingSpatialIndexTest {
             index.add(box(i,x,x+12f,0f,12f))
         }
         assertFalse(index.blocks(20f,20f,1f))
-        assertTrue(index.candidates(20f,20f,1f).isEmpty())
+        // Broad-phase cell lookup may return a same-cell false positive; narrow phase must reject it.
+        assertEquals(1,index.candidates(20f,20f,1f).size)
+        assertTrue(index.candidates(600000f,20f,1f).isEmpty())
         assertEquals(5000,index.size)
     }
 
