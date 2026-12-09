@@ -239,3 +239,13 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Commits: `437bd3ae96a7b9fd07ba83c1ce58cd7afaf7b95a`, `b7f7db3ebf2cc529cabe65abfbe4d55bf8953dbd`, `d5fb36a42b0d6d9b930a875ceeb639e8f79e94be`.
 - CI #349 ended with emulator-step failure after all data checks, JVM tests, APK assembly and candidate upload passed. Exact emulator failure detail was not exposed in the returned job data. CI #367 passed unit tests/build/candidate upload and was still running emulator smoke tests at last check. New road-graph commits require their own fresh CI run.
 - Next: wait/check latest CI result; wire `RoadGraph` into mission GPS route calculation and NPC path-following without doing path search on the GL render thread; add bounded background route requests and route-result telemetry; then add junction priority/crosswalk behavior and regression tests. Do not weaken emulator assertions to manufacture a pass.
+
+
+## 2026-12-09 — startup and routing performance next step
+
+- CI #349 log inspection: emulator boot succeeded; Android instrumentation began; 1/2 tests completed, but the remaining test stalled until the 25-minute step timeout. No explicit app assertion or crash appeared in the captured output.
+- RoadGraph nearest-node snapping now uses spatial buckets; route A* executes on a dedicated background executor, with synchronized graph access and GL-thread-only VBO updates. Stale route results are discarded.
+- District POI assignment uses precomputed coarse lookup rings for high-volume queries and exact full-resolution boundary checks near the boundary; original geometry remains intact. Regression tests cover detailed rings and near-edge classifications.
+- New commits: `437bd3ae96a7b9fd07ba83c1ce58cd7afaf7b95a`, `b7f7db3ebf2cc529cabe65abfbe4d55bf8953dbd`, `d5fb36a42b0d6d9b930a875ceeb639e8f79e94be`, `f570dd18808ebbbefecc84b44ea98b5ccfbc9f99`, `edb0cf7be572454d7d39db194ba9fa948c862b73`, `b74a0401273b60c2aa4481a0c54b753362c4ba72`, `5d57a9a3e18c6a1b4ffbd0092e4c3824a1520285`, `83dc83499eae82b64305717df1ab793e8f1ffe02`.
+- Next engineering task: move the CPU-heavy per-chunk JSON parsing, building triangulation, road graph build and vertex-array preparation off the GL render thread. Keep GL buffer creation/upload on GL only. Add stage timings and chunk progress telemetry, then rerun connected emulator tests without weakening the regional coverage assertions.
+- Continue after the active #367 run and inspect the latest queued run. Do not claim the current code is emulator-verified.
