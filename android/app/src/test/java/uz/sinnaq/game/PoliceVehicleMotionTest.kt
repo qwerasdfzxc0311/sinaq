@@ -10,7 +10,8 @@ class PoliceVehicleMotionTest {
         val result=PoliceVehicleMotion.dispatch(listOf(far,near),0f,0f)
         assertNotNull(result)
         assertSame(near,result!!.path)
-        assertEquals(20f,result.x,.001f)
+        assertEquals(30f,result.x,.001f)
+        assertEquals(-1,result.direction)
     }
 
     @Test fun dispatchRejectsRoadsOutsideServiceRadius() {

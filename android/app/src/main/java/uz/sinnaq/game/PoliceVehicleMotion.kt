@@ -30,28 +30,15 @@ object PoliceVehicleMotion {
                 else Candidate(path,nearestIndex,nearestDistance)
             }.minByOrNull{it.distance} ?: return null
         val index=candidate.index
-        val direction=when {
-            index<=0 -> 1
-            index>=candidate.path.lastIndex -> -1
-            else -> {
-                val previous=candidate.path[index-1]
-                val next=candidate.path[index+1]
-                val previousValid=previous.x.isFinite()&&previous.z.isFinite()
-                val nextValid=next.x.isFinite()&&next.z.isFinite()
-                when {
-                    !previousValid && nextValid -> 1
-                    previousValid && !nextValid -> -1
-                    !previousValid && !nextValid -> return null
-                    else -> {
-                        val previousDistance=hypot(previous.x-playerX,previous.z-playerZ)
-                        val nextDistance=hypot(next.x-playerX,next.z-playerZ)
-                        if(nextDistance<=previousDistance)1 else -1
-                    }
-                }
-            }
-        }
-        val segment=if(direction>0)index.coerceIn(0,candidate.path.lastIndex-1)
-            else index.coerceIn(1,candidate.path.lastIndex)
+        val neighbours=listOf(index-1,index+1).filter{it in candidate.path.indices}
+            .filter{candidate.path[it].x.isFinite()&&candidate.path[it].z.isFinite()}
+        if(neighbours.isEmpty())return null
+        // Start one road vertex beyond the closest point, then drive back toward it.
+        val spawnIndex=neighbours.maxByOrNull{neighbour->
+            hypot(candidate.path[neighbour].x-playerX,candidate.path[neighbour].z-playerZ)
+        } ?: return null
+        val direction=if(spawnIndex<index)1 else -1
+        val segment=spawnIndex
         val start=candidate.path[segment]
         val end=candidate.path[segment+direction]
         return PoliceVehicleState(
