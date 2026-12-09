@@ -1011,7 +1011,22 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         hostiles.removeAll{it.health<=0}
     }
     private fun updatePedestrians(dt:Float) {
+        val hour=WorldClock.hourOfDay(worldTimeSeconds)
         for(npc in pedestrians) {
+            if(!NpcSchedule.isOutdoors(npc.kind,hour)) {
+                // At closing time, ambient pedestrians return to their source POI and rest.
+                val dx=npc.originX-npc.x; val dz=npc.originZ-npc.z
+                val distance=hypot(dx,dz)
+                if(distance>1.1f) {
+                    val step=min(distance,npc.speed*.72f*dt)
+                    val nx=npc.x+dx/distance*step; val nz=npc.z+dz/distance*step
+                    if(!isPointBlocked(nx,nz,.35f)) {
+                        npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
+                    }
+                }
+                npc.stateTimer=0f
+                continue
+            }
             npc.stateTimer+=dt
             if(npc.stateTimer>2.4f+(npc.phase%1.7f)) {
                 npc.heading+=sin(npc.phase+npc.stateTimer)*1.15f
@@ -1031,9 +1046,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         else -> "Jolawshı: Nókiste adamnan jol sorawǵa boladı."
     }
     private fun drawPedestrians() {
+        val hour=WorldClock.hourOfDay(worldTimeSeconds)
         for(npc in pedestrians) {
             val distance=hypot(npc.x-player.x,npc.z-player.z)
             if(distance>105f) continue
+            if(!NpcSchedule.isOutdoors(npc.kind,hour) && distance>15f) continue
             val palette=when(npc.kind) {
                 "school","kindergarten" -> floatArrayOf(.66f,.49f,.38f,.22f,.30f,.48f,.12f,.16f,.22f)
                 "shop","supermarket","marketplace" -> floatArrayOf(.62f,.44f,.33f,.36f,.24f,.13f,.17f,.18f,.20f)
