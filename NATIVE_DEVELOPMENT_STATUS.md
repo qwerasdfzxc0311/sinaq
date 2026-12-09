@@ -286,3 +286,16 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Runs #337–#339 must compile the background bootstrap, pass unit tests, complete emulator world-load assertions, install and launch the native game, and upload the final verified APK.
 - Candidate artifact from #336 is not emulator-verified and must not be described as release-ready.
 - PR #2 remains open/unmerged; physical Samsung Galaxy S22 Ultra QA has not been performed.
+
+
+## 2026-12-09 — humanoid presentation and smooth solar lighting
+
+- Added a shared procedural humanoid renderer for the player, pedestrians, hostile NPCs and the interior player avatar. The model now separates torso, pelvis, neck, head, hair, eyes, ears, upper/lower arms, legs and shoes; walking/sprinting gait and body bob are applied, and NPC clothing/skin palettes vary deterministically by NPC category/seed.
+- Added distance-based avatar detail reduction: nearby pedestrians receive facial landmarks and full part detail; distant pedestrians use a lower-cost silhouette. Pedestrians beyond 105 m are not drawn.
+- Added SolarLighting.evaluate: solar elevation is calculated from day-of-year, local hour and Nukus latitude; smoothstep transitions model sunrise/sunset, civil twilight, moonlight contribution and sky/ambient response. Renderer now uses the shared lighting state instead of a hard daylight cutoff.
+- Added JVM coverage for sunrise/daylight progression, twilight response, bounded lighting and moonlit versus moonless night.
+- Consolidated emulator launch and regional-world assertions into one ActivityScenario to avoid repeated expensive world bootstraps. World-load assertion deadline is now 240 seconds.
+- Commits: 7a17706317494a3016a9e6ee3bb9f83658b3dbf9, 25b1b8904d677952b1d8eb9975b47fd08eccc95e, 352581d105303e9a058a6766c20b1a524869ab24, 67d10f208b682e0007abb6cfba14ec1aef76c351, 30fca2e09c72f1708d07bf3cda74e8af0d0bec7b, a2a0602f1067fd13b4f2f8979c1f76acb57a333e.
+- CI run #345 (48309619947, commit a2a0602f1067fd13b4f2f8979c1f76acb57a333e) is pending. Earlier run #339 (48249823522) passed asset validation, 17-district coverage, offline archive generation, JVM tests and APK assembly; its emulator suite booted, completed 2/3 tests, then timed out after 25 minutes. No emulator PASS or final verified APK is claimed from #339.
+- Accuracy boundary: current humanoids are articulated collections of low-poly boxes, not authored skinned character meshes or skeletal animation rigs. Facial landmarks are minimal. Solar response currently changes ambient intensity and sky color; physically based materials, directional shadow maps, volumetric atmosphere, realistic cloud lighting and dynamic street lamps remain future work. Do not describe these systems as photorealistic.
+- Next: inspect run #345; fix any compile/unit/emulator failures. Then add true character mesh/rig assets and animation state blending, improve building facade/roof/window/door geometry and selected interior layouts, and profile full-region streaming on physical Android hardware.
