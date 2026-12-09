@@ -265,3 +265,11 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - #376 (`48340726521`, commit `3316842f296e07eb4c62e7ab35cd4414618d8f18`) passed regional asset checks, 17 district checks, offline bundle build, JVM unit tests, APK assembly and candidate APK upload. Emulator smoke tests are active; no final PASS yet.
 - #377 (`48340849321`, commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`) is queued with CPU-side direct FloatBuffer preparation.
 - Next: inspect #376 emulator result and logs; then validate #377 full pipeline. Keep current code stable until these runs finish.
+
+
+## 2026-12-09 — POI bootstrap startup bottleneck fix
+
+- #377 emulator test timed out after 240 seconds with chunks=0 and loadMs=0. It reached instrumentation; regional geometry preparation had not started.
+- Found eager district point-in-polygon assignment across all 7,662 global POIs on bootstrap. Removed eager mapping in both bootstrap and regional world build; district lookup now happens only for the active mission target, while player district remains periodic.
+- Fix commit: `a14e5159788461289ba0e42346214c8691078125`.
+- Next run must verify world bootstrap, chunk load and full-region assertions. If startup remains slow, instrument stage durations for ZIP copy/hash, manifest parse, district boundary parse, global POI index read and chunk reads. Preserve all 17-district and regional content assertions.
