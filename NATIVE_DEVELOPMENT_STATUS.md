@@ -328,3 +328,10 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Commits: `f68b983880d9030c42cbfe524fefb2c28fc6ae63` (weather renderer), `f4161d90567ad047b8354994edc051a47f57a393` (save sanitizer), `dc1fa4f6ca582543b457391ac93bf9ccb26a9843` (test construction fix).
 - These commits are queued behind the existing native workflow runs. No test or APK verification is claimed yet for the weather/save changes.
 - Next: confirm queued unit tests and emulator smoke test, then continue authored character mesh/rigging, material/lighting pipeline, expanded interiors, NPC schedules and vehicle traffic. Profile sustained performance on real Samsung hardware before any release claim.
+
+
+## 2026-12-09 — CI #348 dependency mirror rate limit
+
+- Run #348 (`48328543663`, test-fix commit `3fc78c7a17963419906e6dd43f0769118d614ad8`) completed FAILED before unit tests could execute. Exact root cause from Gradle logs: Maven Central returned HTTP 429 Too Many Requests for multiple transitive Android Gradle Plugin dependencies (14+ artifacts); no Kotlin compiler error or test assertion was reported in this run.
+- This is an external dependency-resolution rate limit, not evidence that the solar test correction failed. Retry is queued in subsequent run(s); current queue includes #349 (street-lamp commit) and #353 (weather/save-security test commit). Verify the newest run after the queue advances.
+- Do not interpret #348 as an app-code regression and do not claim build success from it.
