@@ -343,3 +343,12 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Sphere VBO is created once with the GL context and reused for every avatar; no per-frame mesh allocation is introduced. This improves silhouette/readability but remains procedural low-poly geometry, not a photorealistic skinned character or full skeletal rig.
 - Commit: `1f4fdc159381e25d2a9b6c2fac401a5ec8ba576a`.
 - This commit is queued for native Android compile/unit/emulator verification after the current workflow queue. No visual or device-performance PASS is claimed yet.
+
+
+## 2026-12-09 — ambient NPC daily routines
+
+- Added `NpcSchedule`, an offline deterministic local-time schedule table: schools/kindergartens 07:00–18:00, shops/markets 07:00–22:00, cafes/restaurants 08:00–01:00, residential ambient activity 06:00–22:00, and general public activity 06:00–23:00. Invalid hours safely default to midday and hour values wrap across midnight.
+- Pedestrians now return toward their source POI after closing time and rest there; inactive distant pedestrians are culled from rendering while nearby resting NPCs remain visible. Existing collision and 13 m wander radius remain in place.
+- Added JVM tests for opening hours, midnight wrap and invalid-time fallback.
+- Commits: `3efe1efeb7e2653e289bad7ddc4417b29d56a6cd`, `08a95ebcb567ac607837e024b62813090203793d`, `8f630c77fffea9751a7187a7b6f8a3f099431f34`.
+- CI for these changes is queued after current native workflow runs. No emulator/device pass is claimed yet.
