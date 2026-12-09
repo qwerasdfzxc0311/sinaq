@@ -95,3 +95,12 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Rocket physics commits: `c9a63318ede8a417674ef03fc8cd8e9eb7b6dc3d` and `6716489a203e2836410a10d2c3ede82b051810aa`.
 - Latest branch head: `6716489a203e2836410a10d2c3ede82b051810aa`. Run #325 (48118717989) was still executing emulator smoke tests at the last check; run #326 (48120026673) is queued for the latest rocket-physics changes. Do not treat either as passed until APK artifact upload and emulator test completion are confirmed.
 - Next: inspect #325 emulator result; then #326 for Kotlin/unit-test and emulator results. If package-manager readiness still fails, preserve the failure logs and adjust emulator setup rather than weakening or skipping the tests. Next game-engine milestone remains a rocket session/controller, world launchpad/vehicle rendering, touch flight controls, and explicit non-integrated feature boundaries until those parts are implemented.
+
+
+## CI emulator package-install failure and correction — 2026-12-09
+
+- Run #334 (48132933219), commit 102d72586c2ba66e8f5515a77dcde80000a7e56b: regional data validation, all 17 district coverage checks, offline world archive creation, JVM unit tests and debug APK assembly all passed.
+- Emulator setup failed before Android instrumentation tests could start. The runner's SDK image install reported: `Error reading Zip content from a SeekableByteChannel` while preparing the API 35 Google APIs x86_64 system image. No app assertion failed; the emulator image did not finish installing, and artifact upload was skipped.
+- Updated `.github/workflows/android-native.yml` to use the base `default` Android system image instead of `google_apis`. The game and instrumentation tests do not use Google Play Services, so the Google APIs image is unnecessary. Keep API level 35 and software rendering.
+- New workflow run must pass emulator launch, connected instrumentation tests and APK artifact upload before this milestone is considered verified. The exact APK from run #334 was not published as an artifact.
+- PR #2 remains open and unmerged. No physical Samsung Galaxy S22 Ultra test has been performed.
