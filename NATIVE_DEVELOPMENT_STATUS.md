@@ -299,3 +299,12 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - CI run #345 (48309619947, commit a2a0602f1067fd13b4f2f8979c1f76acb57a333e) is pending. Earlier run #339 (48249823522) passed asset validation, 17-district coverage, offline archive generation, JVM tests and APK assembly; its emulator suite booted, completed 2/3 tests, then timed out after 25 minutes. No emulator PASS or final verified APK is claimed from #339.
 - Accuracy boundary: current humanoids are articulated collections of low-poly boxes, not authored skinned character meshes or skeletal animation rigs. Facial landmarks are minimal. Solar response currently changes ambient intensity and sky color; physically based materials, directional shadow maps, volumetric atmosphere, realistic cloud lighting and dynamic street lamps remain future work. Do not describe these systems as photorealistic.
 - Next: inspect run #345; fix any compile/unit/emulator failures. Then add true character mesh/rig assets and animation state blending, improve building facade/roof/window/door geometry and selected interior layouts, and profile full-region streaming on physical Android hardware.
+
+
+## 2026-12-09 — building entrance and rooftop details
+
+- Mapped building facade generation now adds a street-facing entrance panel on the longest polygon edge when the edge is wide enough, alongside the existing generated window panels. This is a visual facade cue; it does not claim the OSM source contains verified door locations.
+- Larger multi-storey footprints now receive a small rooftop utility housing to reduce the uniform flat-roof silhouette. Small buildings are left unchanged to avoid unnecessary geometry.
+- Commit: 22a7e14ce7d300c0fe82f2402e90214ab80c48d3.
+- Latest Android workflow run #347 (48310127754) is pending against this commit. Run #345 was superseded/cancelled by later pushes; no CI or emulator PASS is claimed for the avatar, lighting or facade changes yet.
+- Next: wait for a non-cancelled run #347; inspect compile/unit/emulator output. Continue with material variation, real door/entrance spatial metadata, more detailed interiors and performance profiling only after the current geometry changes are validated.
