@@ -390,3 +390,11 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 
 - Weather particle density now scales with both precipitation intensity and selected graphics quality. The dynamic rain/snow/dust line pass enables standard alpha blending for translucent atmospheric streaks and disables blending immediately afterward to avoid leaking GL state into world rendering.
 - Commit: `3509364c609bd756ca9ff4f00f75776516fbb510`.
+
+
+## 2026-12-09 — graphics budget profiles centralized
+
+- Extracted LOW/MEDIUM/HIGH render budgets into pure `GraphicsProfiles` data: pedestrian draw range, traffic cap, street-lamp cap, weather particle scale and near/mid character detail. Renderer subsystems now consume the same profile instead of duplicating quality-level conditionals.
+- Added JVM tests verifying monotonic budgets and clamping invalid quality levels.
+- Commits: `6f066171fd24a26b7ad2225667294045923f4e29`, `07257dc5f090b52e69cac4757e54f8fc4811281a`, `86a438e1addba1fb5932eaf3a4e6046f3b603063`.
+- CI remains queued behind the emulator workflow. No build/test pass is claimed for this refactor yet.
