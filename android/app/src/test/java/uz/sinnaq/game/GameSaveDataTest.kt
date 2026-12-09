@@ -29,4 +29,27 @@ class GameSaveDataTest {
         assertEquals(123f,safe.missionTargetX,0f); assertEquals(-456f,safe.missionTargetZ,0f); assertEquals("poi-123",safe.missionPoiId); assertTrue(safe.campaignComplete); assertTrue(safe.visitedMissionPoiIds.contains("chunk-a:poi-1"))
         assertEquals(12f,safe.vehicleX,0f); assertEquals(56f,safe.vehicleZ,0f); assertEquals(.7f,safe.vehicleYaw,0f); assertEquals(18f,safe.vehicleSpeed,0f)
     }
+
+    @Test fun removesMalformedAndOversizedSaveIdentifiers() {
+        val flags=(0 until 90).map { "story_" + it }.toMutableSet().apply {
+            add("bad flag with spaces")
+            add("bad\\u0000control")
+            add("x".repeat(81))
+        }
+        val visited=(0 until 90).map { "chunk-" + it + ":poi-1" }.toMutableSet().apply {
+            add("bad\\u0001poi")
+            add("x".repeat(201))
+        }
+        val safe=GameSaveData(
+            storyFlags=flags,
+            missionPoiId="  poi-1\\n",
+            visitedMissionPoiIds=visited
+        ).sanitized()
+        assertEquals(64,safe.storyFlags.size)
+        assertTrue(safe.storyFlags.all{it.length<=80 && it.all{ch->ch.isLetterOrDigit() || ch=='_' || ch=='-' || ch==':' || ch=='.'}})
+        assertEquals("poi-1",safe.missionPoiId)
+        assertEquals(64,safe.visitedMissionPoiIds.size)
+        assertTrue(safe.visitedMissionPoiIds.all{it.length<=200 && it.none{ch->ch.isISOControl()}})
+    }
+
 }
