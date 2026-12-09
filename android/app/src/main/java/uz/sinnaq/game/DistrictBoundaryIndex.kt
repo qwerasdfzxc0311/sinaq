@@ -41,7 +41,7 @@ class DistrictBoundaryIndex(private val districts: List<DistrictBoundary>) {
                 val stride=ceil(ring.size/512.0).toInt().coerceAtLeast(1)
                 val coarse=if(stride==1) ring else ring.filterIndexed { index,_ -> index%stride==0 }
                 val lookup=if(coarse.size>=3)coarse else ring
-                LookupRing(lookup,lookup.minOf{it.x},lookup.maxOf{it.x},lookup.minOf{it.z},lookup.maxOf{it.z})
+                LookupRing(lookup,ring.minOf{it.x},ring.maxOf{it.x},ring.minOf{it.z},ring.maxOf{it.z})
             }
         }
         IndexedDistrict(district, minX, maxX, minZ, maxZ, area,lookupRings)
