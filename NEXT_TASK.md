@@ -186,3 +186,10 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Added offline NPC schedules for school, market, restaurant, residential and general public activity. After closing time pedestrians return to their source POI and rest; inactive distant NPCs are culled. Schedule tests cover opening/closing, midnight wrap and invalid input.
 - Commits: `3efe1efeb7e2653e289bad7ddc4417b29d56a6cd`, `08a95ebcb567ac607837e024b62813090203793d`, `8f630c77fffea9751a7187a7b6f8a3f099431f34`.
 - Next: verify queued CI, then build navigation-aware NPC path following, pedestrian crossing/traffic awareness, richer dialogue state and indoor/outdoor transitions.
+
+
+## 2026-12-09 — ambient traffic continuation
+
+- Added up to four ambient cars following loaded OSM road polylines, with 12-second refresh and local range culling. Player vehicle slows/stops near traffic; on-foot movement avoids overlapping cars.
+- Commits: `bb54194283dbf338e49da2e5cadd27a185a76e54`, `b2bb43a9ed3a59878c7c0a71f988cb715de7dadd`.
+- Still needed: lane direction metadata, traffic signals, junction priority, overtaking, pedestrian crossings, car-to-car collision handling, varied vehicle models and traffic performance profiling. Verify queued CI before extending this system.
