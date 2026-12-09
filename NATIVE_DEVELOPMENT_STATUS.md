@@ -352,3 +352,12 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Added JVM tests for opening hours, midnight wrap and invalid-time fallback.
 - Commits: `3efe1efeb7e2653e289bad7ddc4417b29d56a6cd`, `08a95ebcb567ac607837e024b62813090203793d`, `8f630c77fffea9751a7187a7b6f8a3f099431f34`.
 - CI for these changes is queued after current native workflow runs. No emulator/device pass is claimed yet.
+
+
+## 2026-12-09 — ambient road traffic
+
+- Added a lightweight local traffic layer driven by loaded road paths: up to four ambient cars are selected from nearby road polylines, move along the actual path geometry at bounded speeds and are rendered using the existing native vehicle mesh. Traffic refresh is throttled to 12 seconds; empty nearby-road results do not trigger per-frame rescans.
+- Player vehicle movement now brakes when a traffic car is within 2.8 m; on-foot movement is blocked within 1.25 m to avoid obvious vehicle overlap. Cars farther than 180 m are removed from the local simulation.
+- This is a first ambient-traffic foundation. Traffic lights, lane-level routing, overtaking, junction priority, pedestrian crossings and vehicle-to-vehicle damage are not yet implemented.
+- Commits: `bb54194283dbf338e49da2e5cadd27a185a76e54`, `b2bb43a9ed3a59878c7c0a71f988cb715de7dadd`.
+- CI is queued behind previous runs; compile, unit, emulator and sustained-device performance remain unverified for this addition.
