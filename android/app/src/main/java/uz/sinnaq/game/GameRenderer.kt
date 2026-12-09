@@ -31,9 +31,9 @@ private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
 private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,val direction:Int,var x:Float,var z:Float,var yaw:Float)
 private data class PendingRouteResult(val start:RoadPoint,val target:RoadPoint,val route:RoadRoute?)
 private data class PendingWorldGeometry(
-    val terrain:MutableList<Float>,val roads:MutableList<Float>,val buildings:MutableList<Float>,
-    val roofs:MutableList<Float>,val facades:MutableList<Float>,val water:MutableList<Float>,
-    val waterAreas:MutableList<Float>,val districtBoundaries:MutableList<Float>,
+    val terrain:FloatBuffer,val roads:FloatBuffer,val buildings:FloatBuffer,
+    val roofs:FloatBuffer,val facades:FloatBuffer,val water:FloatBuffer,
+    val waterAreas:FloatBuffer,val districtBoundaries:FloatBuffer,
     val parsedChunks:Int,val failedChunks:Int,val loadMs:Float
 )
 private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
@@ -402,22 +402,22 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun applyPendingWorldGeometry() {
         val build=pendingWorldGeometry ?: return
         pendingWorldGeometry=null
-        terrainVbo=uploadBuffer(makeBuffer(build.terrain),GLES20.GL_STATIC_DRAW)
-        roadVbo=uploadBuffer(makeBuffer(build.roads),GLES20.GL_STATIC_DRAW)
-        buildingVbo=uploadBuffer(makeBuffer(build.buildings),GLES20.GL_STATIC_DRAW)
-        roofVbo=uploadBuffer(makeBuffer(build.roofs),GLES20.GL_STATIC_DRAW)
-        facadeVbo=uploadBuffer(makeBuffer(build.facades),GLES20.GL_STATIC_DRAW)
-        waterVbo=uploadBuffer(makeBuffer(build.water),GLES20.GL_STATIC_DRAW)
-        waterAreaVbo=uploadBuffer(makeBuffer(build.waterAreas),GLES20.GL_STATIC_DRAW)
-        districtBoundaryVbo=uploadBuffer(makeBuffer(build.districtBoundaries),GLES20.GL_STATIC_DRAW)
-        terrainCount=build.terrain.size/3
-        roadCount=build.roads.size/3
-        buildingCount=build.buildings.size/3
-        roofCount=build.roofs.size/3
-        facadeCount=build.facades.size/3
-        waterCount=build.water.size/3
-        waterAreaCount=build.waterAreas.size/3
-        districtBoundaryCount=build.districtBoundaries.size/3
+        terrainVbo=uploadBuffer(build.terrain,GLES20.GL_STATIC_DRAW)
+        roadVbo=uploadBuffer(build.roads,GLES20.GL_STATIC_DRAW)
+        buildingVbo=uploadBuffer(build.buildings,GLES20.GL_STATIC_DRAW)
+        roofVbo=uploadBuffer(build.roofs,GLES20.GL_STATIC_DRAW)
+        facadeVbo=uploadBuffer(build.facades,GLES20.GL_STATIC_DRAW)
+        waterVbo=uploadBuffer(build.water,GLES20.GL_STATIC_DRAW)
+        waterAreaVbo=uploadBuffer(build.waterAreas,GLES20.GL_STATIC_DRAW)
+        districtBoundaryVbo=uploadBuffer(build.districtBoundaries,GLES20.GL_STATIC_DRAW)
+        terrainCount=build.terrain.capacity()/3
+        roadCount=build.roads.capacity()/3
+        buildingCount=build.buildings.capacity()/3
+        roofCount=build.roofs.capacity()/3
+        facadeCount=build.facades.capacity()/3
+        waterCount=build.water.capacity()/3
+        waterAreaCount=build.waterAreas.capacity()/3
+        districtBoundaryCount=build.districtBoundaries.capacity()/3
         routeVbo=0; routeCount=0
         GameTelemetry.loadedRoads=roadPaths.size
         GameTelemetry.loadedBuildings=buildingIndex.size
@@ -578,8 +578,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         spawnHostiles()
         val districtBoundaryVertices=buildDistrictBoundaryVertices()
         return PendingWorldGeometry(
-            terrainVertices,roadVertices,buildingVertices,roofVertices,facadeVertices,
-            waterVertices,waterAreaVertices,districtBoundaryVertices,parsedChunkCount,
+            makeBuffer(terrainVertices),makeBuffer(roadVertices),makeBuffer(buildingVertices),
+            makeBuffer(roofVertices),makeBuffer(facadeVertices),makeBuffer(waterVertices),
+            makeBuffer(waterAreaVertices),makeBuffer(districtBoundaryVertices),parsedChunkCount,
             failedChunkCount,(System.nanoTime()-worldLoadStarted)/1_000_000f
         )
     }
