@@ -8,6 +8,8 @@ import org.json.JSONObject
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.absoluteValue
@@ -27,6 +29,7 @@ private data class Pedestrian(
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
 private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
 private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,val direction:Int,var x:Float,var z:Float,var yaw:Float)
+private data class PendingRouteResult(val start:RoadPoint,val target:RoadPoint,val route:RoadRoute?)
 private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
 private data class PendingWorldBootstrap(
     val index:WorldChunkIndex,
@@ -58,6 +61,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val streetLampCache=mutableListOf<StreetLamp>(); private var lastStreetLampRefresh=-10f
     private val weatherBuffer=ByteBuffer.allocateDirect(96*6*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var lastRouteAt=-10f
+    private val routeExecutor=Executors.newSingleThreadExecutor { task -> Thread(task,"SINNAQ-RoadRoute").apply { isDaemon=true } }
+    private val pendingRouteResult=AtomicReference<PendingRouteResult?>(null)
+    @Volatile private var routeRequestPending=false
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false; private var playerCrouched=false; private var stamina=StaminaState(); private var sprinting=false
     private var vehicleX=0f; private var vehicleZ=56.38f; private var vehicleYaw=0f; private var vehicleSpeed=0f
@@ -293,6 +299,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 else -> "ÁMEL: sóylesiwdi yamasa tekseriwdi baslań"
             }
         } else ""
+        applyPendingRoute()
         if(elapsed-lastRouteAt>2f) updateRoute()
         if(playerHealth<=0) { playerHealth=100; player=MotionState(-43f,65f,0f); inVehicle=false; vehicleSpeed=0f; GameTelemetry.notice="Qayta tiklendi · Nókis" }
         GameTelemetry.health=playerHealth
@@ -756,9 +763,36 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         terrainCount=0;roadCount=0;buildingCount=0;roofCount=0;facadeCount=0;waterCount=0;waterAreaCount=0;districtBoundaryCount=0;routeCount=0
     }
 
+    /** Request pathfinding away from the OpenGL render thread. */
     private fun updateRoute() {
-        val target=missionTarget
-        val route=roadGraph.findRoute(RoadPoint(player.x,player.z),RoadPoint(target.x,target.z))
+        if(routeRequestPending)return
+        val start=RoadPoint(player.x,player.z)
+        val target=RoadPoint(missionTarget.x,missionTarget.z)
+        routeRequestPending=true
+        lastRouteAt=elapsed
+        routeExecutor.execute {
+            try {
+                val route=roadGraph.findRoute(start,target)
+                pendingRouteResult.set(PendingRouteResult(start,target,route))
+            } catch(_:Throwable) {
+                pendingRouteResult.set(PendingRouteResult(start,target,null))
+            } finally {
+                routeRequestPending=false
+            }
+        }
+    }
+
+    /** GPU buffer mutation stays on the GL thread; stale background results are discarded. */
+    private fun applyPendingRoute() {
+        val result=pendingRouteResult.getAndSet(null)?:return
+        val targetNow=missionTarget
+        val playerMoved=hypot(player.x-result.start.x,player.z-result.start.z)>18f
+        val targetChanged=hypot(targetNow.x-result.target.x,targetNow.z-result.target.z)>1f
+        if(playerMoved||targetChanged) {
+            lastRouteAt=-10f
+            return
+        }
+        val route=result.route
         val vertices=mutableListOf<Float>()
         if(route!=null) for(i in 1 until route.points.size) {
             val a=route.points[i-1]; val b=route.points[i]
@@ -775,10 +809,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
             }
         }
-        GameTelemetry.targetX=target.x; GameTelemetry.targetZ=target.z
-        GameTelemetry.routeDistanceMeters=hypot(target.x-player.x,target.z-player.z)
+        GameTelemetry.targetX=result.target.x
+        GameTelemetry.targetZ=result.target.z
+        GameTelemetry.routeDistanceMeters=route?.distanceMeters?:hypot(result.target.x-player.x,result.target.z-player.z)
         GameTelemetry.routeMode=if(route!=null) "ROAD" else "DIR"
-        GameTelemetry.routePoints=route?.points?:emptyList(); lastRouteAt=elapsed
+        GameTelemetry.routePoints=route?.points?:emptyList()
     }
 
     private fun coordinate(value:JSONArray)=WorldProjection.toLocal(value.optDouble(0),value.optDouble(1))
