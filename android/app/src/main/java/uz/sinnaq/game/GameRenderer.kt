@@ -179,8 +179,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val movement=input.joystick()
             drawPlayer(player.x,playerY,player.z,player.yaw,playerCrouched,hypot(movement.first,movement.second)>.08f,sprinting)
         }
-        drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
-        for(car in ambientTraffic) drawVehicle(car.x,car.z,car.yaw)
+        drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw,1f-lighting.daylight.toFloat())
+        for(car in ambientTraffic) drawVehicle(car.x,car.z,car.yaw,1f-lighting.daylight.toFloat())
         drawPedestrians()
         drawHostiles()
     }
@@ -959,7 +959,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float,crouched:Boolean,moving:Boolean,sprinting:Boolean) {
         drawHumanoid(x,y,z,yaw,0f,moving,sprinting,crouched,.70f,.52f,.42f,.13f,.31f,.36f,.13f,.15f,.17f,2)
     }
-    private fun drawVehicle(x:Float,z:Float,yaw:Float) {
+    private fun drawVehicle(x:Float,z:Float,yaw:Float,nightFactor:Float=0f) {
         val y=terrainAt(x,z)
         drawBox(x,y+.65f,z,2.1f,.75f,4.1f,yaw,.18f,.24f,.25f)
         drawBox(x,y+1.15f,z-.25f,1.65f,.8f,1.85f,yaw,.48f,.55f,.54f)
@@ -967,6 +967,15 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val lx=x+cos(yaw)*side*1f+sin(yaw)*front*1.35f
             val lz=z-sin(yaw)*side*1f+cos(yaw)*front*1.35f
             drawBox(lx,y+.35f,lz,.48f,.48f,.75f,yaw,.06f,.07f,.07f)
+        }
+        val glow=nightFactor.coerceIn(0f,1f)
+        for(side in listOf(-1f,1f)) {
+            val frontX=x+cos(yaw)*side*.68f-sin(yaw)*1.88f
+            val frontZ=z-sin(yaw)*side*.68f-cos(yaw)*1.88f
+            val rearX=x+cos(yaw)*side*.68f+sin(yaw)*1.88f
+            val rearZ=z-sin(yaw)*side*.68f+cos(yaw)*1.88f
+            if(glow>.05f) drawBox(frontX,y+.79f,frontZ,.25f,.12f,.08f,yaw,.98f*glow,.86f*glow,.58f*glow,emissive=true)
+            drawBox(rearX,y+.78f,rearZ,.22f,.12f,.08f,yaw,.48f,.035f,.025f)
         }
     }
     private fun spawnHostiles() {
@@ -1073,7 +1082,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 if(distance>1.1f) {
                     val step=min(distance,npc.speed*.72f*dt)
                     val nx=npc.x+dx/distance*step; val nz=npc.z+dz/distance*step
-                    if(!isPointBlocked(nx,nz,.35f)) {
+                    if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2.0f}) {
                         npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
                     }
                 }
@@ -1088,7 +1097,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val nx=npc.x+sin(npc.heading)*npc.speed*dt
             val nz=npc.z-cos(npc.heading)*npc.speed*dt
             val fromHome=hypot(nx-npc.originX,nz-npc.originZ)
-            if(fromHome>13f||isPointBlocked(nx,nz,.35f)) npc.heading+=2.25f
+            if(fromHome>13f||isPointBlocked(nx,nz,.35f)||ambientTraffic.any{hypot(nx-it.x,nz-it.z)<2.0f}) npc.heading+=2.25f
             else { npc.x=nx; npc.z=nz }
         }
     }
