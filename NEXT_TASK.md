@@ -172,3 +172,10 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 
 - Run #348 (`48328543663`) failed during Gradle dependency resolution before JVM tests: Maven Central HTTP 429 Too Many Requests for multiple Android Gradle Plugin transitive artifacts. No source compile/test failure was emitted.
 - Runs #349 (street lamps) and #353 (weather + save sanitization tests) are queued; inspect #353 after it starts/completes. If Maven 429 repeats, add bounded Gradle retry/backoff or use dependency cache rather than changing game code to mask an external outage.
+
+
+## 2026-12-09 — humanoid mesh refinement
+
+- Added one reusable low-poly UV sphere VBO and ellipsoid draw path; heads, necks, hair caps and forearms now use rounded geometry. Torso and other body segments remain procedural and low-poly; this is not yet a skinned production character rig.
+- Commit: `1f4fdc159381e25d2a9b6c2fac401a5ec8ba576a`.
+- Verify compile/unit tests and emulator on the queued latest workflow. Next character task: proper limb joints, shoulder/hip pivots, walk/run blend, facial mesh and varied clothing meshes/materials.
