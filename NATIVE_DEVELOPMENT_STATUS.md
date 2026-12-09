@@ -444,3 +444,11 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Commit `3316842f296e07eb4c62e7ab35cd4414618d8f18` moved parsing/mesh preparation to the worker; commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146` moved direct buffer preparation to that worker.
 - Run #376 (`48340726521`, commit `3316842f296e07eb4c62e7ab35cd4414618d8f18`) was in progress during Android SDK setup at the last check. Run #377 (`48340849321`, commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`) is queued behind it and contains the direct-buffer refinement. Verify unit tests, APK build, emulator launch and final artifact for #377 before claiming the latest implementation is stable.
 - If worker preparation fails, the error is surfaced through the game notice and worldLoaded remains false; no fake success state is emitted. The new asynchronous architecture itself is not yet CI-verified.
+
+
+## CI #376 — background world preparation compile/unit gate
+
+- Run #376 (`48340726521`, commit `3316842f296e07eb4c62e7ab35cd4414618d8f18`) passed bundled map validation, 17-district/POI checks, offline world archive generation, native JVM unit tests, debug APK assembly and candidate artifact upload.
+- Android emulator smoke tests are now running; final artifact upload is pending. Candidate APK is not yet emulator-verified.
+- Run #377 (`48340849321`, commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`) is queued and includes the follow-up that prebuilds direct FloatBuffers on the CPU worker before GL upload.
+- Continue polling #376 emulator. If it passes, inspect #377 after it starts. If it times out again, capture logs and check whether worldLoaded telemetry advances after CPU worker preparation; do not weaken full-region assertions.
