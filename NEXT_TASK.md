@@ -104,3 +104,5 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Updated `.github/workflows/android-native.yml` to use the base `default` Android system image instead of `google_apis`. The game and instrumentation tests do not use Google Play Services, so the Google APIs image is unnecessary. Keep API level 35 and software rendering.
 - New workflow run must pass emulator launch, connected instrumentation tests and APK artifact upload before this milestone is considered verified. The exact APK from run #334 was not published as an artifact.
 - PR #2 remains open and unmerged. No physical Samsung Galaxy S22 Ultra test has been performed.
+
+- Follow-up CI reliability improvement: the workflow now uploads a separately named `SINNAQ-native-debug-apk-candidate` immediately after successful APK assembly and before emulator boot. This preserves a build candidate if the emulator image fails; it must not be treated as emulator-verified. The final `SINNAQ-native-debug-apk` upload remains after the emulator tests and is the verified artifact gate.
