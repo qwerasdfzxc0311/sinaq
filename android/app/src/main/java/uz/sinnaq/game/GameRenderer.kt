@@ -25,6 +25,7 @@ private data class Pedestrian(
     var heading:Float,var stateTimer:Float,val speed:Float,val kind:String
 )
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
+private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
 private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
 private data class PendingWorldBootstrap(
     val index:WorldChunkIndex,
@@ -52,6 +53,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var worldTimeSeconds=WorldClock.GAME_SECONDS_PER_DAY*100.0
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingIndex=BuildingSpatialIndex()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
+    private val streetLampCache=mutableListOf<StreetLamp>(); private var lastStreetLampRefresh=-10f
     private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false; private var playerCrouched=false; private var stamina=StaminaState(); private var sprinting=false
@@ -165,6 +167,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(waterAreaVbo,waterAreaCount,GLES20.GL_TRIANGLES,.14f,.40f,.55f,.92f)
         drawStatic(districtBoundaryVbo,districtBoundaryCount,GLES20.GL_LINES,.95f,.77f,.36f,1f)
         drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
+        drawStreetLights(1f-lighting.daylight.toFloat())
         if(!inVehicle) {
             val movement=input.joystick()
             drawPlayer(player.x,playerY,player.z,player.yaw,playerCrouched,hypot(movement.first,movement.second)>.08f,sprinting)
@@ -1051,13 +1054,59 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 .66f,.48f,.37f,.48f,.12f,.10f,.12f,.13f,.14f,2)
         }
     }
-    private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float,pitch:Float=0f) {
+    /**
+     * Low-cost local street lamps are placed along the actual loaded road paths.
+     * Only nearby lamps are cached; emissive lamp heads are a visual cue, not a fake
+     * claim of real-time shadowed light propagation.
+     */
+    private fun drawStreetLights(nightFactor:Float) {
+        if(nightFactor<.08f || roadPaths.isEmpty()) return
+        if(elapsed-lastStreetLampRefresh>=2f || streetLampCache.isEmpty()) {
+            streetLampCache.clear()
+            val candidates=ArrayList<StreetLamp>()
+            for(path in roadPaths) {
+                if(path.size<2) continue
+                var distanceToNext=18f
+                for(i in 1 until path.size) {
+                    val a=path[i-1]; val b=path[i]
+                    val dx=b.x-a.x; val dz=b.z-a.z
+                    val length=hypot(dx,dz)
+                    if(length<.1f) continue
+                    var along=distanceToNext
+                    while(along<length && candidates.size<48) {
+                        val x=a.x+dx*(along/length); val z=a.z+dz*(along/length)
+                        val distance=hypot(x-player.x,z-player.z)
+                        if(distance<82f) {
+                            val side=if(((x.toInt() xor z.toInt()) and 1)==0)1f else -1f
+                            val offset=side*4.2f
+                            candidates.add(StreetLamp(x+(-dz/length)*offset,z+(dx/length)*offset,atan2(dx,dz)))
+                        }
+                        along+=36f
+                    }
+                    distanceToNext=(distanceToNext-length%36f+36f)%36f
+                }
+                if(candidates.size>=48) break
+            }
+            candidates.sortBy { hypot(it.x-player.x,it.z-player.z) }
+            streetLampCache.addAll(candidates.take(10))
+            lastStreetLampRefresh=elapsed
+        }
+        val glow=nightFactor.coerceIn(0f,1f)
+        for(lamp in streetLampCache) {
+            val ground=terrainAt(lamp.x,lamp.z)
+            drawBox(lamp.x,ground+2.7f,lamp.z,.10f,5.4f,.10f,lamp.yaw,.20f,.19f,.17f)
+            drawBox(lamp.x,ground+5.35f,lamp.z,.58f,.13f,.22f,lamp.yaw,.22f,.21f,.18f)
+            drawBox(lamp.x,ground+5.23f,lamp.z,.34f,.12f,.16f,lamp.yaw,.95f*glow,.69f*glow,.32f*glow,emissive=true)
+        }
+    }
+
+    private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float,pitch:Float=0f,emissive:Boolean=false) {
         Matrix.setIdentityM(model,0); Matrix.translateM(model,0,x,y,z)
         Matrix.rotateM(model,0,yaw*180f/PI.toFloat(),0f,1f,0f)
         if(pitch!=0f) Matrix.rotateM(model,0,pitch*180f/PI.toFloat(),1f,0f,0f)
         Matrix.scaleM(model,0,sx,sy,sz)
         Matrix.multiplyMM(mvp,0,viewProjection,0,model,0)
-        GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0); GLES20.glUniform4f(colorUniform,r*ambientLight,g*ambientLight,b*ambientLight,1f)
+        GLES20.glUseProgram(program); GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0); val lightFactor=if(emissive)1f else ambientLight; GLES20.glUniform4f(colorUniform,r*lightFactor,g*lightFactor,b*lightFactor,1f)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,cubeVbo)
         GLES20.glEnableVertexAttribArray(positionAttribute)
         GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,16,0)
