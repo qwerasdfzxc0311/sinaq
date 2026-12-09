@@ -26,6 +26,7 @@ private data class Pedestrian(
 )
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
 private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
+private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,val direction:Int,var x:Float,var z:Float,var yaw:Float)
 private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
 private data class PendingWorldBootstrap(
     val index:WorldChunkIndex,
@@ -53,6 +54,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var worldTimeSeconds=WorldClock.GAME_SECONDS_PER_DAY*100.0
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingIndex=BuildingSpatialIndex()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
+    private val ambientTraffic=mutableListOf<AmbientTrafficCar>(); private var lastTrafficRefresh=-10f
     private val streetLampCache=mutableListOf<StreetLamp>(); private var lastStreetLampRefresh=-10f
     private val weatherBuffer=ByteBuffer.allocateDirect(96*6*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var lastRouteAt=-10f
@@ -178,6 +180,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             drawPlayer(player.x,playerY,player.z,player.yaw,playerCrouched,hypot(movement.first,movement.second)>.08f,sprinting)
         }
         drawVehicle(if(inVehicle)player.x else vehicleX,if(inVehicle)player.z else vehicleZ,if(inVehicle)player.yaw else vehicleYaw)
+        for(car in ambientTraffic) drawVehicle(car.x,car.z,car.yaw)
         drawPedestrians()
         drawHostiles()
     }
@@ -249,14 +252,16 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val driveInput=when { frame.accelerate && !frame.brake -> max(frame.moveY,.88f); frame.brake && !frame.accelerate -> min(frame.moveY,-.92f); frame.accelerate && frame.brake -> 0f; else -> frame.moveY }
             val dynamics=VehicleDynamics.step(VehicleState(player.x,player.z,player.yaw,vehicleSpeed),driveInput,frame.moveX,frame.jump||frame.handbrake,dt)
             val candidate=MotionState(dynamics.state.x,dynamics.state.z,dynamics.state.yaw)
-            if(!isBlocked(candidate.x,candidate.z)) { player=candidate; vehicleSpeed=dynamics.state.speed }
-            else vehicleSpeed=dynamics.state.speed*.35f
+            val trafficImpact=ambientTraffic.any{hypot(candidate.x-it.x,candidate.z-it.z)<2.8f}
+            if(!isBlocked(candidate.x,candidate.z) && !trafficImpact) { player=candidate; vehicleSpeed=dynamics.state.speed }
+            else vehicleSpeed=dynamics.state.speed*.28f
             vehicleX=player.x; vehicleZ=player.z; vehicleYaw=player.yaw
             displaySpeed=vehicleSpeed
         } else {
             val footSpeed=PlayerMotion.movementSpeed(sprinting,playerCrouched)
             val candidate=PlayerMotion.step(player,frame.moveX,frame.moveY,cameraYaw,footSpeed,dt)
-            if(!isBlocked(candidate.x,candidate.z)) player=candidate
+            val trafficImpact=ambientTraffic.any{hypot(candidate.x-it.x,candidate.z-it.z)<1.25f}
+            if(!isBlocked(candidate.x,candidate.z) && !trafficImpact) player=candidate
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
         }
         applyPendingWorldBootstrap()
@@ -266,6 +271,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             GameTelemetry.districtName=districtIndex?.findAt(player.x,player.z) ?: "Qoraqalpog‘iston"
             lastDistrictAt=elapsed
         }
+        updateTraffic(dt)
         updatePedestrians(dt)
         updateHostiles(dt)
         if(!inVehicle) {
@@ -1010,6 +1016,53 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         }
         hostiles.removeAll{it.health<=0}
     }
+    private fun updateTraffic(dt:Float) {
+        if(elapsed-lastTrafficRefresh>12f || ambientTraffic.isEmpty()) {
+            ambientTraffic.clear()
+            val candidates=roadPaths.asSequence()
+                .filter{it.size>=3}
+                .map{road -> road to road.minOf{hypot(it.x-player.x,it.z-player.z)}}
+                .filter{(road,distance)->distance<115f && road.zipWithNext().sumOf{hypot((it.second.x-it.first.x).toDouble(),(it.second.z-it.first.z).toDouble())}>95.0}
+                .sortedBy{it.second}
+                .take(4)
+                .toList()
+            for((index,item) in candidates.withIndex()) {
+                val road=item.first
+                val direction=if(index%2==0)1 else -1
+                val nearest=road.indices.minByOrNull{hypot(road[it].x-player.x,road[it].z-player.z)}?:continue
+                val segment=if(direction>0)nearest.coerceIn(0,road.lastIndex-1) else nearest.coerceIn(1,road.lastIndex)
+                val start=road[segment]
+                val end=road[segment+direction]
+                val yaw=atan2(end.x-start.x,end.z-start.z)
+                ambientTraffic.add(AmbientTrafficCar(road,segment,0f,4.0f+index*.85f,direction,start.x,start.z,yaw))
+            }
+            lastTrafficRefresh=elapsed
+        }
+        for(car in ambientTraffic) {
+            var remaining=car.speed*dt
+            var safety=0
+            while(remaining>0f && safety++<8) {
+                val nextIndex=car.segment+car.direction
+                val endIndex=if(nextIndex<0)car.path.lastIndex else if(nextIndex>car.path.lastIndex)0 else nextIndex
+                val a=car.path[car.segment]; val b=car.path[endIndex]
+                val length=hypot(b.x-a.x,b.z-a.z).coerceAtLeast(.01f)
+                val available=length-car.progress
+                val step=min(remaining,available)
+                car.progress+=step; remaining-=step
+                val t=(car.progress/length).coerceIn(0f,1f)
+                car.x=a.x+(b.x-a.x)*t; car.z=a.z+(b.z-a.z)*t
+                car.yaw=atan2(b.x-a.x,b.z-a.z)
+                if(car.progress>=length) {
+                    car.segment=endIndex
+                    car.progress=0f
+                    if(car.direction>0 && car.segment==car.path.lastIndex) car.segment=0
+                    if(car.direction<0 && car.segment==0) car.segment=car.path.lastIndex
+                }
+            }
+        }
+        ambientTraffic.removeAll{hypot(it.x-player.x,it.z-player.z)>180f}
+    }
+
     private fun updatePedestrians(dt:Float) {
         val hour=WorldClock.hourOfDay(worldTimeSeconds)
         for(npc in pedestrians) {
