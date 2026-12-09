@@ -1017,7 +1017,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         hostiles.removeAll{it.health<=0}
     }
     private fun updateTraffic(dt:Float) {
-        if(elapsed-lastTrafficRefresh>12f || ambientTraffic.isEmpty()) {
+        if(elapsed-lastTrafficRefresh>12f || (ambientTraffic.isEmpty() && lastTrafficRefresh<0f)) {
             ambientTraffic.clear()
             val candidates=roadPaths.asSequence()
                 .filter{it.size>=3}
