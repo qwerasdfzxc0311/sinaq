@@ -36,9 +36,18 @@ object PoliceVehicleMotion {
             else -> {
                 val previous=candidate.path[index-1]
                 val next=candidate.path[index+1]
-                val previousDistance=hypot(previous.x-playerX,previous.z-playerZ)
-                val nextDistance=hypot(next.x-playerX,next.z-playerZ)
-                if(nextDistance<=previousDistance)1 else -1
+                val previousValid=previous.x.isFinite()&&previous.z.isFinite()
+                val nextValid=next.x.isFinite()&&next.z.isFinite()
+                when {
+                    !previousValid && nextValid -> 1
+                    previousValid && !nextValid -> -1
+                    !previousValid && !nextValid -> return null
+                    else -> {
+                        val previousDistance=hypot(previous.x-playerX,previous.z-playerZ)
+                        val nextDistance=hypot(next.x-playerX,next.z-playerZ)
+                        if(nextDistance<=previousDistance)1 else -1
+                    }
+                }
             }
         }
         val segment=if(direction>0)index.coerceIn(0,candidate.path.lastIndex-1)
