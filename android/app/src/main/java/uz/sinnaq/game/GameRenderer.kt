@@ -30,6 +30,12 @@ private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:In
 private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
 private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,val direction:Int,var x:Float,var z:Float,var yaw:Float)
 private data class PendingRouteResult(val start:RoadPoint,val target:RoadPoint,val route:RoadRoute?)
+private data class PendingWorldGeometry(
+    val terrain:MutableList<Float>,val roads:MutableList<Float>,val buildings:MutableList<Float>,
+    val roofs:MutableList<Float>,val facades:MutableList<Float>,val water:MutableList<Float>,
+    val waterAreas:MutableList<Float>,val districtBoundaries:MutableList<Float>,
+    val parsedChunks:Int,val failedChunks:Int,val loadMs:Float
+)
 private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
 private data class PendingWorldBootstrap(
     val index:WorldChunkIndex,
@@ -77,6 +83,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     @Volatile private var pendingWorldBootstrap:PendingWorldBootstrap?=null
     @Volatile private var worldBootstrapLoading=false
     @Volatile private var worldBootstrapError:String?=null
+    @Volatile private var worldBuildRunning=false
+    @Volatile private var worldBuildError:String?=null
+    @Volatile private var pendingWorldGeometry:PendingWorldGeometry?=null
     private var lastStreamTargetId:String?=null
     private val storyFlags=mutableSetOf<String>()
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
@@ -129,7 +138,19 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             GameTelemetry.heapMb=((runtime.totalMemory()-runtime.freeMemory())/(1024L*1024L)).toInt()
             fpsWindowSeconds=0f; fpsWindowFrames=0
         }
-        lastFrameNanos=now; elapsed+=dt; worldTimeSeconds=WorldClock.advance(worldTimeSeconds,dt.toDouble()); updateGame(dt)
+        lastFrameNanos=now
+        applyPendingWorldGeometry()
+        if(worldBuildRunning) {
+            GLES20.glClearColor(.58f,.69f,.73f,1f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+            return
+        }
+        val buildError=worldBuildError
+        if(buildError!=null) {
+            GameTelemetry.notice="WORLD BUILD: $buildError"
+            worldBuildError=null
+        }
+        elapsed+=dt; worldTimeSeconds=WorldClock.advance(worldTimeSeconds,dt.toDouble()); updateGame(dt)
         val gameDay=WorldClock.dayIndex(worldTimeSeconds).toDouble()
         val gameHour=WorldClock.hourOfDay(worldTimeSeconds)
         val moonIllumination=SolarSystem.moonIllumination(gameDay)
@@ -272,6 +293,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         }
         applyPendingWorldBootstrap()
         applyPendingChunkLoad()
+        if(worldBuildRunning)return
         maybeStreamWorld()
         if(elapsed-lastDistrictAt>.5f) {
             GameTelemetry.districtName=districtIndex?.findAt(player.x,player.z) ?: "Qoraqalpog‘iston"
@@ -359,9 +381,58 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.notice="SAQLANDI"
     }
 
+    /** Starts CPU-only parsing/mesh preparation; all GLES work is deferred to the render thread. */
     private fun loadRegionalWorld(preloaded:PendingChunkLoad?=null) {
-        val worldLoadStarted=System.nanoTime()
+        if(worldBuildRunning)return
         deleteWorldBuffers()
+        GameTelemetry.worldLoaded=false
+        worldBuildRunning=true
+        worldBuildError=null
+        Thread({
+            try {
+                pendingWorldGeometry=prepareRegionalWorld(preloaded)
+            } catch(error:Exception) {
+                worldBuildError=error.message?:error.javaClass.simpleName
+            } finally {
+                worldBuildRunning=false
+            }
+        },"SINNAQ-WorldMeshBuild").apply { isDaemon=true; start() }
+    }
+
+    private fun applyPendingWorldGeometry() {
+        val build=pendingWorldGeometry ?: return
+        pendingWorldGeometry=null
+        terrainVbo=uploadBuffer(makeBuffer(build.terrain),GLES20.GL_STATIC_DRAW)
+        roadVbo=uploadBuffer(makeBuffer(build.roads),GLES20.GL_STATIC_DRAW)
+        buildingVbo=uploadBuffer(makeBuffer(build.buildings),GLES20.GL_STATIC_DRAW)
+        roofVbo=uploadBuffer(makeBuffer(build.roofs),GLES20.GL_STATIC_DRAW)
+        facadeVbo=uploadBuffer(makeBuffer(build.facades),GLES20.GL_STATIC_DRAW)
+        waterVbo=uploadBuffer(makeBuffer(build.water),GLES20.GL_STATIC_DRAW)
+        waterAreaVbo=uploadBuffer(makeBuffer(build.waterAreas),GLES20.GL_STATIC_DRAW)
+        districtBoundaryVbo=uploadBuffer(makeBuffer(build.districtBoundaries),GLES20.GL_STATIC_DRAW)
+        terrainCount=build.terrain.size/3
+        roadCount=build.roads.size/3
+        buildingCount=build.buildings.size/3
+        roofCount=build.roofs.size/3
+        facadeCount=build.facades.size/3
+        waterCount=build.water.size/3
+        waterAreaCount=build.waterAreas.size/3
+        districtBoundaryCount=build.districtBoundaries.size/3
+        routeVbo=0; routeCount=0
+        GameTelemetry.loadedRoads=roadPaths.size
+        GameTelemetry.loadedBuildings=buildingIndex.size
+        GameTelemetry.loadedWorldChunks=build.parsedChunks
+        GameTelemetry.failedWorldChunks=build.failedChunks
+        GameTelemetry.worldLoadMs=build.loadMs
+        GameTelemetry.worldLoaded=build.parsedChunks>0
+        if(build.parsedChunks==0)GameTelemetry.notice="World data failed to load"
+        updateRoute()
+    }
+
+    /** CPU-only world parsing and mesh generation. Never call GLES from this worker. */
+    private fun prepareRegionalWorld(preloaded:PendingChunkLoad?=null):PendingWorldGeometry {
+
+        val worldLoadStarted=System.nanoTime()
         GameTelemetry.worldLoaded=false
         GameTelemetry.loadedWorldChunks=0; GameTelemetry.failedWorldChunks=0
         terrainChunks.clear(); buildingIndex.clear(); pedestrians.clear(); hostiles.clear(); missionPois.clear()
@@ -505,24 +576,12 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         }
         if(missionTargetId==null) resolveMissionTarget()
         spawnHostiles()
-        terrainVbo=uploadBuffer(makeBuffer(terrainVertices),GLES20.GL_STATIC_DRAW)
-        roadVbo=uploadBuffer(makeBuffer(roadVertices),GLES20.GL_STATIC_DRAW)
-        buildingVbo=uploadBuffer(makeBuffer(buildingVertices),GLES20.GL_STATIC_DRAW)
-        roofVbo=uploadBuffer(makeBuffer(roofVertices),GLES20.GL_STATIC_DRAW)
-        facadeVbo=uploadBuffer(makeBuffer(facadeVertices),GLES20.GL_STATIC_DRAW)
-        waterVbo=uploadBuffer(makeBuffer(waterVertices),GLES20.GL_STATIC_DRAW)
-        waterAreaVbo=uploadBuffer(makeBuffer(waterAreaVertices),GLES20.GL_STATIC_DRAW)
         val districtBoundaryVertices=buildDistrictBoundaryVertices()
-        districtBoundaryVbo=uploadBuffer(makeBuffer(districtBoundaryVertices),GLES20.GL_STATIC_DRAW)
-        districtBoundaryCount=districtBoundaryVertices.size/3
-        terrainCount=terrainVertices.size/3; roadCount=roadVertices.size/3
-        buildingCount=buildingVertices.size/3; roofCount=roofVertices.size/3; facadeCount=facadeVertices.size/3; waterCount=waterVertices.size/3; waterAreaCount=waterAreaVertices.size/3
-        routeVbo=0; routeCount=0; updateRoute()
-        GameTelemetry.loadedRoads=roadPaths.size; GameTelemetry.loadedBuildings=buildingIndex.size
-        GameTelemetry.loadedWorldChunks=parsedChunkCount; GameTelemetry.failedWorldChunks=failedChunkCount
-        GameTelemetry.worldLoadMs=(System.nanoTime()-worldLoadStarted)/1_000_000f
-                GameTelemetry.worldLoaded=parsedChunkCount>0
-        if(parsedChunkCount==0) GameTelemetry.notice="World data failed to load"
+        return PendingWorldGeometry(
+            terrainVertices,roadVertices,buildingVertices,roofVertices,facadeVertices,
+            waterVertices,waterAreaVertices,districtBoundaryVertices,parsedChunkCount,
+            failedChunkCount,(System.nanoTime()-worldLoadStarted)/1_000_000f
+        )
     }
 
     private fun resolveMissionTarget() {
