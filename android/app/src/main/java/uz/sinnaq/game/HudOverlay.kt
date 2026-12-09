@@ -327,7 +327,8 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
             "Vibratsiya: ${if(GameSettings.vibrationEnabled) "ON" else "OFF"}",
             "Avto-saqlash: ${if(GameSettings.autoSaveEnabled) "ON" else "OFF"}",
             "Joystick o'lchami: ${"%.1f".format(GameSettings.joystickSize)}   [ − / + ]",
-            "Kamera masofasi: ${"%.1f".format(GameSettings.cameraDistance)}   [ − / + ]"
+            "Kamera masofasi: ${"%.1f".format(GameSettings.cameraDistance)}   [ − / + ]",
+            "Grafika sifati: ${GameSettings.graphicsQualityLabel()}   [ CHANGE ]"
         )
         rows.forEachIndexed { i,label ->
             val y=top+(75f+i*34f)*d
@@ -363,6 +364,7 @@ class HudOverlay(context: Context, private val input: GameInput) : View(context)
                 3 -> GameSettings.toggleAutoSave(context)
                 4 -> if(x<w*.50f) GameSettings.adjustJoystick(context,-.1f) else GameSettings.adjustJoystick(context,.1f)
                 5 -> if(x<w*.50f) GameSettings.adjustCameraDistance(context,-.5f) else GameSettings.adjustCameraDistance(context,.5f)
+                6 -> GameSettings.cycleGraphicsQuality(context)
                 else -> settingsOpen=false
             }
             invalidate()
