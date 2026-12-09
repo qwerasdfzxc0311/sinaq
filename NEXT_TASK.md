@@ -258,3 +258,10 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Commits: `3316842f296e07eb4c62e7ab35cd4414618d8f18`, `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`.
 - #376 tests commit 331; #377 is queued for commit b3e. Check #376 first, then #377. Do not push more Android code while #376/#377 are the active/queued CI pair unless a blocking compile defect is found, to avoid cancelling the latest queued run.
 - After CI: if world loading still stalls, capture instrumentation progress and split mesh preparation by chunk/stage with bounded memory; do not remove regional assertions. Then add progress telemetry and test mission-target chunk loading/district transitions. Physical S22 Ultra QA remains required.
+
+
+## CI #376 current checkpoint
+
+- #376 (`48340726521`, commit `3316842f296e07eb4c62e7ab35cd4414618d8f18`) passed regional asset checks, 17 district checks, offline bundle build, JVM unit tests, APK assembly and candidate APK upload. Emulator smoke tests are active; no final PASS yet.
+- #377 (`48340849321`, commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`) is queued with CPU-side direct FloatBuffer preparation.
+- Next: inspect #376 emulator result and logs; then validate #377 full pipeline. Keep current code stable until these runs finish.
