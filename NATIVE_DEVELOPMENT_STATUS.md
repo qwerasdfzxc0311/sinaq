@@ -308,3 +308,12 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Commit: 22a7e14ce7d300c0fe82f2402e90214ab80c48d3.
 - Latest Android workflow run #347 (48310127754) is pending against this commit. Run #345 was superseded/cancelled by later pushes; no CI or emulator PASS is claimed for the avatar, lighting or facade changes yet.
 - Next: wait for a non-cancelled run #347; inspect compile/unit/emulator output. Continue with material variation, real door/entrance spatial metadata, more detailed interiors and performance profiling only after the current geometry changes are validated.
+
+
+## 2026-12-09 — road-aligned night street lamps and CI regression fix
+
+- Added a cached local street-lamp renderer that samples the loaded real road paths, offsets lamp posts to the roadside, selects up to 10 nearby lamps and refreshes the cache every 2 seconds. Lamp heads use an emissive color path at night; posts remain ambient-lit. This is a visible night-light prop system only: it does not yet cast dynamic shadows or illuminate nearby world materials with physically based point lights.
+- Fixed the failing solar regression test after CI #347: the original test sampled 06:00 at the June solstice in Nukus, when the smooth daylight curve had already saturated to full daylight, so noon was not greater than sunrise. The test now compares 04:00 pre-dawn with 05:00 sunrise. This is a test sampling correction, not a change to the solar model.
+- Commits: `3fc78c7a17963419906e6dd43f0769118d614ad8` (test correction), `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4` (street lamps).
+- CI #347 (48310127754) failed only in JVM unit tests: 108 tests ran, one failed at `CelestialSimulationTest.kt:96`; regional data checks, district coverage, offline archive creation and Gradle APK packaging completed. Emulator and artifact upload were skipped because the unit-test task failed. The failure was the saturated-time assertion described above.
+- Latest commit now includes both the corrected regression test and street-lamp renderer. Next verify unit tests, APK assembly, emulator smoke tests and final artifact upload. Do not call the candidate/release verified until all workflow gates pass.
