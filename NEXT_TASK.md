@@ -179,3 +179,10 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Added one reusable low-poly UV sphere VBO and ellipsoid draw path; heads, necks, hair caps and forearms now use rounded geometry. Torso and other body segments remain procedural and low-poly; this is not yet a skinned production character rig.
 - Commit: `1f4fdc159381e25d2a9b6c2fac401a5ec8ba576a`.
 - Verify compile/unit tests and emulator on the queued latest workflow. Next character task: proper limb joints, shoulder/hip pivots, walk/run blend, facial mesh and varied clothing meshes/materials.
+
+
+## 2026-12-09 — NPC daily schedule resume point
+
+- Added offline NPC schedules for school, market, restaurant, residential and general public activity. After closing time pedestrians return to their source POI and rest; inactive distant NPCs are culled. Schedule tests cover opening/closing, midnight wrap and invalid input.
+- Commits: `3efe1efeb7e2653e289bad7ddc4417b29d56a6cd`, `08a95ebcb567ac607837e024b62813090203793d`, `8f630c77fffea9751a7187a7b6f8a3f099431f34`.
+- Next: verify queued CI, then build navigation-aware NPC path following, pedestrian crossing/traffic awareness, richer dialogue state and indoor/outdoor transitions.
