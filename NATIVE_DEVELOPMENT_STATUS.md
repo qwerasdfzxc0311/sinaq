@@ -384,3 +384,9 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Run #349 (`48328742702`, commit `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4`) completed map validation, ADM2/district checks, offline world archive generation, native unit tests and APK assembly; candidate APK upload succeeded.
 - Android emulator smoke tests are still in progress. This is not yet a fully verified APK and does not include later weather, save-data hardening, humanoid sphere mesh, NPC schedules, ambient traffic, vehicle lights or graphics presets.
 - Latest queued run #363 (`48331193417`, commit `d7058874ceccf84480d5e2398e2b303323def1d0`) includes the latest graphics preset changes and their ancestor commits; inspect it after the active emulator run advances.
+
+
+## 2026-12-09 — weather particle blending refinement
+
+- Weather particle density now scales with both precipitation intensity and selected graphics quality. The dynamic rain/snow/dust line pass enables standard alpha blending for translucent atmospheric streaks and disables blending immediately afterward to avoid leaking GL state into world rendering.
+- Commit: `3509364c609bd756ca9ff4f00f75776516fbb510`.
