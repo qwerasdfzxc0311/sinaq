@@ -54,6 +54,47 @@ object WorldClock {
     }
 }
 
+data class SolarLightingState(
+    val sunElevationRadians:Double,
+    val daylight:Double,
+    val twilight:Double,
+    val moonlight:Double,
+    val ambient:Double,
+    val skyRed:Double,
+    val skyGreen:Double,
+    val skyBlue:Double
+)
+
+/** Smooth local sky and ambient-light response around sunrise, sunset and civil twilight. */
+object SolarLighting {
+    private fun smoothstep(edge0:Double,edge1:Double,value:Double):Double {
+        val t=((value-edge0)/(edge1-edge0)).coerceIn(0.0,1.0)
+        return t*t*(3.0-2.0*t)
+    }
+
+    fun evaluate(gameDay:Double,hourOfDay:Double,latitudeDegrees:Double,moonIllumination:Double):SolarLightingState {
+        val day=if(gameDay.isFinite())gameDay else 0.0
+        val hour=if(hourOfDay.isFinite())hourOfDay.coerceIn(0.0,24.0) else 12.0
+        val latitude=if(latitudeDegrees.isFinite())latitudeDegrees.coerceIn(-90.0,90.0) else 0.0
+        val declination=SolarSystem.EARTH_AXIAL_TILT_DEGREES*PI/180.0*
+            cos(2.0*PI*(day-172.0)/SolarSystem.EARTH_YEAR_DAYS)
+        val hourAngle=(hour-12.0)*PI/12.0
+        val lat=latitude*PI/180.0
+        val sinElevation=(sin(lat)*sin(declination)+cos(lat)*cos(declination)*cos(hourAngle)).coerceIn(-1.0,1.0)
+        val elevation=kotlin.math.asin(sinElevation)
+        val daylight=smoothstep(-0.105,0.12,sinElevation)
+        val twilight=(1.0-smoothstep(0.0,0.34,kotlin.math.abs(sinElevation)))*
+            (1.0-daylight*.72)
+        val moon=if(moonIllumination.isFinite())moonIllumination.coerceIn(0.0,1.0) else 0.0
+        val moonlight=moon*(1.0-daylight)*.42
+        val ambient=(.075+.78*daylight+.105*twilight+moonlight).coerceIn(.055,1.0)
+        val skyRed=(.008+.245*daylight+.105*twilight).coerceIn(0.0,.42)
+        val skyGreen=(.012+.405*daylight+.055*twilight).coerceIn(0.0,.52)
+        val skyBlue=(.035+.49*daylight+.035*twilight+moonlight*.12).coerceIn(0.0,.62)
+        return SolarLightingState(elevation,daylight,twilight,moonlight,ambient,skyRed,skyGreen,skyBlue)
+    }
+}
+
 object SolarSystem {
     const val EARTH_YEAR_DAYS=365.256
     const val EARTH_AXIAL_TILT_DEGREES=23.439
