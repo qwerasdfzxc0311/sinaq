@@ -806,6 +806,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                             polygon:List<WorldProjection.LocalPoint>,base:Float,height:Float) {
         val ring=PolygonTriangulator.normalize(polygon); if(ring.size<3)return
         val cx=ring.map{it.x}.average().toFloat(); val cz=ring.map{it.z}.average().toFloat()
+        val footprintWidth=ring.maxOf{it.x}-ring.minOf{it.x}
+        val footprintDepth=ring.maxOf{it.z}-ring.minOf{it.z}
         var entranceA=ring[0]; var entranceB=ring[1]; var longestEdge=0f
         for(i in ring.indices) {
             val a=ring[i]; val b=ring[(i+1)%ring.size]
@@ -821,6 +823,20 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             val a=ring[roofTriangles[i]]; val b=ring[roofTriangles[i+1]]; val c=ring[roofTriangles[i+2]]
             addTriangle(roofs,a.x,base+height,a.z,b.x,base+height,b.z,c.x,base+height,c.z)
         }
+        // Larger multi-storey footprints receive a small rooftop utility housing for skyline variation.
+        if(height>=7.5f && footprintWidth>=6f && footprintDepth>=6f)
+            addRoofUtilityBox(roofs,cx,base+height,cz,1.15f,.55f,.92f)
+    }
+
+    private fun addRoofUtilityBox(out:MutableList<Float>,x:Float,base:Float,z:Float,width:Float,height:Float,depth:Float) {
+        val x0=x-width*.5f; val x1=x+width*.5f
+        val z0=z-depth*.5f; val z1=z+depth*.5f
+        val y0=base; val y1=base+height
+        addTriangle(out,x0,y0,z0,x1,y0,z0,x1,y1,z0); addTriangle(out,x0,y0,z0,x1,y1,z0,x0,y1,z0)
+        addTriangle(out,x1,y0,z1,x0,y0,z1,x0,y1,z1); addTriangle(out,x1,y0,z1,x0,y1,z1,x1,y1,z1)
+        addTriangle(out,x0,y0,z1,x0,y0,z0,x0,y1,z0); addTriangle(out,x0,y0,z1,x0,y1,z0,x0,y1,z1)
+        addTriangle(out,x1,y0,z0,x1,y0,z1,x1,y1,z1); addTriangle(out,x1,y0,z0,x1,y1,z1,x1,y1,z0)
+        addTriangle(out,x0,y1,z0,x1,y1,z0,x1,y1,z1); addTriangle(out,x0,y1,z0,x1,y1,z1,x0,y1,z1)
     }
 
     private fun addFacadeDoor(out:MutableList<Float>,a:WorldProjection.LocalPoint,b:WorldProjection.LocalPoint,
