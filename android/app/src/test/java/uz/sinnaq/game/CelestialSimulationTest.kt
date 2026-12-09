@@ -85,4 +85,21 @@ class CelestialSimulationTest {
         val midnight=SolarSystem.solarElevationFactor(172.0,0.0,42.46)
         assertTrue(noon>midnight)
     }
+
+    @Test fun sunriseSunsetAndMoonlightTransitionSmoothly() {
+        val dawn=SolarLighting.evaluate(172.0,5.0,42.46,0.0)
+        val sunrise=SolarLighting.evaluate(172.0,6.0,42.46,0.0)
+        val noon=SolarLighting.evaluate(172.0,12.0,42.46,0.0)
+        val dusk=SolarLighting.evaluate(172.0,19.0,42.46,0.0)
+        val night=SolarLighting.evaluate(172.0,0.0,42.46,1.0)
+        assertTrue(noon.daylight>sunrise.daylight)
+        assertTrue(sunrise.daylight>dawn.daylight)
+        assertTrue(dusk.twilight>noon.twilight)
+        assertTrue(night.moonlight>0.0)
+        assertTrue(night.ambient>dawn.ambient)
+        listOf(dawn,sunrise,noon,dusk,night).forEach {
+            assertTrue(it.ambient in .055..1.0)
+            assertTrue(it.skyRed.isFinite() && it.skyGreen.isFinite() && it.skyBlue.isFinite())
+        }
+    }
 }
