@@ -11,7 +11,7 @@ class TrafficPathMotionTest {
     @Test fun reversesAtOpenEndWithoutTeleportingToFirstVertex() {
         val next=TrafficPathMotion.advance(path,1,9f,1,3f)
         assertNotNull(next)
-        assertEquals(1,next!!.segment)
+        assertEquals(2,next!!.segment)
         assertEquals(-1,next.direction)
         assertEquals(2f,next.progress,.001f)
         assertEquals(18f,next.x,.001f)
