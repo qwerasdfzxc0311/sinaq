@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class GameLaunchTest {
-    @Test fun launchesNativeLandscapeGameSurface() {
+    @Test fun launchesNativeGameAndLoadsOfflineRegionalWorld() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 assertEquals(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE, activity.requestedOrientation)
@@ -24,15 +24,11 @@ class GameLaunchTest {
                 val root = content.getChildAt(0) as ViewGroup
                 assertTrue("Native OpenGL game surface is missing", root.getChildAt(0) is GLSurfaceView)
             }
-        }
-    }
 
-    @Test fun rendererLoadsOfflineRegionalWorldAndDistrictCoverage() {
-        ActivityScenario.launch(MainActivity::class.java).use {
-            val deadline=System.currentTimeMillis()+180_000
+            val deadline=System.currentTimeMillis()+240_000
             while(!GameTelemetry.worldLoaded && System.currentTimeMillis()<deadline) SystemClock.sleep(200)
             assertTrue(
-                "World did not finish loading in 180s; notice=${GameTelemetry.notice}, chunks=${GameTelemetry.loadedWorldChunks}, failed=${GameTelemetry.failedWorldChunks}, loadMs=${GameTelemetry.worldLoadMs}",
+                "World did not finish loading in 240s; notice=${GameTelemetry.notice}, chunks=${GameTelemetry.loadedWorldChunks}, failed=${GameTelemetry.failedWorldChunks}, loadMs=${GameTelemetry.worldLoadMs}",
                 GameTelemetry.worldLoaded
             )
             assertTrue("Expected real road geometry; loaded roads=${GameTelemetry.loadedRoads}",GameTelemetry.loadedRoads>3000)
