@@ -16,6 +16,8 @@ object GameSettings {
         private set
     @Volatile var cameraDistance: Float = 10f
         private set
+    @Volatile var graphicsQuality: Int = 1
+        private set
 
     fun load(context: Context) {
         val p=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
@@ -25,6 +27,7 @@ object GameSettings {
         autoSaveEnabled=p.getBoolean("auto_save",true)
         joystickSize=p.getFloat("joystick_size",1f).coerceIn(.8f,1.3f)
         cameraDistance=p.getFloat("camera_distance",10f).coerceIn(7f,15f)
+        graphicsQuality=p.getInt("graphics_quality",1).coerceIn(0,2)
     }
     private fun persist(context:Context, key:String, write:(android.content.SharedPreferences.Editor)->Unit) {
         val e=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
@@ -54,4 +57,9 @@ object GameSettings {
         joystickSize=(joystickSize+delta).coerceIn(.8f,1.3f)
         persist(context,"joystick_size"){it.putFloat("joystick_size",joystickSize)}
     }
+    fun cycleGraphicsQuality(context:Context) {
+        graphicsQuality=(graphicsQuality+1)%3
+        persist(context,"graphics_quality"){it.putInt("graphics_quality",graphicsQuality)}
+    }
+    fun graphicsQualityLabel():String = when(graphicsQuality) { 0 -> "LOW"; 1 -> "MEDIUM"; else -> "HIGH" }
 }
