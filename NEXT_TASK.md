@@ -230,3 +230,12 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Added JVM tests for monotonic budgets and invalid-level clamping.
 - Commits: `6f066171fd24a26b7ad2225667294045923f4e29`, `07257dc5f090b52e69cac4757e54f8fc4811281a`, `86a438e1addba1fb5932eaf3a4e6046f3b603063`.
 - Verify latest queued workflow before further tuning; then add sustained FPS/thermal profiling and adaptive quality hysteresis.
+
+
+## 2026-12-09 — road routing performance continuation
+
+- `RoadGraph` now indexes vertices into spatial buckets for endpoint snapping; it no longer scans every graph node for each route request. The bucket index is rebuilt and cleared with the road graph.
+- Added tests for bucket boundaries, NaN coordinates, distant snap rejection and graph rebuild correctness. Existing connected/disconnected and 900+ node grid route tests remain.
+- Commits: `437bd3ae96a7b9fd07ba83c1ce58cd7afaf7b95a`, `b7f7db3ebf2cc529cabe65abfbe4d55bf8953dbd`, `d5fb36a42b0d6d9b930a875ceeb639e8f79e94be`.
+- CI #349 ended with emulator-step failure after all data checks, JVM tests, APK assembly and candidate upload passed. Exact emulator failure detail was not exposed in the returned job data. CI #367 passed unit tests/build/candidate upload and was still running emulator smoke tests at last check. New road-graph commits require their own fresh CI run.
+- Next: wait/check latest CI result; wire `RoadGraph` into mission GPS route calculation and NPC path-following without doing path search on the GL render thread; add bounded background route requests and route-result telemetry; then add junction priority/crosswalk behavior and regression tests. Do not weaken emulator assertions to manufacture a pass.
