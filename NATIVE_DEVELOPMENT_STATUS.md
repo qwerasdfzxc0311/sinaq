@@ -251,3 +251,15 @@ Do not merge PR #2 or call the game release-ready until current native CI, emula
 - This remains an approximate two-body educational model. It does not include perturbations, precession, barycentric corrections, relativistic effects or high-precision ephemerides. The on-screen solar system remains schematic.
 - Commits: 5c7c1899cee18799625dcb46d549c41a378e338a, 5b01ffb938b969cde0a9b47e71b3651c7e7241f5, f42c88d52c43978f29feb94a2f9b401204481238, ca50e7ea839fb8d45a12d4d2b316a678acd03a70, 0defde86c14125fd15e8dc68ac38367b63243a07.
 - CI run #317 (48117067952) completed native unit tests and APK build successfully; Android emulator smoke test was still running at last check. Runs #318–#321 were cancelled by subsequent rapid pushes. A final run for the latest documented branch head is required before treating the Kepler update as verified.
+
+
+## 2026-12-09 — emulator CI failure and APK preservation
+
+Run #334 (`48132933219`, commit `102d72586c2ba66e8f5515a77dcde80000a7e56b`) passed real-world asset validation, all 17 district/campaign coverage checks, full offline world archive generation, JVM tests and APK assembly. Emulator setup then failed before instrumentation tests because the API 35 Google APIs x86_64 system image download could not be read (`Error reading Zip content from a SeekableByteChannel`). This was an SDK image provisioning failure, not a game assertion failure. Artifact upload was skipped.
+
+Corrections committed to `android-native-game`:
+- `a34c9cf5d688979cc940faa2e645b406d0a692d3`: emulator uses the base Android `default` image rather than the unnecessary `google_apis` image; API 35 remains.
+- `3e71f0e6ec8078aeb55df3588e1b5948e57d26bd`: workflow uploads a separately named `SINNAQ-native-debug-apk-candidate` after APK assembly and before emulator boot. Candidate is not emulator-verified. The normal `SINNAQ-native-debug-apk` upload remains after passing emulator tests.
+- `5953f87d34c655b879565a1d736c73729feccd8f`: resume documentation updated.
+
+Run #335 (`48245676971`) tests the base-image correction; at the last check its regional validation and world archive steps had passed, while Gradle build/test was still in progress. Run #336 (`48245737052`) was queued and includes the candidate-artifact fallback. No new verified APK is available yet. PR #2 remains open and unmerged. Physical Samsung Galaxy S22 Ultra QA remains outstanding.
