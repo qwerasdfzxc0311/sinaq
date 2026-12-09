@@ -87,8 +87,8 @@ class CelestialSimulationTest {
     }
 
     @Test fun sunriseSunsetAndMoonlightTransitionSmoothly() {
-        val dawn=SolarLighting.evaluate(172.0,5.0,42.46,0.0)
-        val sunrise=SolarLighting.evaluate(172.0,6.0,42.46,0.0)
+        val dawn=SolarLighting.evaluate(172.0,4.0,42.46,0.0)
+        val sunrise=SolarLighting.evaluate(172.0,5.0,42.46,0.0)
         val noon=SolarLighting.evaluate(172.0,12.0,42.46,0.0)
         val dusk=SolarLighting.evaluate(172.0,19.0,42.46,0.0)
         val night=SolarLighting.evaluate(172.0,0.0,42.46,1.0)
