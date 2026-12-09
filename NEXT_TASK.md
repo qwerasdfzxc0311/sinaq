@@ -139,3 +139,11 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Emulator test now checks the native surface and full regional world in one ActivityScenario, with a 240-second world-load deadline.
 - Immediate task: inspect #345. If tests pass, continue with authored skinned humanoid meshes/rigging and animation blending; then building exterior detail (windows, doors, roof silhouettes, material variation) and usable interiors. Keep all content native Android/OpenGL ES 3; no WebView/HTML shipping runtime.
 - Current procedural humanoids are still low-poly box assemblies and lighting is ambient/sky response only. These are foundations, not final realism.
+
+
+## 2026-12-09 — latest building-detail resume point
+
+- Added generated entrance panels to the longest facade edge of sufficiently wide OSM building footprints and rooftop utility housings to larger multi-storey buildings. These are procedural visual details, not verified OSM door metadata.
+- Latest code commit: 22a7e14ce7d300c0fe82f2402e90214ab80c48d3.
+- Latest native Android workflow run #347: 48310127754, pending. No current CI/emulator pass is claimed for these changes.
+- Next: verify run #347 end-to-end, then continue with facade material variation, actual entrance-coordinate metadata, detailed interior modules and mobile performance QA.
