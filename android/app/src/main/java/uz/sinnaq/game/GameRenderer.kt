@@ -1190,7 +1190,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun drawWeatherEffects(weather:WeatherState) {
         val kind=weather.label
         val baseCount=when(kind) { "JAŃBIR"->84; "QAR"->54; "BORAN"->64; else->0 }
-        val particleCount=(baseCount*when(GameSettings.graphicsQuality){0->.5f;1->.75f;else->1f}).toInt()
+        val particleCount=(baseCount*weather.precipitation.toFloat().coerceIn(0f,1f)*when(GameSettings.graphicsQuality){0->.5f;1->.75f;else->1f}).toInt()
         if(particleCount==0 || weatherVbo==0) return
         val ground=terrainAt(player.x,player.z)
         val wind=weather.windSpeedMps.toFloat().coerceIn(0f,25f)
@@ -1226,12 +1226,15 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             else -> floatArrayOf(.72f,.62f,.43f,.48f)
         }
         GLES20.glUniform4f(colorUniform,color[0]*ambientLight,color[1]*ambientLight,color[2]*ambientLight,color[3])
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA,GLES20.GL_ONE_MINUS_SRC_ALPHA)
         GLES20.glEnableVertexAttribArray(positionAttribute)
         GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
         GLES20.glDisableVertexAttribArray(shadeAttribute)
         GLES20.glVertexAttrib1f(shadeAttribute,1f)
         GLES20.glDrawArrays(GLES20.GL_LINES,0,vertexCount)
         GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glDisable(GLES20.GL_BLEND)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
 
