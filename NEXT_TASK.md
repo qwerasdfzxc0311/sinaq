@@ -222,3 +222,11 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Weather particle count now also scales with precipitation intensity and uses alpha blending for translucent rain/snow/dust streaks; GL blend state is disabled immediately after the pass.
 - Commit: `3509364c609bd756ca9ff4f00f75776516fbb510`.
 - Latest CI run #364 (`48331568927`) is pending behind the active #349 emulator run. #349 already passed unit tests/APK candidate upload but has not completed emulator verification. Check #364 after the queue advances.
+
+
+## 2026-12-09 — graphics profiles
+
+- Centralized LOW/MEDIUM/HIGH render budgets in `GraphicsProfiles` and changed renderer to use the shared profile for NPC distance/detail, traffic cap, lamp cap and weather particle density.
+- Added JVM tests for monotonic budgets and invalid-level clamping.
+- Commits: `6f066171fd24a26b7ad2225667294045923f4e29`, `07257dc5f090b52e69cac4757e54f8fc4811281a`, `86a438e1addba1fb5932eaf3a4e6046f3b603063`.
+- Verify latest queued workflow before further tuning; then add sustained FPS/thermal profiling and adaptive quality hysteresis.
