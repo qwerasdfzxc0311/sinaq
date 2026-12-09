@@ -33,16 +33,16 @@ class GameSaveDataTest {
     @Test fun removesMalformedAndOversizedSaveIdentifiers() {
         val flags=(0 until 90).map { "story_" + it }.toMutableSet().apply {
             add("bad flag with spaces")
-            add("bad\\u0000control")
+            add("bad" + 0.toChar() + "control")
             add("x".repeat(81))
         }
         val visited=(0 until 90).map { "chunk-" + it + ":poi-1" }.toMutableSet().apply {
-            add("bad\\u0001poi")
+            add("bad" + 1.toChar() + "poi")
             add("x".repeat(201))
         }
         val safe=GameSaveData(
             storyFlags=flags,
-            missionPoiId="  poi-1\\n",
+            missionPoiId="  poi-1 ",
             visitedMissionPoiIds=visited
         ).sanitized()
         assertEquals(64,safe.storyFlags.size)
