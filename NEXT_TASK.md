@@ -249,3 +249,12 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - New commits: `437bd3ae96a7b9fd07ba83c1ce58cd7afaf7b95a`, `b7f7db3ebf2cc529cabe65abfbe4d55bf8953dbd`, `d5fb36a42b0d6d9b930a875ceeb639e8f79e94be`, `f570dd18808ebbbefecc84b44ea98b5ccfbc9f99`, `edb0cf7be572454d7d39db194ba9fa948c862b73`, `b74a0401273b60c2aa4481a0c54b753362c4ba72`, `5d57a9a3e18c6a1b4ffbd0092e4c3824a1520285`, `83dc83499eae82b64305717df1ab793e8f1ffe02`.
 - Next engineering task: move the CPU-heavy per-chunk JSON parsing, building triangulation, road graph build and vertex-array preparation off the GL render thread. Keep GL buffer creation/upload on GL only. Add stage timings and chunk progress telemetry, then rerun connected emulator tests without weakening the regional coverage assertions.
 - Continue after the active #367 run and inspect the latest queued run. Do not claim the current code is emulator-verified.
+
+
+## 2026-12-09 — world loading architecture resume
+
+- CI #367 failed at emulator smoke tests after data checks, JVM tests, APK assembly and candidate upload passed. Emulator test runner started two tests, one completed, and the second did not finish before the 25-minute timeout; no explicit assertion/crash was visible in the log tail.
+- New refactor moves regional JSON parsing, geometry generation, district boundary mesh preparation, building spatial indexing and road graph construction to a CPU worker. Direct FloatBuffers are prepared there too; only GLES buffer upload is left on the GL thread. Renderer shows a loading frame while CPU preparation is running and sets worldLoaded only after GPU upload.
+- Commits: `3316842f296e07eb4c62e7ab35cd4414618d8f18`, `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`.
+- #376 tests commit 331; #377 is queued for commit b3e. Check #376 first, then #377. Do not push more Android code while #376/#377 are the active/queued CI pair unless a blocking compile defect is found, to avoid cancelling the latest queued run.
+- After CI: if world loading still stalls, capture instrumentation progress and split mesh preparation by chunk/stage with bounded memory; do not remove regional assertions. Then add progress telemetry and test mission-target chunk loading/district transitions. Physical S22 Ultra QA remains required.
