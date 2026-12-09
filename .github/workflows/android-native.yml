@@ -60,6 +60,12 @@ jobs:
       - name: Run native unit tests and build installable APK
         working-directory: android
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Upload debug APK candidate before emulator verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: SINNAQ-native-debug-apk-candidate
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
       - name: Run Android emulator smoke tests
         uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 25
