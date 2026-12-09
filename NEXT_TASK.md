@@ -208,3 +208,10 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Added LOW/MEDIUM/HIGH graphics preset to persistent game settings and HUD settings panel. Presets cap pedestrian distance/detail, local traffic cars, night lamps and weather particle count (65/85/105 m; 2/3/4 cars; 4/7/10 lamps; 50/75/100% particles).
 - Commits: `b32e55f51a31d8f675d304cfcca01cfe2ba9e35c`, `97e370d01d48dc9ba8cb3a4cec9f38d40e727f09`, `d7058874ceccf84480d5e2398e2b303323def1d0`.
 - Next: verify queued CI, then add adaptive FPS controller with hysteresis, sustained thermal/load profiling, and test settings persistence across app restarts.
+
+
+## CI #349 checkpoint
+
+- Run #349 (`48328742702`, commit `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4`) passed geographic validation, offline world archive, native unit tests, APK assembly and candidate APK upload. Emulator smoke test is still in progress; no final verified APK claim.
+- This run predates the later weather/save hardening, rounded humanoid mesh, NPC schedules, ambient traffic, vehicle lamps and graphics presets.
+- Latest queued run #363 (`48331193417`, commit `d7058874ceccf84480d5e2398e2b303323def1d0`) covers the latest preset changes and their ancestors. Verify #363 after #349 finishes.
