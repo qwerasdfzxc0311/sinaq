@@ -151,7 +151,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             Matrix.setLookAtM(view,0,cameraX,2.65f+cameraPitch*2.2f,cameraZ,interiorPlayerX,1.05f,interiorPlayerZ,0f,1f,0f)
             Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
             for(item in interior.objects) drawBox(item.x,item.y,item.z,item.width,item.height,item.depth,item.yaw,item.red,item.green,item.blue)
-            drawHumanoid(interiorPlayerX,.0f,interiorPlayerZ,interiorPlayerYaw,0f,false,false,false,.68f,.50f,.38f,.16f,.34f,.72f,2)
+            drawHumanoid(interiorPlayerX,.0f,interiorPlayerZ,interiorPlayerYaw,0f,false,false,false,.68f,.50f,.38f,.16f,.34f,.72f,.12f,.14f,.16f,2)
             return
         }
         drawStatic(terrainVbo,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
