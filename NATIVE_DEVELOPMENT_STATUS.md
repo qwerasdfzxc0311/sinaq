@@ -452,3 +452,13 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Android emulator smoke tests are now running; final artifact upload is pending. Candidate APK is not yet emulator-verified.
 - Run #377 (`48340849321`, commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`) is queued and includes the follow-up that prebuilds direct FloatBuffers on the CPU worker before GL upload.
 - Continue polling #376 emulator. If it passes, inspect #377 after it starts. If it times out again, capture logs and check whether worldLoaded telemetry advances after CPU worker preparation; do not weaken full-region assertions.
+
+
+## 2026-12-09 — startup bottleneck isolated: eager district assignment across global POIs
+
+- CI #377 (`48340849321`, commit `b3e6fde94fbe9f3565a37eab35cd4414618d8f18`) completed JVM tests and APK assembly but Android instrumentation failed: `launchesNativeGameAndLoadsOfflineRegionalWorld` timed out after 240 seconds with `chunks=0`, `failed=0`, `loadMs=0`. The second asset-presence test completed. Regional mesh preparation had not started; this is earlier than the CPU mesh worker.
+- Startup source review found that bootstrap eagerly called district point-in-polygon lookup for every item in the global POI index before publishing the pending bootstrap. This was unnecessary work on the critical path.
+- Changed bootstrap and world build to keep the global POI catalog in raw indexed form. District lookup now occurs only when a mission POI becomes the active target; player district remains updated through the existing periodic location lookup. No district geometry or coverage data was removed.
+- Commit: `a14e5159788461289ba0e42346214c8691078125`.
+- CI #376 (`48340726521`) separately failed while installing the instrumentation APK after repeated ADB startup exit-code-1 messages; no application assertion was reached on that run. #377 reached instrumentation and exposed the 240-second startup timeout.
+- Next: verify the new run; confirm bootstrap publishes chunk metadata promptly, world build starts, and all regional assertions pass. If still slow, add per-stage startup timings around manifest/archive verification, district GeoJSON parse, global POI read, and chunk read. Keep full regional assertions intact.
