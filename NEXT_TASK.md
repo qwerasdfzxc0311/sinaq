@@ -106,3 +106,26 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - PR #2 remains open and unmerged. No physical Samsung Galaxy S22 Ultra test has been performed.
 
 - Follow-up CI reliability improvement: the workflow now uploads a separately named `SINNAQ-native-debug-apk-candidate` immediately after successful APK assembly and before emulator boot. This preserves a build candidate if the emulator image fails; it must not be treated as emulator-verified. The final `SINNAQ-native-debug-apk` upload remains after the emulator tests and is the verified artifact gate.
+
+
+## 2026-12-09 — emulator finding and render-thread bootstrap fix
+
+### What run #335 proved
+- Run #335 (`48245676971`, commit `a34c9cf5d688979cc940faa2e645b406d0a692d3`) successfully booted the API 35 default emulator and reached `:app:connectedDebugAndroidTest`.
+- The instrumentation test `rendererLoadsOfflineNukusRoadsAndBuildings` failed with an AssertionError. The run later timed out at 25 minutes while the suite was still running. This disproves the earlier assumption that only emulator image provisioning was the blocker: the base image works, but initial world loading/test execution is too slow or its telemetry assertion is unmet.
+- Run #336 (`48245737052`, commit `3e71f0e6ec8078aeb55df3588e1b5948e57d26bd`) passed unit tests and APK build, and uploaded an unverified candidate APK: 24,083,862 bytes, SHA-256 `78d0963a2925f8b54867b9f70d16af5481d44e55d279889fd9fee9e002e519d1`. Emulator tests remained in progress at last check; no final verified APK was uploaded.
+
+### Code changes after diagnosis
+- `GameRenderer.kt`: added a background `SINNAQ-WorldBootstrap` worker to open/verify the offline ZIP, load the 17-district boundary index, parse the global POI index and read initial nearby chunks away from the OpenGL render thread. The render thread now applies the prepared bootstrap and creates GPU buffers.
+- `GameLaunchTest.kt`: reduced repeated Activity launches by combining regional-world assertions into one test and reading the static Nukus asset directly from instrumentation context. Added explicit assertion diagnostics and a 180-second world-load deadline.
+- Corrected the Karakalpak-language loading status string.
+
+### Commits
+- `e11d1be4e6bc3c87a3b6ec8920f98748f0d5d1d3` — background world bootstrap.
+- `1bf2cb18ea8f1b780e40eefc03279e96726fdfbc` — consolidate offline world instrumentation checks.
+- `2d7b9d017339e6ee34ccb0ec57420e75c4b9ebec` — correct loading label.
+
+### Verification still required
+- Runs #337–#339 must compile the background bootstrap, pass unit tests, complete emulator world-load assertions, install and launch the native game, and upload the final verified APK.
+- Candidate artifact from #336 is not emulator-verified and must not be described as release-ready.
+- PR #2 remains open/unmerged; physical Samsung Galaxy S22 Ultra QA has not been performed.
