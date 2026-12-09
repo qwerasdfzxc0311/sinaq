@@ -118,7 +118,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         lastFrameNanos=now; elapsed+=dt; worldTimeSeconds=WorldClock.advance(worldTimeSeconds,dt.toDouble()); updateGame(dt)
         val gameDay=WorldClock.dayIndex(worldTimeSeconds).toDouble()
         val gameHour=WorldClock.hourOfDay(worldTimeSeconds)
-        val daylight=SolarSystem.solarElevationFactor(gameDay,gameHour,42.46).toFloat()
+        val moonIllumination=SolarSystem.moonIllumination(gameDay)
+        val lighting=SolarLighting.evaluate(gameDay,gameHour,42.46,moonIllumination)
         val climate=SolarSystem.climate(gameDay,42.46)
         val weather=SolarSystem.weather(gameDay,gameHour,42.46)
         GameTelemetry.weatherAnimationSeconds=elapsed
@@ -127,9 +128,14 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.moonIllumination=SolarSystem.moonIllumination(gameDay).toFloat()
         GameTelemetry.seasonLabel=climate.season
         GameTelemetry.weatherLabel=weather.label
-        ambientLight=.16f+.84f*daylight
+        ambientLight=lighting.ambient.toFloat()
         val cloudFactor=if(weather.label=="JAŃBIR") .82f else if(weather.label=="QAR") .90f else if(weather.label=="SHAŃ") .76f else 1f
-        GLES20.glClearColor((.018f+.30f*daylight)*cloudFactor,(.025f+.48f*daylight)*cloudFactor,(.075f+.57f*daylight)*cloudFactor,1f)
+        GLES20.glClearColor(
+            (lighting.skyRed*cloudFactor).toFloat(),
+            (lighting.skyGreen*cloudFactor).toFloat(),
+            (lighting.skyBlue*cloudFactor).toFloat(),
+            1f
+        )
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val groundY=terrainAt(player.x,player.z)
         val playerY=groundY+verticalOffset
@@ -145,8 +151,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             Matrix.setLookAtM(view,0,cameraX,2.65f+cameraPitch*2.2f,cameraZ,interiorPlayerX,1.05f,interiorPlayerZ,0f,1f,0f)
             Matrix.multiplyMM(viewProjection,0,projection,0,view,0)
             for(item in interior.objects) drawBox(item.x,item.y,item.z,item.width,item.height,item.depth,item.yaw,item.red,item.green,item.blue)
-            drawBox(interiorPlayerX,.88f,interiorPlayerZ,.48f,1.72f,.38f,interiorPlayerYaw,.18f,.34f,.72f)
-            drawBox(interiorPlayerX,1.88f,interiorPlayerZ,.34f,.34f,.34f,0f,.68f,.50f,.38f)
+            drawHumanoid(interiorPlayerX,.0f,interiorPlayerZ,interiorPlayerYaw,0f,false,false,false,.68f,.50f,.38f,.16f,.34f,.72f,2)
             return
         }
         drawStatic(terrainVbo,terrainCount,GLES20.GL_TRIANGLES,.31f,.39f,.27f,1f)
@@ -850,23 +855,54 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glDrawArrays(mode,0,count); GLES20.glDisableVertexAttribArray(positionAttribute)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
-    private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float,crouched:Boolean,moving:Boolean,sprinting:Boolean) {
-        val gait=if(sprinting)10.5f else 7f
-        val swing=if(moving)sin(elapsed*gait)*(if(sprinting).52f else .34f) else sin(elapsed*1.7f)*.018f
-        val bob=if(moving)abs(sin(elapsed*gait*2f))*(if(sprinting).045f else .025f) else sin(elapsed*1.8f)*.012f
-        if(crouched) {
-            drawBox(x,y+.68f+bob,z,.58f,.76f,.38f,yaw,.16f,.30f,.34f)
-            drawBox(x,y+1.22f+bob,z,.38f,.36f,.36f,yaw,.76f,.60f,.43f)
-            drawBox(x-.19f,y+.22f+bob,z+swing*.06f,.20f,.38f,.26f,yaw,.12f,.14f,.16f,pitch=swing*.35f)
-            drawBox(x+.19f,y+.22f+bob,z-swing*.06f,.20f,.38f,.26f,yaw,.12f,.14f,.16f,pitch=-swing*.35f)
-        } else {
-            drawBox(x,y+.95f+bob,z,.55f,1.05f,.34f,yaw,.16f,.30f,.34f,pitch=if(sprinting).05f else 0f)
-            drawBox(x,y+1.68f+bob,z,.38f,.38f,.38f,yaw,.76f,.60f,.43f)
-            drawBox(x-.34f,y+1.02f+bob,z+swing*.10f,.14f,.58f,.16f,yaw,.16f,.30f,.34f,pitch=swing*.72f)
-            drawBox(x+.34f,y+1.02f+bob,z-swing*.10f,.14f,.58f,.16f,yaw,.16f,.30f,.34f,pitch=-swing*.72f)
-            drawBox(x-.17f,y+.28f+bob,z-swing*.11f,.18f,.56f,.22f,yaw,.12f,.14f,.16f,pitch=-swing)
-            drawBox(x+.17f,y+.28f+bob,z+swing*.11f,.18f,.56f,.22f,yaw,.12f,.14f,.16f,pitch=swing)
+    private fun drawHumanoid(
+        x:Float,y:Float,z:Float,yaw:Float,phase:Float,moving:Boolean,sprinting:Boolean,crouched:Boolean,
+        skinR:Float,skinG:Float,skinB:Float,shirtR:Float,shirtG:Float,shirtB:Float,
+        pantsR:Float,pantsG:Float,pantsB:Float,quality:Int
+    ) {
+        val gait=if(sprinting)10.5f else 6.2f
+        val stride=if(moving)sin(elapsed*gait+phase)*(if(sprinting).48f else .30f) else sin(elapsed*1.6f+phase)*.012f
+        val bob=if(moving)abs(sin(elapsed*gait*2f+phase))*(if(sprinting).045f else .022f) else sin(elapsed*1.8f+phase)*.008f
+        val bodyScale=if(crouched).78f else 1f
+        fun part(lx:Float,ly:Float,lz:Float,sx:Float,sy:Float,sz:Float,red:Float,green:Float,blue:Float,pitch:Float=0f,extraYaw:Float=0f) {
+            val wx=x+cos(yaw)*lx+sin(yaw)*lz
+            val wz=z-sin(yaw)*lx+cos(yaw)*lz
+            drawBox(wx,y+ly*bodyScale+bob,wz,sx,sy*bodyScale,sz,yaw+extraYaw,red,green,blue,pitch)
         }
+        if(quality<=0) {
+            part(0f,.91f,0f,.43f,.90f,.29f,shirtR,shirtG,shirtB)
+            part(0f,1.52f,0f,.27f,.30f,.25f,skinR,skinG,skinB)
+            part(-.12f,.30f,0f,.15f,.52f,.18f,pantsR,pantsG,pantsB,-stride)
+            part(.12f,.30f,0f,.15f,.52f,.18f,pantsR,pantsG,pantsB,stride)
+            return
+        }
+        // Torso, pelvis and neck use separate proportions so clothing reads as a body, not one block.
+        part(0f,1.02f,0f,.43f,.58f,.27f,shirtR,shirtG,shirtB,pitch=if(sprinting).035f else 0f)
+        part(0f,.66f,0f,.35f,.25f,.25f,pantsR,pantsG,pantsB)
+        part(0f,1.35f,0f,.12f,.13f,.13f,skinR,skinG,skinB)
+        part(0f,1.56f,0f,.25f,.31f,.24f,skinR,skinG,skinB)
+        // Hair and facial landmarks are intentionally simple, with a consistent forward-facing profile.
+        part(0f,1.72f,.012f,.26f,.085f,.25f,.12f,.085f,.055f)
+        if(quality>=2) {
+            part(-.065f,1.59f,-.124f,.035f,.025f,.018f,.055f,.045f,.035f)
+            part(.065f,1.59f,-.124f,.035f,.025f,.018f,.055f,.045f,.035f)
+            part(0f,1.54f,-.139f,.035f,.045f,.025f,skinR*.88f,skinG*.84f,skinB*.80f)
+            part(-.137f,1.57f,0f,.035f,.075f,.065f,skinR,skinG,skinB)
+            part(.137f,1.57f,0f,.035f,.075f,.065f,skinR,skinG,skinB)
+        }
+        val armSwing=if(moving)stride*.82f else 0f
+        part(-.29f,1.14f,0f,.14f,.36f,.15f,shirtR*.92f,shirtG*.92f,shirtB*.92f,pitch=armSwing)
+        part(.29f,1.14f,0f,.14f,.36f,.15f,shirtR*.92f,shirtG*.92f,shirtB*.92f,pitch=-armSwing)
+        part(-.30f,.88f,-armSwing*.07f,.115f,.30f,.12f,skinR,skinG,skinB,pitch=armSwing*.55f)
+        part(.30f,.88f,armSwing*.07f,.115f,.30f,.12f,skinR,skinG,skinB,pitch=-armSwing*.55f)
+        part(-.125f,.31f,0f,.15f,.49f,.17f,pantsR,pantsG,pantsB,pitch=-stride)
+        part(.125f,.31f,0f,.15f,.49f,.17f,pantsR,pantsG,pantsB,pitch=stride)
+        part(-.125f,.075f,-.055f,.17f,.13f,.29f,.075f,.07f,.065f,pitch=-stride*.35f)
+        part(.125f,.075f,-.055f,.17f,.13f,.29f,.075f,.07f,.065f,pitch=stride*.35f)
+    }
+
+    private fun drawPlayer(x:Float,y:Float,z:Float,yaw:Float,crouched:Boolean,moving:Boolean,sprinting:Boolean) {
+        drawHumanoid(x,y,z,yaw,0f,moving,sprinting,crouched,.70f,.52f,.42f,.13f,.31f,.36f,.13f,.15f,.17f,2)
     }
     private fun drawVehicle(x:Float,z:Float,yaw:Float) {
         val y=terrainAt(x,z)
@@ -947,21 +983,32 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     }
     private fun drawPedestrians() {
         for(npc in pedestrians) {
-            val walk=sin(elapsed*5f+npc.phase)*.22f
-            val bob=abs(sin(elapsed*5f+npc.phase))*.045f
-            val y=terrainAt(npc.x,npc.z)+bob
-            drawBox(npc.x,y+.72f,npc.z,.36f,.82f,.28f,npc.heading,.50f,.31f,.18f)
-            drawBox(npc.x,y+1.28f,npc.z,.28f,.28f,.28f,npc.heading,.73f,.57f,.43f)
-            drawBox(npc.x+sin(npc.heading)*walk*.35f,y+.20f,npc.z+cos(npc.heading)*walk*.35f,.13f,.38f,.15f,npc.heading,.12f,.14f,.16f)
+            val distance=hypot(npc.x-player.x,npc.z-player.z)
+            if(distance>105f) continue
+            val palette=when(npc.kind) {
+                "school","kindergarten" -> floatArrayOf(.66f,.49f,.38f,.22f,.30f,.48f,.12f,.16f,.22f)
+                "shop","supermarket","marketplace" -> floatArrayOf(.62f,.44f,.33f,.36f,.24f,.13f,.17f,.18f,.20f)
+                "cafe","restaurant" -> floatArrayOf(.72f,.54f,.43f,.28f,.20f,.16f,.20f,.19f,.17f)
+                else -> {
+                    val variant=(npc.phase.toInt().absoluteValue%4)
+                    when(variant) {
+                        0 -> floatArrayOf(.70f,.52f,.40f,.16f,.29f,.22f,.15f,.16f,.19f)
+                        1 -> floatArrayOf(.57f,.39f,.29f,.31f,.18f,.16f,.22f,.22f,.24f)
+                        2 -> floatArrayOf(.76f,.59f,.47f,.18f,.23f,.34f,.16f,.18f,.20f)
+                        else -> floatArrayOf(.64f,.46f,.35f,.42f,.34f,.16f,.18f,.16f,.14f)
+                    }
+                }
+            }
+            drawHumanoid(npc.x,terrainAt(npc.x,npc.z),npc.z,npc.heading,npc.phase,true,false,false,
+                palette[0],palette[1],palette[2],palette[3],palette[4],palette[5],palette[6],palette[7],palette[8],
+                if(distance<32f)2 else 0)
         }
     }
     private fun drawHostiles() {
         for(enemy in hostiles) {
-            val y=terrainAt(enemy.x,enemy.z)
             val facing=atan2(player.x-enemy.x,-(player.z-enemy.z))
-            drawBox(enemy.x,y+.76f,enemy.z,.43f,.9f,.34f,facing,.48f,.12f,.10f)
-            drawBox(enemy.x,y+1.36f,enemy.z,.30f,.30f,.30f,facing,.68f,.50f,.38f)
-            drawBox(enemy.x+sin(facing)*.35f,y+.88f,enemy.z-cos(facing)*.35f,.12f,.18f,.42f,facing,.12f,.12f,.12f)
+            drawHumanoid(enemy.x,terrainAt(enemy.x,enemy.z),enemy.z,facing,enemy.phase,true,false,false,
+                .66f,.48f,.37f,.48f,.12f,.10f,.12f,.13f,.14f,2)
         }
     }
     private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float,pitch:Float=0f) {
