@@ -19,7 +19,7 @@ class TrafficPathMotionTest {
     }
 
     @Test fun reversesAtStartAndContinuesAlongSameWay() {
-        val next=TrafficPathMotion.advance(path,1,1f,-1,3f)
+        val next=TrafficPathMotion.advance(path,1,9f,-1,3f)
         assertNotNull(next)
         assertEquals(0,next!!.segment)
         assertEquals(1,next.direction)
