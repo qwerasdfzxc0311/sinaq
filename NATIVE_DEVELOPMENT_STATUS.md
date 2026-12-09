@@ -361,3 +361,11 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - This is a first ambient-traffic foundation. Traffic lights, lane-level routing, overtaking, junction priority, pedestrian crossings and vehicle-to-vehicle damage are not yet implemented.
 - Commits: `bb54194283dbf338e49da2e5cadd27a185a76e54`, `b2bb43a9ed3a59878c7c0a71f988cb715de7dadd`.
 - CI is queued behind previous runs; compile, unit, emulator and sustained-device performance remain unverified for this addition.
+
+
+## 2026-12-09 — vehicle night lamps and pedestrian traffic avoidance
+
+- Player and ambient traffic vehicles now render warm emissive front lamps after dusk and red rear lamps. Headlamp geometry follows each vehicle yaw; the visual lamps are not yet a projected beam or dynamic road illumination.
+- Ambient pedestrians now avoid moving traffic within a 2 m local safety radius, both during daytime wandering and when returning to their POI after closing hours.
+- Commit: `a74171f2b07646d1fe76193fa97994bcf521964b`.
+- CI is queued; verify all recent renderer changes together before treating traffic/weather/lighting as stable.
