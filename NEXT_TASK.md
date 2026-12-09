@@ -156,3 +156,13 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Latest code commit: `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4` (includes prior test correction `3fc78c7a17963419906e6dd43f0769118d614ad8`).
 - Run #347 failed one unit test at `CelestialSimulationTest.kt:96` after 108 tests; geographic validation and APK packaging completed, emulator/artifact gates were skipped. Latest commit must pass the full pipeline before further visual features are layered on.
 - Next: verify current CI; then add bounded weather particle effects / seasonal environment variation, improve material response and character mesh/rigging, expand building interiors, and profile on real Android hardware. Keep the native app offline-capable and no HTML runtime.
+
+
+## 2026-12-09 — weather and save security resume point
+
+- Added bounded rain/snow/dust particle rendering using one dynamic GL line draw and a preallocated direct buffer. Particle generation is deterministic and local to the player; it uses no network access.
+- Hardened local save identifier validation: story flags allow only safe bounded identifier characters; POI IDs reject control chars; sets are normalized/deduplicated/sorted/capped. Added regression tests for malformed and oversized values.
+- Android manifest was reviewed: backup disabled, cleartext traffic disabled, no INTERNET permission declared.
+- Latest relevant commits: `f68b983880d9030c42cbfe524fefb2c28fc6ae63`, `f4161d90567ad047b8354994edc051a47f57a393`, `dc1fa4f6ca582543b457391ac93bf9ccb26a9843`.
+- CI validation is queued behind earlier native runs. Do not claim these latest changes verified until their unit tests, APK assembly, emulator tests and artifact upload complete.
+- Next: verify CI; then true skinned character assets/rigging, PBR-like material response, interior modules, NPC daily schedules, traffic behavior and sustained device profiling.
