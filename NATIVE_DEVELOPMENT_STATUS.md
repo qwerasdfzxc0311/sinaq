@@ -462,3 +462,12 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Commit: `a14e5159788461289ba0e42346214c8691078125`.
 - CI #376 (`48340726521`) separately failed while installing the instrumentation APK after repeated ADB startup exit-code-1 messages; no application assertion was reached on that run. #377 reached instrumentation and exposed the 240-second startup timeout.
 - Next: verify the new run; confirm bootstrap publishes chunk metadata promptly, world build starts, and all regional assertions pass. If still slow, add per-stage startup timings around manifest/archive verification, district GeoJSON parse, global POI read, and chunk read. Keep full regional assertions intact.
+
+
+## 2026-12-09 — open-road traffic continuity and per-frame cost
+
+- Added `TrafficPathMotion` so ambient cars follow the selected OSM road polyline and reverse direction at open endpoints instead of teleporting from the last vertex to the first. Movement can cross multiple short segments in one update and keeps a continuous position/yaw state.
+- Added four JVM regression tests covering endpoint reversal, reverse travel, multi-segment movement and invalid/short paths.
+- Removed a full `path.any` finite-coordinate scan from every vehicle update. The helper now validates only the current segment endpoints, avoiding an O(path length) scan per car per frame.
+- Commits: `e94564c3a00c6dc96b704df8ad7cc604be425777`, `961379e5d4a2039fe7520f5d3942d04ab3ff1280`, `346c69e79d67991eb3708f348c73366b2f296946`, `6897fa1ee8cb46335436fc20d9f393bad7bd323d`, `f3ebf29fe128569686e429952d446b955e5f112f`, `20212a7bf69cd51e4409919f6703e5ec2adfacb7`.
+- CI #378 (`48349117994`, startup fix) passed map/district validation, offline archive, JVM tests, APK assembly and candidate upload; emulator smoke tests are active. The next queued workflow must include the latest traffic-path code. No emulator PASS or final APK verification is claimed yet.
