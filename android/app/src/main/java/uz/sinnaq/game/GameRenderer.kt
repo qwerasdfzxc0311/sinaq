@@ -27,6 +27,7 @@ private data class Pedestrian(
     var heading:Float,var stateTimer:Float,val speed:Float,val kind:String,var panicSeconds:Float=0f
 )
 private data class PoliceOfficer(var x:Float,var z:Float,var heading:Float,val phase:Float,val speed:Float)
+private data class PoliceVehicle(var state:PoliceVehicleState,val speed:Float)
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
 private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
 private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,var direction:Int,var x:Float,var z:Float,var yaw:Float)
@@ -66,6 +67,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private val ambientTraffic=mutableListOf<AmbientTrafficCar>(); private var lastTrafficRefresh=-10f
     private var policeState=PoliceState(); private val policeOfficers=mutableListOf<PoliceOfficer>()
+    private var policeVehicle:PoliceVehicle?=null
     private var lastPoliceLosCheck=-10f; private var policeHasLineOfSight=false; private var arrestResetSeconds=0f
     private val streetLampCache=mutableListOf<StreetLamp>(); private var lastStreetLampRefresh=-10f
     private val weatherBuffer=ByteBuffer.allocateDirect(96*6*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
@@ -214,6 +216,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawPedestrians()
         drawHostiles()
         drawPoliceOfficers()
+        drawPoliceVehicle()
     }
 
     private fun updateGame(dt:Float) {
@@ -1148,13 +1151,16 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     .minByOrNull{hypot(it.x-player.x,it.z-player.z)}
                 val respawn=station?.let{MotionState(it.x,it.z,0f)} ?: MotionState(-43f,65f,0f)
                 player=respawn; inVehicle=false; vehicleSpeed=0f; vehicleX=player.x; vehicleZ=player.z
-                policeState=PoliceState(); policeOfficers.clear()
+                policeState=PoliceState(); policeOfficers.clear(); policeVehicle=null
                 GameTelemetry.notice="Polis bóliminde azat etildi"
             }
             GameTelemetry.wantedLevel=0
             return
         }
-        if(policeState.pursuitActive && policeOfficers.isEmpty()) {
+        if(policeState.pursuitActive && policeOfficers.isEmpty() && policeVehicle==null) {
+            policeVehicle=PoliceVehicleMotion.dispatch(roadPaths,player.x,player.z)?.let {
+                PoliceVehicle(it,12.5f+policeState.wantedLevel*.8f)
+            }
             val roadPoints=roadPaths.asSequence().flatMap{it.asSequence()}.toList()
             val count=if(policeState.wantedLevel>=4)2 else 1
             repeat(count) { index ->
@@ -1163,7 +1169,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 } ?: return@repeat
                 policeOfficers.add(PoliceOfficer(point.x,point.z,atan2(player.x-point.x,-(player.z-point.z)),elapsed+index,5.1f+index*.35f))
             }
-            GameTelemetry.notice="POLIS: quwǵın baslandı"
+            GameTelemetry.notice=if(policeVehicle!=null)"POLIS: ekip hám patrul avtomobili jiberildi" else "POLIS: piyadalar toparı jiberildi"
+        }
+        policeVehicle?.let { unit ->
+            val moved=PoliceVehicleMotion.advance(unit.state,unit.speed*dt)
+            if(moved==null) policeVehicle=null else unit.state=moved
         }
         for(officer in policeOfficers) {
             val next=PolicePursuitMotion.approach(officer.x,officer.z,officer.heading,player.x,player.z,dt,officer.speed) { x,z ->
@@ -1172,22 +1182,28 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             officer.x=next.x; officer.z=next.z; officer.heading=next.heading
         }
         val nearest=policeOfficers.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+        val footDistance=nearest?.let{hypot(it.x-player.x,it.z-player.z)} ?: Float.POSITIVE_INFINITY
+        val carDistance=policeVehicle?.let{hypot(it.state.x-player.x,it.state.z-player.z)} ?: Float.POSITIVE_INFINITY
+        val carIsNearest=carDistance<footDistance
         if(elapsed-lastPoliceLosCheck>=.25f) {
-            policeHasLineOfSight=nearest?.let{officer->
-                PolicePursuitMotion.hasLineOfSight(officer.x,officer.z,player.x,player.z) { x,z ->
-                    isPointBlocked(x,z,.22f)
-                }
-            } ?: false
+            policeHasLineOfSight=when {
+                carIsNearest -> policeVehicle?.state?.let{car->
+                    PolicePursuitMotion.hasLineOfSight(car.x,car.z,player.x,player.z){x,z->isPointBlocked(x,z,.22f)}
+                } ?: false
+                nearest!=null -> PolicePursuitMotion.hasLineOfSight(nearest.x,nearest.z,player.x,player.z){x,z->isPointBlocked(x,z,.22f)}
+                else -> false
+            }
             lastPoliceLosCheck=elapsed
         }
-        val nearestDistance=nearest?.let{hypot(it.x-player.x,it.z-player.z)} ?: Float.POSITIVE_INFINITY
+        val nearestDistance=min(footDistance,carDistance)
         val result=PoliceSystem.tick(policeState,dt,playerSpeed,nearestDistance,policeHasLineOfSight)
         policeState=result.state
         if(result.arrestTriggered) {
             arrestResetSeconds=4f
             GameTelemetry.notice="QOLǴA TÚSTIŃIZ · Polis bólimine jetkeriledi"
-        } else if(!policeState.pursuitActive && policeState.heat<=0f) {
+        } else if(!policeState.pursuitActive) {
             policeOfficers.clear()
+            policeVehicle=null
         }
         GameTelemetry.wantedLevel=policeState.wantedLevel
     }
@@ -1200,6 +1216,18 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             drawBox(officer.x,y+1.91f,officer.z,.34f,.10f,.31f,officer.heading,.06f,.12f,.27f)
         }
     }
+    private fun drawPoliceVehicle() {
+        val unit=policeVehicle?:return
+        if(hypot(unit.state.x-player.x,unit.state.z-player.z)>190f)return
+        val x=unit.state.x; val z=unit.state.z; val yaw=unit.state.yaw
+        val y=terrainAt(x,z)
+        drawVehicle(x,z,yaw,1f-lighting.daylight.toFloat())
+        drawBox(x,y+1.61f,z-.15f,.74f,.12f,.42f,yaw,.035f,.045f,.055f)
+        val pulse=if((elapsed*5f).toInt()%2==0)1f else .18f
+        drawBox(x-.23f,y+1.72f,z-.15f,.28f,.12f,.18f,yaw,pulse,.035f,.025f,emissive=true)
+        drawBox(x+.23f,y+1.72f,z-.15f,.28f,.12f,.18f,yaw,.025f,.12f,pulse,emissive=true)
+    }
+
     private fun updateTraffic(dt:Float) {
         if(elapsed-lastTrafficRefresh>12f || (ambientTraffic.isEmpty() && lastTrafficRefresh<0f)) {
             ambientTraffic.clear()
