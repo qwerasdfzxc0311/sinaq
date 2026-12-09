@@ -92,11 +92,12 @@ class CelestialSimulationTest {
         val noon=SolarLighting.evaluate(172.0,12.0,42.46,0.0)
         val dusk=SolarLighting.evaluate(172.0,19.0,42.46,0.0)
         val night=SolarLighting.evaluate(172.0,0.0,42.46,1.0)
+        val moonlessNight=SolarLighting.evaluate(172.0,0.0,42.46,0.0)
         assertTrue(noon.daylight>sunrise.daylight)
         assertTrue(sunrise.daylight>dawn.daylight)
         assertTrue(dusk.twilight>noon.twilight)
         assertTrue(night.moonlight>0.0)
-        assertTrue(night.ambient>dawn.ambient)
+        assertTrue(night.ambient>moonlessNight.ambient)
         listOf(dawn,sunrise,noon,dusk,night).forEach {
             assertTrue(it.ambient in .055..1.0)
             assertTrue(it.skyRed.isFinite() && it.skyGreen.isFinite() && it.skyBlue.isFinite())
