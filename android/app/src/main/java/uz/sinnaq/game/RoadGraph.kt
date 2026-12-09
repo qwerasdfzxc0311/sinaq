@@ -25,7 +25,7 @@ class RoadGraph(private val snapMeters:Float=9f,private val maxSnapMeters:Float=
     private val searchRadius=maxSnapMeters.coerceAtLeast(1f)
     private val buckets=HashMap<Long,MutableList<Node>>()
 
-    fun build(paths:List<List<RoadPoint>>):Int {
+    @Synchronized fun build(paths:List<List<RoadPoint>>):Int {
         nodes.clear(); edges.clear(); buckets.clear()
         for(path in paths) for(i in 1 until path.size) {
             val a=path[i-1]; val b=path[i]
@@ -75,7 +75,7 @@ class RoadGraph(private val snapMeters:Float=9f,private val maxSnapMeters:Float=
         return if(bestDistance<=maxSnapMeters.coerceAtLeast(0f)) node to bestDistance else null
     }
 
-    fun findRoute(start:RoadPoint,end:RoadPoint):RoadRoute? {
+    @Synchronized fun findRoute(start:RoadPoint,end:RoadPoint):RoadRoute? {
         if(nodes.isEmpty())return null
         val from=nearest(start)?:return null
         val to=nearest(end)?:return null
