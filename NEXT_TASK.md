@@ -201,3 +201,10 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Pedestrians avoid ambient traffic within a 2 m local radius while wandering and returning to their POI.
 - Commit: `a74171f2b07646d1fe76193fa97994bcf521964b`.
 - Next: verify latest native CI, then junction-aware traffic, crosswalks, vehicle types and animation/performance tuning.
+
+
+## 2026-12-09 — graphics settings resume point
+
+- Added LOW/MEDIUM/HIGH graphics preset to persistent game settings and HUD settings panel. Presets cap pedestrian distance/detail, local traffic cars, night lamps and weather particle count (65/85/105 m; 2/3/4 cars; 4/7/10 lamps; 50/75/100% particles).
+- Commits: `b32e55f51a31d8f675d304cfcca01cfe2ba9e35c`, `97e370d01d48dc9ba8cb3a4cec9f38d40e727f09`, `d7058874ceccf84480d5e2398e2b303323def1d0`.
+- Next: verify queued CI, then add adaptive FPS controller with hysteresis, sustained thermal/load profiling, and test settings persistence across app restarts.
