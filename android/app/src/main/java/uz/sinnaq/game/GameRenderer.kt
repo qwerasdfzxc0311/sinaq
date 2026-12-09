@@ -1211,7 +1211,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     }
                 }
             }
-            drawHumanoid(npc.x,terrainAt(npc.x,npc.z),npc.z,npc.heading,npc.phase,true,false,false,
+            val resting=!NpcSchedule.isOutdoors(npc.kind,hour) && hypot(npc.x-npc.originX,npc.z-npc.originZ)<=1.1f
+            drawHumanoid(npc.x,terrainAt(npc.x,npc.z),npc.z,npc.heading,npc.phase,!resting,false,false,
                 palette[0],palette[1],palette[2],palette[3],palette[4],palette[5],palette[6],palette[7],palette[8],
                 when { distance<24f -> profile.nearCharacterDetail; distance<52f -> profile.midCharacterDetail; else -> 0 })
         }
