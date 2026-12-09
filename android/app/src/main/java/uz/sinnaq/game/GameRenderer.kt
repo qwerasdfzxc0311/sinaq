@@ -24,8 +24,9 @@ import kotlin.math.sin
 private data class TerrainChunk(val minX:Float,val minZ:Float,val spacing:Float,val heights:IntArray,val width:Int,val height:Int,val nodata:Int)
 private data class Pedestrian(
     var x:Float,var z:Float,val originX:Float,val originZ:Float,val phase:Float,
-    var heading:Float,var stateTimer:Float,val speed:Float,val kind:String
+    var heading:Float,var stateTimer:Float,val speed:Float,val kind:String,var panicSeconds:Float=0f
 )
+private data class PoliceOfficer(var x:Float,var z:Float,var heading:Float,val phase:Float,val speed:Float)
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
 private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
 private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,var direction:Int,var x:Float,var z:Float,var yaw:Float)
@@ -64,6 +65,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingIndex=BuildingSpatialIndex()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private val ambientTraffic=mutableListOf<AmbientTrafficCar>(); private var lastTrafficRefresh=-10f
+    private var policeState=PoliceState(); private val policeOfficers=mutableListOf<PoliceOfficer>()
+    private var lastPoliceLosCheck=-10f; private var policeHasLineOfSight=false; private var arrestResetSeconds=0f
     private val streetLampCache=mutableListOf<StreetLamp>(); private var lastStreetLampRefresh=-10f
     private val weatherBuffer=ByteBuffer.allocateDirect(96*6*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var lastRouteAt=-10f
@@ -210,6 +213,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         for(car in ambientTraffic) drawVehicle(car.x,car.z,car.yaw,1f-lighting.daylight.toFloat())
         drawPedestrians()
         drawHostiles()
+        drawPoliceOfficers()
     }
 
     private fun updateGame(dt:Float) {
@@ -302,6 +306,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         updateTraffic(dt)
         updatePedestrians(dt)
         updateHostiles(dt)
+        updatePolice(dt,displaySpeed)
         if(!inVehicle) {
             if(frame.jump&&grounded) { verticalVelocity=6.2f; grounded=false }
             if(!grounded) {
@@ -1093,10 +1098,19 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         lastMeleeAt=elapsed
         val target=hostiles.filter{it.health>0&&CombatEngine.canMeleeHit(player.x,player.z,player.yaw,it.x,it.z)}
             .minByOrNull{hypot(it.x-player.x,it.z-player.z)}
-        if(target==null) GameTelemetry.notice="Urıw jetpedi · jaqınlaw yamasa nısanaǵa burılıń"
-        else {
+        if(target!=null) {
             target.health=CombatEngine.applyDamage(target.health,35)
             GameTelemetry.notice=if(target.health==0)"Qarsılas jeńildi" else "Qarsılasqa zıyan jetti · ${target.health} HP"
+            return
+        }
+        val civilian=pedestrians.filter{CombatEngine.canMeleeHit(player.x,player.z,player.yaw,it.x,it.z)}
+            .minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+        if(civilian==null) GameTelemetry.notice="Urıw jetpedi · jaqınlaw yamasa nısanaǵa burılıń"
+        else {
+            val dx=civilian.x-player.x; val dz=civilian.z-player.z
+            civilian.heading=atan2(dx,-dz); civilian.panicSeconds=10f
+            policeState=PoliceSystem.reportCrime(policeState,CrimeType.ASSAULT)
+            GameTelemetry.notice="Puqaraga hújim · polis xabardar etildi"
         }
     }
     private fun updateHostiles(dt:Float) {
@@ -1119,6 +1133,66 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             }
         }
         hostiles.removeAll{it.health<=0}
+    }
+    private fun updatePolice(dt:Float,playerSpeed:Float) {
+        if(policeState.arrested) {
+            arrestResetSeconds-=dt
+            if(arrestResetSeconds<=0f) {
+                val station=globalMissionPois.asSequence().filter{it.kind.equals("police",true)}
+                    .minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+                val respawn=station?.let{MotionState(it.x,it.z,0f)} ?: MotionState(-43f,65f,0f)
+                player=respawn; inVehicle=false; vehicleSpeed=0f; vehicleX=player.x; vehicleZ=player.z
+                policeState=PoliceState(); policeOfficers.clear()
+                GameTelemetry.notice="Polis bóliminde azat etildi"
+            }
+            GameTelemetry.wantedLevel=0
+            return
+        }
+        if(policeState.pursuitActive && policeOfficers.isEmpty()) {
+            val roadPoints=roadPaths.asSequence().flatMap{it.asSequence()}.toList()
+            val count=if(policeState.wantedLevel>=4)2 else 1
+            repeat(count) { index ->
+                val point=PolicePursuitMotion.dispatchPoint(player.x,player.z,roadPoints) { x,z ->
+                    isPointBlocked(x,z,.7f) || policeOfficers.any{hypot(it.x-x,it.z-z)<8f}
+                } ?: RoadPoint(player.x+25f+index*8f,player.z+18f)
+                policeOfficers.add(PoliceOfficer(point.x,point.z,atan2(player.x-point.x,-(player.z-point.z)),elapsed+index,5.1f+index*.35f))
+            }
+            GameTelemetry.notice="POLIS: quwǵın baslandı"
+        }
+        for(officer in policeOfficers) {
+            val next=PolicePursuitMotion.approach(officer.x,officer.z,officer.heading,player.x,player.z,dt,officer.speed) { x,z ->
+                isPointBlocked(x,z,.55f)
+            }
+            officer.x=next.x; officer.z=next.z; officer.heading=next.heading
+        }
+        val nearest=policeOfficers.minByOrNull{hypot(it.x-player.x,it.z-player.z)}
+        if(elapsed-lastPoliceLosCheck>=.25f) {
+            policeHasLineOfSight=nearest?.let{officer->
+                PolicePursuitMotion.hasLineOfSight(officer.x,officer.z,player.x,player.z) { x,z ->
+                    isPointBlocked(x,z,.22f)
+                }
+            } ?: false
+            lastPoliceLosCheck=elapsed
+        }
+        val nearestDistance=nearest?.let{hypot(it.x-player.x,it.z-player.z)} ?: Float.POSITIVE_INFINITY
+        val result=PoliceSystem.tick(policeState,dt,playerSpeed,nearestDistance,policeHasLineOfSight)
+        policeState=result.state
+        if(result.arrestTriggered) {
+            arrestResetSeconds=4f
+            GameTelemetry.notice="QOLǴA TÚSTIŃIZ · Polis bólimine jetkeriledi"
+        } else if(!policeState.pursuitActive && policeState.heat<=0f) {
+            policeOfficers.clear()
+        }
+        GameTelemetry.wantedLevel=policeState.wantedLevel
+    }
+    private fun drawPoliceOfficers() {
+        for(officer in policeOfficers) {
+            if(hypot(officer.x-player.x,officer.z-player.z)>150f)continue
+            val y=terrainAt(officer.x,officer.z)
+            drawHumanoid(officer.x,y,officer.z,officer.heading,officer.phase,true,false,false,
+                .66f,.49f,.38f,.08f,.20f,.48f,.08f,.10f,.16f,2)
+            drawBox(officer.x,y+1.91f,officer.z,.34f,.10f,.31f,officer.heading,.06f,.12f,.27f)
+        }
     }
     private fun updateTraffic(dt:Float) {
         if(elapsed-lastTrafficRefresh>12f || (ambientTraffic.isEmpty() && lastTrafficRefresh<0f)) {
@@ -1157,6 +1231,17 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun updatePedestrians(dt:Float) {
         val hour=WorldClock.hourOfDay(worldTimeSeconds)
         for(npc in pedestrians) {
+            if(npc.panicSeconds>0f) {
+                npc.panicSeconds=(npc.panicSeconds-dt).coerceAtLeast(0f)
+                val dx=npc.x-player.x; val dz=npc.z-player.z
+                val distance=max(hypot(dx,dz),.001f)
+                val nx=npc.x+dx/distance*npc.speed*2.1f*dt
+                val nz=npc.z+dz/distance*npc.speed*2.1f*dt
+                if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2f}) {
+                    npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
+                }
+                continue
+            }
             if(!NpcSchedule.isOutdoors(npc.kind,hour)) {
                 // At closing time, ambient pedestrians return to their source POI and rest.
                 val dx=npc.originX-npc.x; val dz=npc.originZ-npc.z
