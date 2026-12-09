@@ -273,3 +273,12 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Found eager district point-in-polygon assignment across all 7,662 global POIs on bootstrap. Removed eager mapping in both bootstrap and regional world build; district lookup now happens only for the active mission target, while player district remains periodic.
 - Fix commit: `a14e5159788461289ba0e42346214c8691078125`.
 - Next run must verify world bootstrap, chunk load and full-region assertions. If startup remains slow, instrument stage durations for ZIP copy/hash, manifest parse, district boundary parse, global POI index read and chunk reads. Preserve all 17-district and regional content assertions.
+
+
+## 2026-12-09 — traffic continuity follow-up
+
+- Added endpoint-reversing ambient traffic path motion on OSM road polylines; cars no longer wrap from an open way's end to its start. Four JVM tests cover endpoints, reverse travel, multiple segments and invalid paths.
+- Removed a full road-polyline validation scan from each car update; only active segment endpoints are checked each frame.
+- Commits: `e94564c3a00c6dc96b704df8ad7cc604be425777`, `961379e5d4a2039fe7520f5d3942d04ab3ff1280`, `346c69e79d67991eb3708f348c73366b2f296946`, `6897fa1ee8cb46335436fc20d9f393bad7bd323d`, `f3ebf29fe128569686e429952d446b955e5f112f`, `20212a7bf69cd51e4409919f6703e5ec2adfacb7`.
+- Verify latest CI including startup and traffic changes. #378 has passed unit tests/APK candidate upload and is in emulator testing; its source predates traffic changes. Do not mark traffic or the latest APK as verified until a fresh run completes.
+- After verification, continue police/wanted-system integration with actual NPC dispatch, pursuit and line-of-sight checks; keep it separate from existing hostile combat behavior and add end-to-end deterministic tests.
