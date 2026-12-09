@@ -282,3 +282,14 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Commits: `e94564c3a00c6dc96b704df8ad7cc604be425777`, `961379e5d4a2039fe7520f5d3942d04ab3ff1280`, `346c69e79d67991eb3708f348c73366b2f296946`, `6897fa1ee8cb46335436fc20d9f393bad7bd323d`, `f3ebf29fe128569686e429952d446b955e5f112f`, `20212a7bf69cd51e4409919f6703e5ec2adfacb7`.
 - Verify latest CI including startup and traffic changes. #378 has passed unit tests/APK candidate upload and is in emulator testing; its source predates traffic changes. Do not mark traffic or the latest APK as verified until a fresh run completes.
 - After verification, continue police/wanted-system integration with actual NPC dispatch, pursuit and line-of-sight checks; keep it separate from existing hostile combat behavior and add end-to-end deterministic tests.
+
+
+## Latest resume point — 2026-12-09, native police integration
+
+- Latest branch HEAD: `bc246c75458273a4ebf3964b8680483d226fa305`.
+- Police/wanted gameplay is now wired into the native renderer: civilian assault event, fleeing pedestrian, OSM-road dispatch point, officer pursuit, building line-of-sight sampling, wanted HUD, arrest freeze and police-station respawn.
+- New helper/tests: `PolicePursuitMotion.kt`, `PolicePursuitMotionTest.kt` (five tests). Existing `PoliceSystemTest.kt` still covers wanted heat, pursuit, arrest and escape decay.
+- Follow-up commit `bc246c7` also searches a wider safe dispatch radius, avoids unvalidated fallback spawns, freezes player input during arrest, and adds failure-only emulator logcat/memory/activity diagnostics to the workflow.
+- CI #385 failed because Android instrumentation crashed before any test was counted (0/0); JVM tests and APK assembly passed. #386 is currently running on the police feature commit; #387 is queued on the follow-up commit. Do not claim emulator PASS or a verified APK.
+- Immediate sequence: (1) inspect #386 compile/unit/APK result; (2) inspect #387 emulator diagnostics if instrumentation crashes again; (3) fix the root cause without weakening full-region checks; (4) verify latest APK artifact; (5) continue police vehicle pathing, patrol and junction navigation.
+- Physical Samsung Galaxy S22 Ultra QA remains outstanding.

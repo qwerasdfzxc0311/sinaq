@@ -471,3 +471,15 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Removed a full `path.any` finite-coordinate scan from every vehicle update. The helper now validates only the current segment endpoints, avoiding an O(path length) scan per car per frame.
 - Commits: `e94564c3a00c6dc96b704df8ad7cc604be425777`, `961379e5d4a2039fe7520f5d3942d04ab3ff1280`, `346c69e79d67991eb3708f348c73366b2f296946`, `6897fa1ee8cb46335436fc20d9f393bad7bd323d`, `f3ebf29fe128569686e429952d446b955e5f112f`, `20212a7bf69cd51e4409919f6703e5ec2adfacb7`.
 - CI #378 (`48349117994`, startup fix) passed map/district validation, offline archive, JVM tests, APK assembly and candidate upload; emulator smoke tests are active. The next queued workflow must include the latest traffic-path code. No emulator PASS or final APK verification is claimed yet.
+
+
+## 2026-12-09 — native police/wanted gameplay integration
+
+- Commit `99c8cc6085236e93aef748f77a74a8eede78dc65`: connected the deterministic `PoliceSystem` to native gameplay. Civilian melee assault raises crime heat; the affected pedestrian flees; police dispatch from nearby loaded OSM road points, with a bounded local fallback.
+- Added police approach motion with building collision avoidance, periodic line-of-sight checks, visible officer models and wanted stars in the HUD. Arrest freezes player control briefly, then returns the player to a mapped police POI when available, or the Nukus start location, avoiding a permanent softlock.
+- Added `PolicePursuitMotion.kt` and five JVM tests: approach distance, stop distance, obstacle detour, line of sight and dispatch placement.
+- Commit `bc246c75458273a4ebf3964b8680483d226fa305` hardens the arrest freeze and dispatch fallback search. It also adds workflow failure diagnostics (logcat, app memory and activity process dumps) so the next emulator instrumentation crash can be investigated rather than guessed at.
+- CI #385 (`48350525624`, commit `03fcf76afb9ae731e3f357f5b09875f8ef7dcafc`) failed at Android instrumentation: emulator booted, then the instrumentation process crashed after reporting 0/0 tests. JVM tests and APK assembly had passed. No application assertion was reported.
+- CI #386 (`48355209768`, commit `99c8cc6085236e93aef748f77a74a8eede78dc65`) is in progress; #387 (`48355749704`, commit `bc246c75458273a4ebf3964b8680483d226fa305`) is pending and contains emulator diagnostic collection. Neither is marked PASS.
+- Scope limitation: only civilian assault is currently wired to the wanted system. Vehicle theft, property damage and weapon threats remain rule types without gameplay triggers. Police pursuit is an initial native AI pass, not yet a complete patrol-car/interception system.
+- Next: inspect #386 unit/build result and #387 emulator diagnostics. Fix the instrumentation process failure from evidence, keep full-world assertions intact, then extend pursuit with road-following police vehicles and junction-aware navigation.
