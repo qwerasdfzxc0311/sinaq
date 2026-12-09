@@ -28,7 +28,7 @@ private data class Pedestrian(
 )
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
 private data class StreetLamp(val x:Float,val z:Float,val yaw:Float)
-private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,val direction:Int,var x:Float,var z:Float,var yaw:Float)
+private data class AmbientTrafficCar(val path:List<RoadPoint>,var segment:Int,var progress:Float,val speed:Float,var direction:Int,var x:Float,var z:Float,var yaw:Float)
 private data class PendingRouteResult(val start:RoadPoint,val target:RoadPoint,val route:RoadRoute?)
 private data class PendingWorldGeometry(
     val terrain:FloatBuffer,val roads:FloatBuffer,val buildings:FloatBuffer,
@@ -1143,26 +1143,13 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             lastTrafficRefresh=elapsed
         }
         for(car in ambientTraffic) {
-            var remaining=car.speed*dt
-            var safety=0
-            while(remaining>0f && safety++<8) {
-                val nextIndex=car.segment+car.direction
-                val endIndex=if(nextIndex<0)car.path.lastIndex else if(nextIndex>car.path.lastIndex)0 else nextIndex
-                val a=car.path[car.segment]; val b=car.path[endIndex]
-                val length=hypot(b.x-a.x,b.z-a.z).coerceAtLeast(.01f)
-                val available=length-car.progress
-                val step=min(remaining,available)
-                car.progress+=step; remaining-=step
-                val t=(car.progress/length).coerceIn(0f,1f)
-                car.x=a.x+(b.x-a.x)*t; car.z=a.z+(b.z-a.z)*t
-                car.yaw=atan2(b.x-a.x,b.z-a.z)
-                if(car.progress>=length) {
-                    car.segment=endIndex
-                    car.progress=0f
-                    if(car.direction>0 && car.segment==car.path.lastIndex) car.segment=0
-                    if(car.direction<0 && car.segment==0) car.segment=car.path.lastIndex
-                }
-            }
+            val next=TrafficPathMotion.advance(car.path,car.segment,car.progress,car.direction,car.speed*dt) ?: continue
+            car.segment=next.segment
+            car.progress=next.progress
+            car.direction=next.direction
+            car.x=next.x
+            car.z=next.z
+            car.yaw=next.yaw
         }
         ambientTraffic.removeAll{hypot(it.x-player.x,it.z-player.z)>180f}
     }
