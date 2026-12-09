@@ -443,9 +443,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             worldChunkIndex=index
             ensureDistrictIndex()
             if(globalMissionPois.isEmpty()) {
-                globalMissionPois=worldDataStore.readPlaceIndex().map { poi ->
-                    poi.copy(district=districtIndex?.findAt(poi.x,poi.z))
-                }
+                // Avoid point-in-polygon work for every global POI at world build.
+                // Resolve district names only for active targets and the player.
+                globalMissionPois=worldDataStore.readPlaceIndex()
             }
             if(globalMissionPois.isNotEmpty()) missionPois.addAll(globalMissionPois)
             val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
@@ -595,7 +595,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             GameTelemetry.routeDistanceMeters=hypot(selected.x-player.x,selected.z-player.z)
             GameTelemetry.routeMode="DIR"
             GameTelemetry.missionPoiCount=missionPois.size
-            GameTelemetry.missionTargetDistrict=selected.district ?: "District data unavailable"
+            GameTelemetry.missionTargetDistrict=selected.district ?: districtIndex?.findAt(selected.x,selected.z) ?: "District data unavailable"
             visitedMissionPoiIds.add(selected.id)
             GameTelemetry.notice=NativeMissionCatalog.step(missionIndex).objective
         } else {
@@ -760,9 +760,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             try {
                 val index=worldDataStore.open()
                 val districts=DistrictBoundaryIndex(DistrictBoundaryStore(context).load())
-                val places=worldDataStore.readPlaceIndex().map { poi ->
-                    poi.copy(district=districts.findAt(poi.x,poi.z))
-                }
+                // Keep the global POI catalog raw during startup. District lookup is
+                // performed only for the selected mission target and current player.
+                val places=worldDataStore.readPlaceIndex()
                 val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
                 val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
                 val nearby=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
