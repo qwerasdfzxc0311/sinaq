@@ -398,3 +398,11 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Added JVM tests verifying monotonic budgets and clamping invalid quality levels.
 - Commits: `6f066171fd24a26b7ad2225667294045923f4e29`, `07257dc5f090b52e69cac4757e54f8fc4811281a`, `86a438e1addba1fb5932eaf3a4e6046f3b603063`.
 - CI remains queued behind the emulator workflow. No build/test pass is claimed for this refactor yet.
+
+
+## CI #349 candidate APK metadata
+
+- Candidate artifact: `SINNAQ-native-debug-apk-candidate`.
+- Size: 24,093,078 bytes.
+- SHA-256 (artifact ZIP digest): `fa72c315b664ebfcff73555924c2419cc5e6207d5f827e33580843e9ca2e1117`.
+- Artifact is retained on run #349 but remains unverified until emulator smoke tests and final artifact upload complete. It is an earlier commit and not the latest feature set.
