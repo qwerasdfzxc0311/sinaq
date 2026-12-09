@@ -215,3 +215,10 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Run #349 (`48328742702`, commit `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4`) passed geographic validation, offline world archive, native unit tests, APK assembly and candidate APK upload. Emulator smoke test is still in progress; no final verified APK claim.
 - This run predates the later weather/save hardening, rounded humanoid mesh, NPC schedules, ambient traffic, vehicle lamps and graphics presets.
 - Latest queued run #363 (`48331193417`, commit `d7058874ceccf84480d5e2398e2b303323def1d0`) covers the latest preset changes and their ancestors. Verify #363 after #349 finishes.
+
+
+## 2026-12-09 — latest rendering refinement
+
+- Weather particle count now also scales with precipitation intensity and uses alpha blending for translucent rain/snow/dust streaks; GL blend state is disabled immediately after the pass.
+- Commit: `3509364c609bd756ca9ff4f00f75776516fbb510`.
+- Latest CI run #364 (`48331568927`) is pending behind the active #349 emulator run. #349 already passed unit tests/APK candidate upload but has not completed emulator verification. Check #364 after the queue advances.
