@@ -37,7 +37,7 @@ private data class PendingWorldBootstrap(
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var shadeAttribute=0; private var mvpUniform=0; private var colorUniform=0
     private var ambientLight=1f
-    private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
+    private var cubeVbo=0; private var sphereVbo=0; private var sphereVertexCount=0; private var terrainVbo=0; private var roadVbo=0
     private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var weatherVbo=0; private var waterAreaVbo=0; private var districtBoundaryVbo=0; private var routeVbo=0
     private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var districtBoundaryCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
@@ -97,6 +97,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
         terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; districtBoundaryVbo=0; routeVbo=0; weatherVbo=0
         cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW)
+        val sphere=sphereVertices(); sphereVertexCount=sphere.size/4; sphereVbo=uploadBuffer(makeBuffer(sphere),GLES20.GL_STATIC_DRAW)
         val weatherIds=IntArray(1); GLES20.glGenBuffers(1,weatherIds,0); weatherVbo=weatherIds[0]
         startWorldBootstrap()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
@@ -911,10 +912,11 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val stride=if(moving)sin(elapsed*gait+phase)*(if(sprinting).48f else .30f) else sin(elapsed*1.6f+phase)*.012f
         val bob=if(moving)abs(sin(elapsed*gait*2f+phase))*(if(sprinting).045f else .022f) else sin(elapsed*1.8f+phase)*.008f
         val bodyScale=if(crouched).78f else 1f
-        fun part(lx:Float,ly:Float,lz:Float,sx:Float,sy:Float,sz:Float,red:Float,green:Float,blue:Float,pitch:Float=0f,extraYaw:Float=0f) {
+        fun part(lx:Float,ly:Float,lz:Float,sx:Float,sy:Float,sz:Float,red:Float,green:Float,blue:Float,pitch:Float=0f,extraYaw:Float=0f,round:Boolean=false) {
             val wx=x+cos(yaw)*lx+sin(yaw)*lz
             val wz=z-sin(yaw)*lx+cos(yaw)*lz
-            drawBox(wx,y+ly*bodyScale+bob,wz,sx,sy*bodyScale,sz,yaw+extraYaw,red,green,blue,pitch)
+            if(round) drawEllipsoid(wx,y+ly*bodyScale+bob,wz,sx,sy*bodyScale,sz,yaw+extraYaw,red,green,blue)
+            else drawBox(wx,y+ly*bodyScale+bob,wz,sx,sy*bodyScale,sz,yaw+extraYaw,red,green,blue,pitch)
         }
         if(quality<=0) {
             part(0f,.91f,0f,.43f,.90f,.29f,shirtR,shirtG,shirtB)
@@ -926,10 +928,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         // Torso, pelvis and neck use separate proportions so clothing reads as a body, not one block.
         part(0f,1.02f,0f,.43f,.58f,.27f,shirtR,shirtG,shirtB,pitch=if(sprinting).035f else 0f)
         part(0f,.66f,0f,.35f,.25f,.25f,pantsR,pantsG,pantsB)
-        part(0f,1.35f,0f,.12f,.13f,.13f,skinR,skinG,skinB)
-        part(0f,1.56f,0f,.25f,.31f,.24f,skinR,skinG,skinB)
+        part(0f,1.35f,0f,.12f,.13f,.13f,skinR,skinG,skinB,round=true)
+        part(0f,1.56f,0f,.25f,.31f,.24f,skinR,skinG,skinB,round=true)
         // Hair and facial landmarks are intentionally simple, with a consistent forward-facing profile.
-        part(0f,1.72f,.012f,.26f,.085f,.25f,.12f,.085f,.055f)
+        part(0f,1.72f,.012f,.26f,.085f,.25f,.12f,.085f,.055f,round=true)
         if(quality>=2) {
             part(-.065f,1.59f,-.124f,.035f,.025f,.018f,.055f,.045f,.035f)
             part(.065f,1.59f,-.124f,.035f,.025f,.018f,.055f,.045f,.035f)
@@ -940,8 +942,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val armSwing=if(moving)stride*.82f else 0f
         part(-.29f,1.14f,0f,.14f,.36f,.15f,shirtR*.92f,shirtG*.92f,shirtB*.92f,pitch=armSwing)
         part(.29f,1.14f,0f,.14f,.36f,.15f,shirtR*.92f,shirtG*.92f,shirtB*.92f,pitch=-armSwing)
-        part(-.30f,.88f,-armSwing*.07f,.115f,.30f,.12f,skinR,skinG,skinB,pitch=armSwing*.55f)
-        part(.30f,.88f,armSwing*.07f,.115f,.30f,.12f,skinR,skinG,skinB,pitch=-armSwing*.55f)
+        part(-.30f,.88f,-armSwing*.07f,.115f,.30f,.12f,skinR,skinG,skinB,pitch=armSwing*.55f,round=true)
+        part(.30f,.88f,armSwing*.07f,.115f,.30f,.12f,skinR,skinG,skinB,pitch=-armSwing*.55f,round=true)
         part(-.125f,.31f,0f,.15f,.49f,.17f,pantsR,pantsG,pantsB,pitch=-stride)
         part(.125f,.31f,0f,.15f,.49f,.17f,pantsR,pantsG,pantsB,pitch=stride)
         part(-.125f,.075f,-.055f,.17f,.13f,.29f,.075f,.07f,.065f,pitch=-stride*.35f)
@@ -1149,6 +1151,48 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GLES20.glVertexAttrib1f(shadeAttribute,1f)
         GLES20.glDrawArrays(GLES20.GL_LINES,0,vertexCount)
         GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
+    }
+
+    private fun sphereVertices():FloatArray {
+        val values=ArrayList<Float>(10*14*6*4)
+        val latitudeSegments=10
+        val longitudeSegments=14
+        fun vertex(latitude:Float,longitude:Float) {
+            val y=cos(latitude)
+            val ring=sin(latitude)
+            val x=ring*cos(longitude)
+            val z=ring*sin(longitude)
+            values.add(x); values.add(y); values.add(z)
+            values.add(.72f+.28f*((y+1f)*.5f))
+        }
+        for(lat in 0 until latitudeSegments) for(lon in 0 until longitudeSegments) {
+            val lat0=PI.toFloat()*lat/latitudeSegments
+            val lat1=PI.toFloat()*(lat+1)/latitudeSegments
+            val lon0=2f*PI.toFloat()*lon/longitudeSegments
+            val lon1=2f*PI.toFloat()*(lon+1)/longitudeSegments
+            vertex(lat0,lon0); vertex(lat1,lon0); vertex(lat1,lon1)
+            vertex(lat0,lon0); vertex(lat1,lon1); vertex(lat0,lon1)
+        }
+        return values.toFloatArray()
+    }
+
+    private fun drawEllipsoid(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float) {
+        if(sphereVbo==0 || sphereVertexCount==0) return
+        Matrix.setIdentityM(model,0); Matrix.translateM(model,0,x,y,z)
+        Matrix.rotateM(model,0,yaw*180f/PI.toFloat(),0f,1f,0f)
+        Matrix.scaleM(model,0,sx,sy,sz)
+        Matrix.multiplyMM(mvp,0,viewProjection,0,model,0)
+        GLES20.glUseProgram(program)
+        GLES20.glUniformMatrix4fv(mvpUniform,1,false,mvp,0)
+        GLES20.glUniform4f(colorUniform,r*ambientLight,g*ambientLight,b*ambientLight,1f)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,sphereVbo)
+        GLES20.glEnableVertexAttribArray(positionAttribute)
+        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,16,0)
+        GLES20.glEnableVertexAttribArray(shadeAttribute)
+        GLES20.glVertexAttribPointer(shadeAttribute,1,GLES20.GL_FLOAT,false,16,12)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES,0,sphereVertexCount)
+        GLES20.glDisableVertexAttribArray(positionAttribute); GLES20.glDisableVertexAttribArray(shadeAttribute)
         GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
 
