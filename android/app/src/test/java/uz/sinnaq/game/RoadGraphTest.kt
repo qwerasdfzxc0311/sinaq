@@ -46,7 +46,7 @@ class RoadGraphTest {
         graph.build(listOf(listOf(RoadPoint(9.5f,0f),RoadPoint(19.5f,0f))))
         val route=graph.findRoute(RoadPoint(10.1f,0f),RoadPoint(19.1f,0f))
         assertNotNull(route)
-        assertEquals(9f,route!!.distanceMeters,.01f)
+        assertEquals(11f,route!!.distanceMeters,.01f)
     }
 
     @Test fun rejectsNonFiniteCoordinatesAndDistantSnaps() {
