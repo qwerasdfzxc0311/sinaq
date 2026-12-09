@@ -22,11 +22,12 @@ object TrafficPathMotion {
         direction:Int,
         distance:Float
     ):TrafficPathState? {
-        if(path.size<2 || path.any{!it.x.isFinite()||!it.z.isFinite()})return null
+        if(path.size<2)return null
         var dir=if(direction<0)-1 else 1
         var index=segment.coerceIn(if(dir>0)0 else 1,if(dir>0)path.lastIndex-1 else path.lastIndex)
         var travelled=progress.coerceAtLeast(0f)
         var remaining=distance.coerceAtLeast(0f)
+        if(!path[index].x.isFinite()||!path[index].z.isFinite())return null
         var x=path[index].x
         var z=path[index].z
         var yaw=0f
@@ -39,6 +40,7 @@ object TrafficPathMotion {
             }
             val a=path[index]
             val b=path[next]
+            if(!a.x.isFinite()||!a.z.isFinite()||!b.x.isFinite()||!b.z.isFinite())return null
             val length=hypot(b.x-a.x,b.z-a.z).coerceAtLeast(.001f)
             travelled=travelled.coerceIn(0f,length)
             val available=length-travelled
