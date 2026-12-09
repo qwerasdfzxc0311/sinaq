@@ -369,3 +369,11 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Ambient pedestrians now avoid moving traffic within a 2 m local safety radius, both during daytime wandering and when returning to their POI after closing hours.
 - Commit: `a74171f2b07646d1fe76193fa97994bcf521964b`.
 - CI is queued; verify all recent renderer changes together before treating traffic/weather/lighting as stable.
+
+
+## 2026-12-09 — user-selectable graphics presets
+
+- Added persistent LOW / MEDIUM / HIGH graphics presets to native game settings. The selection is stored locally and exposed through the settings panel.
+- Presets bound local render budgets: pedestrian draw distance 65/85/105 m with progressive humanoid detail; nearby traffic 2/3/4 cars; street lamps 4/7/10; weather particles at 50%/75%/100%. These are deterministic budget caps, not measured FPS guarantees.
+- Commits: `b32e55f51a31d8f675d304cfcca01cfe2ba9e35c` (settings), `97e370d01d48dc9ba8cb3a4cec9f38d40e727f09` (HUD), `d7058874ceccf84480d5e2398e2b303323def1d0` (renderer budgets).
+- Latest renderer/settings changes are queued for CI. Physical-device performance and thermal testing are still required before recommending a preset as optimal.
