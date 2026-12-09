@@ -428,3 +428,19 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Run #367 (`48331842959`) remained in progress at the last status check, with the emulator step active. Latest code commits after its source SHA require a fresh workflow; the pending newest workflow must be checked after #367 finishes.
 - The full regional world parser/mesh builder still performs substantial work from the GL update path after bootstrap. This remains a likely source of frame starvation and is the next architectural bottleneck to isolate: move per-chunk CPU parsing/mesh generation off the render thread and keep only GPU uploads on GL, with bounded incremental application and progress telemetry.
 - No emulator PASS, final APK verification, physical-device QA or release readiness is claimed.
+
+
+## CI #367 — regional emulator timeout confirmed
+
+- Run #367 (`48331842959`, commit `86a438e1addba1fb5932eaf3a4e6046f3b603063`) failed only at the 25-minute Android emulator smoke-test step. Geographic checks, all 17 district/POI coverage checks, 13,566-chunk offline archive generation, JVM unit tests, APK assembly and candidate artifact upload completed successfully.
+- Emulator logs: Android instrumentation started two tests; 0/2 initially, then 1/2 completed. The remaining test did not complete before the 25-minute timeout. No explicit assertion failure or application crash appeared in the captured tail. The native asset validator reported 3,068 roads, 10,697 buildings, 143 waterways, 3,759 places, 2,704 terrain samples and 13,566 manifest chunks; source bundle input was 124,288,603 bytes.
+- The repeatable long-running section is the full regional world launch/load path. This supports moving CPU-heavy parsing and geometry preparation off the GL thread rather than relaxing coverage assertions.
+
+## 2026-12-09 — background world mesh preparation
+
+- Refactored regional world loading so JSON chunk parsing, terrain/road/water/building geometry generation, building spatial-index population, district boundary mesh preparation and road graph construction run on a dedicated CPU worker.
+- The OpenGL render loop shows a loading frame while the worker prepares the world; only GPU buffer creation/upload and final telemetry publication occur on the GL thread. World-loaded is set only after the prepared geometry has been uploaded.
+- Direct FloatBuffers are now created on the CPU worker before handoff, reducing CPU conversion work on the GL thread. GPU upload remains on GL as required by the OpenGL context.
+- Commit `3316842f296e07eb4c62e7ab35cd4414618d8f18` moved parsing/mesh preparation to the worker; commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146` moved direct buffer preparation to that worker.
+- Run #376 (`48340726521`, commit `3316842f296e07eb4c62e7ab35cd4414618d8f18`) was in progress during Android SDK setup at the last check. Run #377 (`48340849321`, commit `b3e6fde94fbe9f3565a37eab4cc0e296441b7146`) is queued behind it and contains the direct-buffer refinement. Verify unit tests, APK build, emulator launch and final artifact for #377 before claiming the latest implementation is stable.
+- If worker preparation fails, the error is surfaced through the game notice and worldLoaded remains false; no fake success state is emitted. The new asynchronous architecture itself is not yet CI-verified.
