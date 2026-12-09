@@ -377,3 +377,10 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Presets bound local render budgets: pedestrian draw distance 65/85/105 m with progressive humanoid detail; nearby traffic 2/3/4 cars; street lamps 4/7/10; weather particles at 50%/75%/100%. These are deterministic budget caps, not measured FPS guarantees.
 - Commits: `b32e55f51a31d8f675d304cfcca01cfe2ba9e35c` (settings), `97e370d01d48dc9ba8cb3a4cec9f38d40e727f09` (HUD), `d7058874ceccf84480d5e2398e2b303323def1d0` (renderer budgets).
 - Latest renderer/settings changes are queued for CI. Physical-device performance and thermal testing are still required before recommending a preset as optimal.
+
+
+## CI #349 checkpoint — unit tests and candidate APK passed
+
+- Run #349 (`48328742702`, commit `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4`) completed map validation, ADM2/district checks, offline world archive generation, native unit tests and APK assembly; candidate APK upload succeeded.
+- Android emulator smoke tests are still in progress. This is not yet a fully verified APK and does not include later weather, save-data hardening, humanoid sphere mesh, NPC schedules, ambient traffic, vehicle lights or graphics presets.
+- Latest queued run #363 (`48331193417`, commit `d7058874ceccf84480d5e2398e2b303323def1d0`) includes the latest graphics preset changes and their ancestor commits; inspect it after the active emulator run advances.
