@@ -38,7 +38,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var program=0; private var positionAttribute=0; private var shadeAttribute=0; private var mvpUniform=0; private var colorUniform=0
     private var ambientLight=1f
     private var cubeVbo=0; private var terrainVbo=0; private var roadVbo=0
-    private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var waterAreaVbo=0; private var districtBoundaryVbo=0; private var routeVbo=0
+    private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var weatherVbo=0; private var waterAreaVbo=0; private var districtBoundaryVbo=0; private var routeVbo=0
     private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var districtBoundaryCount=0; private var routeCount=0
     private val projection=FloatArray(16); private val view=FloatArray(16); private val viewProjection=FloatArray(16)
     private val model=FloatArray(16); private val mvp=FloatArray(16)
@@ -54,6 +54,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private val terrainChunks=mutableListOf<TerrainChunk>(); private val buildingIndex=BuildingSpatialIndex()
     private val pedestrians=mutableListOf<Pedestrian>(); private val hostiles=mutableListOf<Hostile>(); private val roadGraph=RoadGraph(); private val roadPaths=mutableListOf<List<RoadPoint>>()
     private val streetLampCache=mutableListOf<StreetLamp>(); private var lastStreetLampRefresh=-10f
+    private val weatherBuffer=ByteBuffer.allocateDirect(96*6*4).order(ByteOrder.nativeOrder()).asFloatBuffer()
     private var lastRouteAt=-10f
     private var player=MotionState(-43f,65f,0f); private var cameraYaw=0f; private var cameraPitch=.10f
     private var verticalVelocity=0f; private var verticalOffset=0f; private var grounded=true; private var inVehicle=false; private var playerCrouched=false; private var stamina=StaminaState(); private var sprinting=false
@@ -94,8 +95,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         missionTarget=WorldProjection.LocalPoint(saved.missionTargetX,saved.missionTargetZ); missionTargetId=saved.missionPoiId; campaignComplete=saved.campaignComplete
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
-        terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; districtBoundaryVbo=0; routeVbo=0
-        cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); startWorldBootstrap()
+        terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; districtBoundaryVbo=0; routeVbo=0; weatherVbo=0
+        cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW)
+        val weatherIds=IntArray(1); GLES20.glGenBuffers(1,weatherIds,0); weatherVbo=weatherIds[0]
+        startWorldBootstrap()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
         lastFrameNanos=System.nanoTime()
     }
@@ -168,6 +171,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         drawStatic(districtBoundaryVbo,districtBoundaryCount,GLES20.GL_LINES,.95f,.77f,.36f,1f)
         drawStatic(waterVbo,waterCount,GLES20.GL_LINES,.20f,.55f,.72f,1f)
         drawStreetLights(1f-lighting.daylight.toFloat())
+        drawWeatherEffects(weather)
         if(!inVehicle) {
             val movement=input.joystick()
             drawPlayer(player.x,playerY,player.z,player.yaw,playerCrouched,hypot(movement.first,movement.second)>.08f,sprinting)
@@ -1098,6 +1102,54 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             drawBox(lamp.x,ground+5.35f,lamp.z,.58f,.13f,.22f,lamp.yaw,.22f,.21f,.18f)
             drawBox(lamp.x,ground+5.23f,lamp.z,.34f,.12f,.16f,lamp.yaw,.95f*glow,.69f*glow,.32f*glow,emissive=true)
         }
+    }
+
+    /** Render deterministic, camera-local precipitation in one dynamic GL draw call. */
+    private fun drawWeatherEffects(weather:WeatherState) {
+        val kind=weather.label
+        val particleCount=when(kind) { "JAŃBIR"->84; "QAR"->54; "BORAN"->64; else->0 }
+        if(particleCount==0 || weatherVbo==0) return
+        val ground=terrainAt(player.x,player.z)
+        val wind=weather.windSpeedMps.toFloat().coerceIn(0f,25f)
+        val windX=sin(elapsed*.17f)*wind*.018f
+        val windZ=cos(elapsed*.13f)*wind*.018f
+        weatherBuffer.clear()
+        var vertexCount=0
+        for(i in 0 until particleCount) {
+            val seed=i.toFloat()+1f
+            fun noise(multiplier:Float):Float {
+                val value=sin(seed*multiplier)*43758.5453f
+                return value-kotlin.math.floor(value)
+            }
+            val x=player.x+(noise(12.9898f)-.5f)*58f
+            val z=player.z+(noise(78.233f)-.5f)*58f
+            val phase=(elapsed*(if(kind=="JAŃBIR")18f else if(kind=="QAR")3.4f else 5.2f)+noise(37.719f)*14f)%14f
+            val y=ground+1.5f+phase
+            val driftX=windX+(if(kind=="BORAN") .20f else .035f)
+            val driftZ=windZ+(if(kind=="BORAN") -.11f else .012f)
+            val fall=if(kind=="JAŃBIR") .72f else if(kind=="QAR") .20f else .10f
+            weatherBuffer.put(x); weatherBuffer.put(y); weatherBuffer.put(z)
+            weatherBuffer.put(x+driftX); weatherBuffer.put(y-fall); weatherBuffer.put(z+driftZ)
+            vertexCount+=2
+        }
+        weatherBuffer.position(0)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,weatherVbo)
+        GLES20.glBufferData(GLES20.GL_ARRAY_BUFFER,vertexCount*3*4,weatherBuffer,GLES20.GL_DYNAMIC_DRAW)
+        GLES20.glUseProgram(program)
+        GLES20.glUniformMatrix4fv(mvpUniform,1,false,viewProjection,0)
+        val color=when(kind) {
+            "JAŃBIR" -> floatArrayOf(.64f,.73f,.82f,.56f)
+            "QAR" -> floatArrayOf(.92f,.95f,1f,.86f)
+            else -> floatArrayOf(.72f,.62f,.43f,.48f)
+        }
+        GLES20.glUniform4f(colorUniform,color[0]*ambientLight,color[1]*ambientLight,color[2]*ambientLight,color[3])
+        GLES20.glEnableVertexAttribArray(positionAttribute)
+        GLES20.glVertexAttribPointer(positionAttribute,3,GLES20.GL_FLOAT,false,0,0)
+        GLES20.glDisableVertexAttribArray(shadeAttribute)
+        GLES20.glVertexAttrib1f(shadeAttribute,1f)
+        GLES20.glDrawArrays(GLES20.GL_LINES,0,vertexCount)
+        GLES20.glDisableVertexAttribArray(positionAttribute)
+        GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER,0)
     }
 
     private fun drawBox(x:Float,y:Float,z:Float,sx:Float,sy:Float,sz:Float,yaw:Float,r:Float,g:Float,b:Float,pitch:Float=0f,emissive:Boolean=false) {
