@@ -166,3 +166,9 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Latest relevant commits: `f68b983880d9030c42cbfe524fefb2c28fc6ae63`, `f4161d90567ad047b8354994edc051a47f57a393`, `dc1fa4f6ca582543b457391ac93bf9ccb26a9843`.
 - CI validation is queued behind earlier native runs. Do not claim these latest changes verified until their unit tests, APK assembly, emulator tests and artifact upload complete.
 - Next: verify CI; then true skinned character assets/rigging, PBR-like material response, interior modules, NPC daily schedules, traffic behavior and sustained device profiling.
+
+
+## 2026-12-09 — CI retry note
+
+- Run #348 (`48328543663`) failed during Gradle dependency resolution before JVM tests: Maven Central HTTP 429 Too Many Requests for multiple Android Gradle Plugin transitive artifacts. No source compile/test failure was emitted.
+- Runs #349 (street lamps) and #353 (weather + save sanitization tests) are queued; inspect #353 after it starts/completes. If Maven 429 repeats, add bounded Gradle retry/backoff or use dependency cache rather than changing game code to mask an external outage.
