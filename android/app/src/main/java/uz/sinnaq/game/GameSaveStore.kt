@@ -33,11 +33,15 @@ data class GameSaveData(
         vehicleYaw=vehicleYaw.takeIf{it.isFinite()}?.coerceIn(-1000f,1000f)?:0f,
         vehicleSpeed=vehicleSpeed.takeIf{it.isFinite()}?.coerceIn(-8f,42f)?:0f,
         playerHealth=playerHealth.coerceIn(0,100),
-        storyFlags=storyFlags.filter{it.length<=80}.take(64).toSet(),
+        storyFlags=storyFlags.asSequence().map{it.trim()}
+            .filter{it.isNotEmpty() && it.length<=80 && it.all{ch->ch.isLetterOrDigit() || ch=='_' || ch=='-' || ch==':' || ch=='.'}}
+            .distinct().sorted().take(64).toSet(),
         missionTargetX=missionTargetX.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:-280f,
         missionTargetZ=missionTargetZ.takeIf{it.isFinite()}?.coerceIn(-500000f,500000f)?:115f,
-        missionPoiId=missionPoiId?.takeIf{it.length<=200},
-        visitedMissionPoiIds=visitedMissionPoiIds.filter{it.length<=200}.take(64).toSet(),
+        missionPoiId=missionPoiId?.trim()?.takeIf{it.isNotEmpty() && it.length<=200 && it.none{ch->ch.isISOControl()}},
+        visitedMissionPoiIds=visitedMissionPoiIds.asSequence().map{it.trim()}
+            .filter{it.isNotEmpty() && it.length<=200 && it.none{ch->ch.isISOControl()}}
+            .distinct().sorted().take(64).toSet(),
         worldTimeSeconds=worldTimeSeconds.takeIf{it.isFinite()}?.coerceIn(0.0,WorldClock.GAME_SECONDS_PER_DAY*36500.0)?:WorldClock.GAME_SECONDS_PER_DAY*100.0
     )
 }
