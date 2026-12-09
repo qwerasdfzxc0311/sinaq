@@ -335,3 +335,11 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Run #348 (`48328543663`, test-fix commit `3fc78c7a17963419906e6dd43f0769118d614ad8`) completed FAILED before unit tests could execute. Exact root cause from Gradle logs: Maven Central returned HTTP 429 Too Many Requests for multiple transitive Android Gradle Plugin dependencies (14+ artifacts); no Kotlin compiler error or test assertion was reported in this run.
 - This is an external dependency-resolution rate limit, not evidence that the solar test correction failed. Retry is queued in subsequent run(s); current queue includes #349 (street-lamp commit) and #353 (weather/save-security test commit). Verify the newest run after the queue advances.
 - Do not interpret #348 as an app-code regression and do not claim build success from it.
+
+
+## 2026-12-09 — organic humanoid mesh primitives
+
+- Added a reusable shaded UV-sphere mesh (10 latitude × 14 longitude segments) and ellipsoid draw path in the OpenGL renderer. Humanoid head, neck, hair cap and lower-arm/forearm elements now use rounded mesh primitives instead of all-box geometry; torso/clothing and remaining articulated parts keep the existing low-cost segmented representation.
+- Sphere VBO is created once with the GL context and reused for every avatar; no per-frame mesh allocation is introduced. This improves silhouette/readability but remains procedural low-poly geometry, not a photorealistic skinned character or full skeletal rig.
+- Commit: `1f4fdc159381e25d2a9b6c2fac401a5ec8ba576a`.
+- This commit is queued for native Android compile/unit/emulator verification after the current workflow queue. No visual or device-performance PASS is claimed yet.
