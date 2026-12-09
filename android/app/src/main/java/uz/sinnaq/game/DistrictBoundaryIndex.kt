@@ -1,15 +1,22 @@
 package uz.sinnaq.game
 
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.hypot
 
 class DistrictBoundaryIndex(private val districts: List<DistrictBoundary>) {
+    private data class LookupRing(
+        val points:List<WorldProjection.LocalPoint>,
+        val minX:Float,val maxX:Float,val minZ:Float,val maxZ:Float
+    )
     private data class IndexedDistrict(
         val district: DistrictBoundary,
         val minX: Float,
         val maxX: Float,
         val minZ: Float,
         val maxZ: Float,
-        val area: Double
+        val area: Double,
+        val lookupRings:List<LookupRing>
     )
 
     private val indexed = districts.mapNotNull { district ->
@@ -26,7 +33,18 @@ class DistrictBoundaryIndex(private val districts: List<DistrictBoundary>) {
                 a.x.toDouble() * b.z.toDouble() - b.x.toDouble() * a.z.toDouble()
             }) * .5
         }
-        IndexedDistrict(district, minX, maxX, minZ, maxZ, area)
+        val lookupRings=district.polygons.mapNotNull { ring ->
+            if(ring.size<3)null else {
+                // A bounded coarse ring accelerates the thousands of POI lookups
+                // performed at startup. Near its boundary we fall back to the
+                // complete source ring, preserving accurate edge classification.
+                val stride=ceil(ring.size/512.0).toInt().coerceAtLeast(1)
+                val coarse=if(stride==1) ring else ring.filterIndexed { index,_ -> index%stride==0 }
+                val lookup=if(coarse.size>=3)coarse else ring
+                LookupRing(lookup,lookup.minOf{it.x},lookup.maxOf{it.x},lookup.minOf{it.z},lookup.maxOf{it.z})
+            }
+        }
+        IndexedDistrict(district, minX, maxX, minZ, maxZ, area,lookupRings)
     }
 
     val size: Int get() = indexed.size
@@ -38,12 +56,32 @@ class DistrictBoundaryIndex(private val districts: List<DistrictBoundary>) {
         // feature happened to appear first in the GeoJSON file.
         return indexed.asSequence()
             .filter { x >= it.minX && x <= it.maxX && z >= it.minZ && z <= it.maxZ }
-            .filter { entry -> entry.district.polygons.any { pointInRing(x, z, it) } }
+            .filter { entry ->
+                entry.lookupRings.any { ring ->
+                    if(x<ring.minX||x>ring.maxX||z<ring.minZ||z>ring.maxZ)return@any false
+                    val coarseInside=pointInRing(x,z,ring.points)
+                    val nearBoundary=distanceToRing(x,z,ring.points)<=2500f
+                    if(nearBoundary) entry.district.polygons.any { pointInRing(x,z,it) } else coarseInside
+                }
+            }
             .minByOrNull { it.area }
             ?.district?.name
     }
 
     fun all(): List<DistrictBoundary> = indexed.map { it.district }
+
+    private fun distanceToRing(x:Float,z:Float,ring:List<WorldProjection.LocalPoint>):Float {
+        var best=Float.POSITIVE_INFINITY
+        for(i in ring.indices) {
+            val a=ring[i]; val b=ring[(i+1)%ring.size]
+            val dx=b.x-a.x; val dz=b.z-a.z
+            val lengthSquared=dx*dx+dz*dz
+            val t=if(lengthSquared<=1e-8f)0f else (((x-a.x)*dx+(z-a.z)*dz)/lengthSquared).coerceIn(0f,1f)
+            val ex=a.x+dx*t; val ez=a.z+dz*t
+            best=minOf(best,hypot(x-ex,z-ez))
+        }
+        return best
+    }
 
     private fun pointInRing(x: Float, z: Float, ring: List<WorldProjection.LocalPoint>): Boolean {
         if (ring.size < 3) return false
