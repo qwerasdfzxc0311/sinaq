@@ -193,3 +193,11 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Added up to four ambient cars following loaded OSM road polylines, with 12-second refresh and local range culling. Player vehicle slows/stops near traffic; on-foot movement avoids overlapping cars.
 - Commits: `bb54194283dbf338e49da2e5cadd27a185a76e54`, `b2bb43a9ed3a59878c7c0a71f988cb715de7dadd`.
 - Still needed: lane direction metadata, traffic signals, junction priority, overtaking, pedestrian crossings, car-to-car collision handling, varied vehicle models and traffic performance profiling. Verify queued CI before extending this system.
+
+
+## 2026-12-09 — vehicle lighting and pedestrian safety
+
+- Added night front/rear lamps to player and ambient traffic vehicles; front lamps are emissive, rear lamps red. No projected beam or dynamic road lighting is claimed.
+- Pedestrians avoid ambient traffic within a 2 m local radius while wandering and returning to their POI.
+- Commit: `a74171f2b07646d1fe76193fa97994bcf521964b`.
+- Next: verify latest native CI, then junction-aware traffic, crosswalks, vehicle types and animation/performance tuning.
