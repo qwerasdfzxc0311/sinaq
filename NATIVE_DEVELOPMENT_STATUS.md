@@ -406,3 +406,14 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Size: 24,093,078 bytes.
 - SHA-256 (artifact ZIP digest): `fa72c315b664ebfcff73555924c2419cc5e6207d5f827e33580843e9ca2e1117`.
 - Artifact is retained on run #349 but remains unverified until emulator smoke tests and final artifact upload complete. It is an earlier commit and not the latest feature set.
+
+
+## 2026-12-09 — road graph spatial indexing and CI recheck
+
+- Rechecked native workflow run #349 (`48328742702`, source commit `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4`): geographic validation, all district/POI checks, offline world archive, JVM unit tests, APK assembly and candidate artifact upload passed. The emulator smoke-test step later failed after running for about 25 minutes; the job did not upload the final verified APK. The precise assertion/timeout detail is not available from the exposed job response, so no more specific root cause is claimed.
+- Run #367 (`48331842959`, commit `86a438e1addba1fb5932eaf3a4e6046f3b603063`) has passed regional data checks, world archive generation, unit tests, APK assembly and candidate APK upload; emulator smoke tests were still in progress at the last check. It does not include the road-graph optimization committed afterward.
+- Optimized `RoadGraph` nearest-node snapping with a spatial bucket index. Route endpoint snapping now checks only nearby buckets instead of scanning every road vertex in the full regional graph. The graph rebuild clears bucket state; non-finite coordinates are rejected; ties are deterministic; maximum snap distance remains enforced.
+- Expanded `RoadGraphTest` for bucket-boundary snapping, non-finite and distant coordinates, and rebuilding without stale spatial entries. Existing connected/disconnected route and large-grid tests remain.
+- Code commits: `437bd3ae96a7b9fd07ba83c1ce58cd7afaf7b95a` (spatial index), `b7f7db3ebf2cc529cabe65abfbe4d55bf8953dbd` (regression tests), `d5fb36a42b0d6d9b930a875ceeb639e8f79e94be` (test expectation correction).
+- The latest changes require a fresh CI run. Do not claim the spatial index, latest full code head, emulator, or APK is verified until that workflow completes. PR #2 remains open/unmerged; physical Samsung Galaxy S22 Ultra QA is still outstanding.
+- Remaining systemic work: connect road routing to mission GPS and NPC path-following, implement junction/lane rules and crosswalks, add adaptive quality with hysteresis and persistence tests, improve material/lighting pipeline and character rigs, expand selected playable interiors, then profile long-distance travel across districts on a physical device.
