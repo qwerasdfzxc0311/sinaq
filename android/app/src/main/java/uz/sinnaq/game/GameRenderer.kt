@@ -26,6 +26,12 @@ private data class Pedestrian(
 )
 private data class Hostile(var x:Float,var z:Float,val phase:Float,var health:Int=100)
 private data class PendingChunkLoad(val ids:Set<String>,val sources:List<Pair<String,String?>>)
+private data class PendingWorldBootstrap(
+    val index:WorldChunkIndex,
+    val districts:DistrictBoundaryIndex,
+    val places:List<MissionPoi>,
+    val chunks:PendingChunkLoad
+)
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var shadeAttribute=0; private var mvpUniform=0; private var colorUniform=0
@@ -57,6 +63,9 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private var globalMissionPois:List<MissionPoi> = emptyList()
     @Volatile private var streamLoading=false
     @Volatile private var pendingChunkLoad:PendingChunkLoad?=null
+    @Volatile private var pendingWorldBootstrap:PendingWorldBootstrap?=null
+    @Volatile private var worldBootstrapLoading=false
+    @Volatile private var worldBootstrapError:String?=null
     private var lastStreamTargetId:String?=null
     private val storyFlags=mutableSetOf<String>()
     private var missionTarget=WorldProjection.LocalPoint(-280f,115f)
@@ -84,7 +93,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         vehicleX=saved.vehicleX; vehicleZ=saved.vehicleZ; vehicleYaw=saved.vehicleYaw; vehicleSpeed=saved.vehicleSpeed
         if(inVehicle){vehicleX=player.x;vehicleZ=player.z;vehicleYaw=player.yaw}
         terrainVbo=0; roadVbo=0; buildingVbo=0; roofVbo=0; facadeVbo=0; waterVbo=0; waterAreaVbo=0; districtBoundaryVbo=0; routeVbo=0
-        cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); loadRegionalWorld()
+        cubeVbo=uploadBuffer(makeBuffer(cubeVertices()),GLES20.GL_STATIC_DRAW); startWorldBootstrap()
         GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glDisable(GLES20.GL_CULL_FACE)
         lastFrameNanos=System.nanoTime()
     }
@@ -237,6 +246,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             if(!isBlocked(candidate.x,candidate.z)) player=candidate
             displaySpeed=if(hypot(frame.moveX,frame.moveY)<.05f)0f else footSpeed*min(1f,hypot(frame.moveX,frame.moveY))
         }
+        applyPendingWorldBootstrap()
         applyPendingChunkLoad()
         maybeStreamWorld()
         if(elapsed-lastDistrictAt>.5f) {
@@ -653,6 +663,56 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             pendingChunkLoad=PendingChunkLoad(desiredIds,sources)
             streamLoading=false
         },"SINNAQ-WorldChunkRead").apply { isDaemon=true; start() }
+    }
+
+    private fun startWorldBootstrap() {
+        if(worldBootstrapLoading || GameTelemetry.worldLoaded)return
+        worldBootstrapLoading=true
+        worldBootstrapError=null
+        GameTelemetry.notice="QORAQALPOG‘ISTON DÚNYASI JUKElenip atır..."
+        Thread({
+            try {
+                val index=worldDataStore.open()
+                val districts=DistrictBoundaryIndex(DistrictBoundaryStore(context).load())
+                val places=worldDataStore.readPlaceIndex().map { poi ->
+                    poi.copy(district=districts.findAt(poi.x,poi.z))
+                }
+                val playerChunks=index.nearby(player.x,player.z,1800f,maxChunks=10)
+                val targetChunks=if(missionTargetId!=null) index.nearby(missionTarget.x,missionTarget.z,260f,maxChunks=2) else emptyList()
+                val nearby=(playerChunks+targetChunks).distinctBy{it.id}.take(12)
+                check(nearby.isNotEmpty()) { "No regional world chunks near the saved player position" }
+                val ids=nearby.map{it.id}.toSet()
+                val sources=nearby.map { it.file to worldDataStore.readChunk(it) }
+                pendingWorldBootstrap=PendingWorldBootstrap(index,districts,places,PendingChunkLoad(ids,sources))
+            } catch(error:Exception) {
+                worldBootstrapError=error.message ?: error.javaClass.simpleName
+            } finally {
+                worldBootstrapLoading=false
+            }
+        },"SINNAQ-WorldBootstrap").apply { isDaemon=true; start() }
+    }
+
+    private fun applyPendingWorldBootstrap() {
+        val pending=pendingWorldBootstrap
+        if(pending!=null) {
+            pendingWorldBootstrap=null
+            worldChunkIndex=pending.index
+            districtIndex=pending.districts
+            globalMissionPois=pending.places
+            GameTelemetry.availableWorldChunks=pending.index.size
+            GameTelemetry.districtCount=pending.districts.size
+            GameTelemetry.missionPoiCount=pending.places.size
+            pendingChunkLoad=pending.chunks
+            lastStreamTargetId=missionTargetId
+            lastStreamX=player.x; lastStreamZ=player.z
+            GameTelemetry.notice="Offline Qaraqalpaqstan map data ready"
+        } else {
+            val failure=worldBootstrapError
+            if(failure!=null && !GameTelemetry.worldLoaded) {
+                GameTelemetry.notice="WORLD DATA: $failure"
+                worldBootstrapError=null
+            }
+        }
     }
 
     private fun applyPendingChunkLoad() {
