@@ -129,3 +129,13 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Runs #337–#339 must compile the background bootstrap, pass unit tests, complete emulator world-load assertions, install and launch the native game, and upload the final verified APK.
 - Candidate artifact from #336 is not emulator-verified and must not be described as release-ready.
 - PR #2 remains open/unmerged; physical Samsung Galaxy S22 Ultra QA has not been performed.
+
+
+## 2026-12-09 — latest implementation and resume point
+
+- Procedural humanoid presentation and smooth sunrise/twilight/moonlight model have been committed to android-native-game.
+- Latest code commit: a2a0602f1067fd13b4f2f8979c1f76acb57a333e. Documentation commits may follow this resume update.
+- Current CI run #345: 48309619947, pending. Earlier run #339 passed asset checks, district coverage, world archive build, JVM tests and APK assembly, but emulator verification timed out after 2 of 3 instrumentation tests; do not mark it as a verified APK.
+- Emulator test now checks the native surface and full regional world in one ActivityScenario, with a 240-second world-load deadline.
+- Immediate task: inspect #345. If tests pass, continue with authored skinned humanoid meshes/rigging and animation blending; then building exterior detail (windows, doors, roof silhouettes, material variation) and usable interiors. Keep all content native Android/OpenGL ES 3; no WebView/HTML shipping runtime.
+- Current procedural humanoids are still low-poly box assemblies and lighting is ambient/sky response only. These are foundations, not final realism.
