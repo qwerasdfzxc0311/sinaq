@@ -36,6 +36,18 @@ class DistrictBoundaryIndexTest {
         assertEquals("Nukus tumani",index.findAt(70f,70f))
     }
 
+    @Test fun usesCoarseLookupForDetailedInteriorAndExactLookupNearBoundary() {
+        val detailed=ArrayList<WorldProjection.LocalPoint>()
+        for(i in 0..300) detailed.add(point(i* (10_000f/300f),0f))
+        for(i in 0..300) detailed.add(point(10_000f,i* (10_000f/300f)))
+        for(i in 0..300) detailed.add(point(10_000f-i* (10_000f/300f),10_000f))
+        for(i in 0..300) detailed.add(point(0f,10_000f-i* (10_000f/300f)))
+        val index=DistrictBoundaryIndex(listOf(DistrictBoundary("detailed","Mo‘ynoq",listOf(detailed))))
+        assertEquals("Mo‘ynoq",index.findAt(5_000f,5_000f))
+        assertEquals("Mo‘ynoq",index.findAt(10f,5_000f))
+        assertNull(index.findAt(-100f,5_000f))
+    }
+
     @Test fun rejectsNonFiniteCoordinates() {
         val index=DistrictBoundaryIndex(listOf(DistrictBoundary("1","Nukus",listOf(square))))
         assertNull(index.findAt(Float.NaN,0f))
