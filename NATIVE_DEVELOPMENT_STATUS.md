@@ -317,3 +317,14 @@ Run #335 (`48245676971`) tests the base-image correction; at the last check its 
 - Commits: `3fc78c7a17963419906e6dd43f0769118d614ad8` (test correction), `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4` (street lamps).
 - CI #347 (48310127754) failed only in JVM unit tests: 108 tests ran, one failed at `CelestialSimulationTest.kt:96`; regional data checks, district coverage, offline archive creation and Gradle APK packaging completed. Emulator and artifact upload were skipped because the unit-test task failed. The failure was the saturated-time assertion described above.
 - Latest commit now includes both the corrected regression test and street-lamp renderer. Next verify unit tests, APK assembly, emulator smoke tests and final artifact upload. Do not call the candidate/release verified until all workflow gates pass.
+
+
+## 2026-12-09 — weather rendering and save-data hardening
+
+- Added batched local precipitation rendering in the native GL renderer: rain, snow and dust/sandstorm particles are generated deterministically around the player and submitted through one dynamic line-buffer draw per frame. Particle counts are bounded (84 rain, 54 snow, 64 dust) and the reusable direct buffer is preallocated to avoid per-particle draw calls and unbounded allocations.
+- Added a dedicated dynamic weather VBO created with the GL context. Effects are local-camera visuals driven by the current deterministic weather state; no network/weather API is required.
+- Hardened local save sanitization: story flags now accept only bounded alphanumeric/underscore/hyphen/colon/dot identifiers; POI IDs reject control characters; both collections are trimmed, deduplicated, sorted and capped at 64 entries. This protects local save parsing from malformed or oversized identifiers. Android app manifest already disables backup and cleartext traffic and declares no INTERNET permission.
+- Added regression tests for malformed control characters, invalid story-flag syntax and oversized save identifiers.
+- Commits: `f68b983880d9030c42cbfe524fefb2c28fc6ae63` (weather renderer), `f4161d90567ad047b8354994edc051a47f57a393` (save sanitizer), `dc1fa4f6ca582543b457391ac93bf9ccb26a9843` (test construction fix).
+- These commits are queued behind the existing native workflow runs. No test or APK verification is claimed yet for the weather/save changes.
+- Next: confirm queued unit tests and emulator smoke test, then continue authored character mesh/rigging, material/lighting pipeline, expanded interiors, NPC schedules and vehicle traffic. Profile sustained performance on real Samsung hardware before any release claim.
