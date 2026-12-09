@@ -147,3 +147,12 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Latest code commit: 22a7e14ce7d300c0fe82f2402e90214ab80c48d3.
 - Latest native Android workflow run #347: 48310127754, pending. No current CI/emulator pass is claimed for these changes.
 - Next: verify run #347 end-to-end, then continue with facade material variation, actual entrance-coordinate metadata, detailed interior modules and mobile performance QA.
+
+
+## 2026-12-09 — night lighting resume point
+
+- Added cached roadside lamp props sampled from loaded road geometry; up to 10 nearby poles refresh every 2 seconds and their heads use emissive night color. No dynamic point-light illumination or shadow maps are claimed yet.
+- Corrected solar regression test sampling: Nukus at June solstice 06:00 is already at saturated daylight; use 04:00 pre-dawn and 05:00 sunrise.
+- Latest code commit: `78ef6f1c7c6815edf87369aa7396fce5b50bd4b4` (includes prior test correction `3fc78c7a17963419906e6dd43f0769118d614ad8`).
+- Run #347 failed one unit test at `CelestialSimulationTest.kt:96` after 108 tests; geographic validation and APK packaging completed, emulator/artifact gates were skipped. Latest commit must pass the full pipeline before further visual features are layered on.
+- Next: verify current CI; then add bounded weather particle effects / seasonal environment variation, improve material response and character mesh/rigging, expand building interiors, and profile on real Android hardware. Keep the native app offline-capable and no HTML runtime.
