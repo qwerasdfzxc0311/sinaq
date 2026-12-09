@@ -669,7 +669,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(worldBootstrapLoading || GameTelemetry.worldLoaded)return
         worldBootstrapLoading=true
         worldBootstrapError=null
-        GameTelemetry.notice="QORAQALPOG‘ISTON DÚNYASI JUKElenip atır..."
+        GameTelemetry.notice="Qaraqalpaqstan dúnyası júklenip atır..."
         Thread({
             try {
                 val index=worldDataStore.open()
