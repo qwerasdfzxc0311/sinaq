@@ -1033,7 +1033,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 .map{road -> road to road.minOf{hypot(it.x-player.x,it.z-player.z)}}
                 .filter{(road,distance)->distance<115f && road.zipWithNext().sumOf{hypot((it.second.x-it.first.x).toDouble(),(it.second.z-it.first.z).toDouble())}>95.0}
                 .sortedBy{it.second}
-                .take(when(GameSettings.graphicsQuality){0->2;1->3;else->4})
+                .take(GraphicsProfiles.forQuality(GameSettings.graphicsQuality).trafficVehicleLimit)
                 .toList()
             for((index,item) in candidates.withIndex()) {
                 val road=item.first
@@ -1111,7 +1111,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         val hour=WorldClock.hourOfDay(worldTimeSeconds)
         for(npc in pedestrians) {
             val distance=hypot(npc.x-player.x,npc.z-player.z)
-            val drawDistance=when(GameSettings.graphicsQuality){0->65f;1->85f;else->105f}
+            val profile=GraphicsProfiles.forQuality(GameSettings.graphicsQuality)
+            val drawDistance=profile.pedestrianDistanceMeters
             if(distance>drawDistance) continue
             if(!NpcSchedule.isOutdoors(npc.kind,hour) && distance>15f) continue
             val palette=when(npc.kind) {
@@ -1130,7 +1131,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             }
             drawHumanoid(npc.x,terrainAt(npc.x,npc.z),npc.z,npc.heading,npc.phase,true,false,false,
                 palette[0],palette[1],palette[2],palette[3],palette[4],palette[5],palette[6],palette[7],palette[8],
-                when { distance<24f -> GameSettings.graphicsQuality; distance<52f -> max(0,GameSettings.graphicsQuality-1); else -> 0 })
+                when { distance<24f -> profile.nearCharacterDetail; distance<52f -> profile.midCharacterDetail; else -> 0 })
         }
     }
     private fun drawHostiles() {
@@ -1174,7 +1175,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 if(candidates.size>=48) break
             }
             candidates.sortBy { hypot(it.x-player.x,it.z-player.z) }
-            streetLampCache.addAll(candidates.take(when(GameSettings.graphicsQuality){0->4;1->7;else->10}))
+            streetLampCache.addAll(candidates.take(GraphicsProfiles.forQuality(GameSettings.graphicsQuality).streetLampLimit))
             lastStreetLampRefresh=elapsed
         }
         val glow=nightFactor.coerceIn(0f,1f)
@@ -1190,7 +1191,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun drawWeatherEffects(weather:WeatherState) {
         val kind=weather.label
         val baseCount=when(kind) { "JAŃBIR"->84; "QAR"->54; "BORAN"->64; else->0 }
-        val particleCount=(baseCount*weather.precipitation.toFloat().coerceIn(0f,1f)*when(GameSettings.graphicsQuality){0->.5f;1->.75f;else->1f}).toInt()
+        val particleCount=(baseCount*weather.precipitation.toFloat().coerceIn(0f,1f)*GraphicsProfiles.forQuality(GameSettings.graphicsQuality).weatherParticleScale).toInt()
         if(particleCount==0 || weatherVbo==0) return
         val ground=terrainAt(player.x,player.z)
         val wind=weather.windSpeedMps.toFloat().coerceIn(0f,25f)
