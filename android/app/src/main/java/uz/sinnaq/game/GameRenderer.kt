@@ -806,17 +806,41 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                             polygon:List<WorldProjection.LocalPoint>,base:Float,height:Float) {
         val ring=PolygonTriangulator.normalize(polygon); if(ring.size<3)return
         val cx=ring.map{it.x}.average().toFloat(); val cz=ring.map{it.z}.average().toFloat()
+        var entranceA=ring[0]; var entranceB=ring[1]; var longestEdge=0f
         for(i in ring.indices) {
             val a=ring[i]; val b=ring[(i+1)%ring.size]
+            val edgeLength=hypot(b.x-a.x,b.z-a.z)
+            if(edgeLength>longestEdge) { longestEdge=edgeLength; entranceA=a; entranceB=b }
             addTriangle(walls,a.x,base,a.z,b.x,base,b.z,b.x,base+height,b.z)
             addTriangle(walls,a.x,base,a.z,b.x,base+height,b.z,a.x,base+height,a.z)
             addFacadeWindows(windows,a,b,cx,cz,base,height)
         }
+        if(longestEdge>=2.8f && height>=2.5f) addFacadeDoor(windows,entranceA,entranceB,cx,cz,base)
         val roofTriangles=PolygonTriangulator.triangulate(ring)
         for(i in roofTriangles.indices step 3) {
             val a=ring[roofTriangles[i]]; val b=ring[roofTriangles[i+1]]; val c=ring[roofTriangles[i+2]]
             addTriangle(roofs,a.x,base+height,a.z,b.x,base+height,b.z,c.x,base+height,c.z)
         }
+    }
+
+    private fun addFacadeDoor(out:MutableList<Float>,a:WorldProjection.LocalPoint,b:WorldProjection.LocalPoint,
+                              centerX:Float,centerZ:Float,base:Float) {
+        val dx=b.x-a.x; val dz=b.z-a.z; val length=hypot(dx,dz)
+        if(length<2.8f)return
+        val ux=dx/length; val uz=dz/length
+        val midX=(a.x+b.x)*.5f; val midZ=(a.z+b.z)*.5f
+        val nx0=midX-centerX; val nz0=midZ-centerZ; val normalLength=max(.001f,hypot(nx0,nz0))
+        val nx=nx0/normalLength*.055f; val nz=nz0/normalLength*.055f
+        val halfWidth=.46f
+        val leftX=midX-ux*halfWidth+nx; val leftZ=midZ-uz*halfWidth+nz
+        val rightX=midX+ux*halfWidth+nx; val rightZ=midZ+uz*halfWidth+nz
+        val top=base+2.12f
+        addTriangle(out,leftX,base+.04f,leftZ,rightX,base+.04f,rightZ,rightX,top,rightZ)
+        addTriangle(out,leftX,base+.04f,leftZ,rightX,top,rightZ,leftX,top,leftZ)
+        // A narrow transom gives the entrance a readable upper panel at street scale.
+        val panelY=base+1.82f
+        addTriangle(out,leftX,panelY,leftZ,rightX,panelY,rightZ,rightX,panelY+.035f,rightZ)
+        addTriangle(out,leftX,panelY,leftZ,rightX,panelY+.035f,rightZ,leftX,panelY+.035f,leftZ)
     }
     private fun addFacadeWindows(out:MutableList<Float>,a:WorldProjection.LocalPoint,b:WorldProjection.LocalPoint,
                                  centerX:Float,centerZ:Float,base:Float,height:Float) {
