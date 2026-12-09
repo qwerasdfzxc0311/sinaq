@@ -84,6 +84,20 @@ jobs:
             for attempt in $(seq 1 60); do if adb shell service check package 2>/dev/null | grep -q "found"; then break; fi; sleep 2; done
             adb shell service check package | grep -q "found"
             cd android && gradle --no-daemon :app:connectedDebugAndroidTest
+      - name: Capture emulator diagnostics
+        if: failure()
+        run: |
+          mkdir -p android-emulator-diagnostics
+          adb logcat -d -v threadtime > android-emulator-diagnostics/logcat.txt || true
+          adb shell dumpsys meminfo uz.sinnaq.game > android-emulator-diagnostics/game-meminfo.txt || true
+          adb shell dumpsys activity processes > android-emulator-diagnostics/activity-processes.txt || true
+      - name: Upload emulator diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SINNAQ-emulator-diagnostics
+          path: android-emulator-diagnostics/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: SINNAQ-native-debug-apk

@@ -54,11 +54,13 @@ object PolicePursuitMotion {
             distance in 18f..60f && !blocked(point.x,point.z)
         }.minByOrNull{kotlin.math.abs(hypot(it.x-playerX,it.z-playerZ)-28f)}
         if(roadSpawn!=null)return roadSpawn
-        for(index in 0 until 8) {
-            val angle=index*(Math.PI.toFloat()/4f)
-            val x=playerX+cos(angle)*24f
-            val z=playerZ+sin(angle)*24f
-            if(!blocked(x,z))return RoadPoint(x,z)
+        for(radius in listOf(24f,32f,40f)) {
+            for(index in 0 until 16) {
+                val angle=index*(Math.PI.toFloat()/8f)
+                val x=playerX+cos(angle)*radius
+                val z=playerZ+sin(angle)*radius
+                if(!blocked(x,z))return RoadPoint(x,z)
+            }
         }
         return null
     }

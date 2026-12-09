@@ -218,6 +218,12 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
 
     private fun updateGame(dt:Float) {
         val frame=input.consume()
+        if(policeState.arrested) {
+            updatePolice(dt,0f)
+            GameTelemetry.health=playerHealth; GameTelemetry.inVehicle=inVehicle
+            GameTelemetry.playerX=player.x; GameTelemetry.playerZ=player.z; GameTelemetry.speedKmh=0
+            return
+        }
         playerCrouched=!inVehicle && frame.crouch
         val staminaResult=StaminaSystem.step(stamina,frame.sprint,playerCrouched,hypot(frame.moveX,frame.moveY)>.08f && !inVehicle,dt)
         stamina=staminaResult.state; sprinting=staminaResult.sprinting
@@ -1154,7 +1160,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
             repeat(count) { index ->
                 val point=PolicePursuitMotion.dispatchPoint(player.x,player.z,roadPoints) { x,z ->
                     isPointBlocked(x,z,.7f) || policeOfficers.any{hypot(it.x-x,it.z-z)<8f}
-                } ?: RoadPoint(player.x+25f+index*8f,player.z+18f)
+                } ?: return@repeat
                 policeOfficers.add(PoliceOfficer(point.x,point.z,atan2(player.x-point.x,-(player.z-point.z)),elapsed+index,5.1f+index*.35f))
             }
             GameTelemetry.notice="POLIS: quwǵın baslandı"
