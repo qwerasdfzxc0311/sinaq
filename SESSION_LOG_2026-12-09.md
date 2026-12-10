@@ -69,3 +69,13 @@ Do not describe this build as a completed GTA-scale game. The target remains a n
 - Latest code/test commit: `7d7f9440a5a324e5b3e1b3bc27a5da8497e045d0`. Handoff update commit: `8195f8985993b912050d1c2cf6454dd7097806dd`.
 - CI status remains blocked: run #399 and latest queried run #? (commit `7d7f944...`) are pending with no jobs/artifacts. Tests and APK are NOT VERIFIED.
 - Next work: restore runner execution, then implement sidewalk waypoint navigation using valid nearby OSM road geometry and safe fallback behavior.
+
+
+## 2026-12-10 — OSM sidewalk waypoint navigation
+
+- Added local pedestrian sidewalk guide generation from nearby valid OSM road geometry. The route is an approximate offset from road centerline (default 2.4 m), not a verified mapped sidewalk.
+- NPCs use the nearest short local guide when it is within 32 m; route motion reverses at endpoints. Building/traffic blockage drops the guide and retains the prior collision-safe local wandering behavior.
+- Schedule return-home clears old waypoint state so the next outdoor period does not resume a stale route.
+- Added six tests for projection, side selection, snap radius, invalid/degenerate inputs and long segment rejection.
+- Latest test commit: `2ba4250dfbbd4335650296f7c0fa0e796a06c7ee`; handoff update: `b756dcebc9734934669d9a918ee68944b0327a5e`.
+- CI: latest test run `48492699438` is pending with no jobs/artifacts. No tests, APK or emulator validation is claimed.
