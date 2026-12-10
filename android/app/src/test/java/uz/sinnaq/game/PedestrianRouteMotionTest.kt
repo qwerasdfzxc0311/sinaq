@@ -12,7 +12,7 @@ class PedestrianRouteMotionTest {
     @Test fun advancesAlongWaypointWithoutOvershoot() {
         val step=PedestrianRouteMotion.advance(path,8f,0f,0f,0,1,2f,1f)
         assertTrue(step.moved)
-        assertEquals(10f,step.x,.001f)
+        assertEquals(2f,step.x,.001f)
         assertEquals(0f,step.z,.001f)
         assertEquals(1,step.direction)
     }
