@@ -1319,31 +1319,23 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 continue
             }
             if(npc.walkPath.size>=2) {
-                if(npc.walkWaypoint !in npc.walkPath.indices) {
-                    npc.walkWaypoint=npc.walkWaypoint.coerceIn(0,npc.walkPath.lastIndex)
-                    npc.walkDirection=if(npc.walkWaypoint==0)1 else -1
-                }
-                var nextWaypoint=npc.walkWaypoint+if(npc.walkDirection<0)-1 else 1
-                if(nextWaypoint !in npc.walkPath.indices) {
-                    npc.walkDirection=-npc.walkDirection
-                    nextWaypoint=npc.walkWaypoint+npc.walkDirection
-                }
-                val target=npc.walkPath[nextWaypoint]
-                val dx=target.x-npc.x; val dz=target.z-npc.z
-                val distance=hypot(dx,dz)
-                if(distance<.8f) {
-                    npc.walkWaypoint=nextWaypoint
-                } else {
-                    val step=min(distance,npc.speed*simDt)
-                    val nx=npc.x+dx/distance*step
-                    val nz=npc.z+dz/distance*step
-                    if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2.0f}) {
-                        npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
+                val motion=PedestrianRouteMotion.advance(
+                    npc.walkPath,npc.x,npc.z,npc.heading,npc.walkWaypoint,npc.walkDirection,
+                    npc.speed,simDt
+                )
+                if(motion.moved) {
+                    if(!isPointBlocked(motion.x,motion.z,.35f) &&
+                        ambientTraffic.none{hypot(motion.x-it.x,motion.z-it.z)<2.0f}) {
+                        npc.x=motion.x; npc.z=motion.z; npc.heading=motion.heading
+                        npc.walkWaypoint=motion.waypoint; npc.walkDirection=motion.direction
                     } else {
                         // Keep the NPC safe if the approximate sidewalk is blocked.
                         npc.walkPath=emptyList()
                         npc.heading+=2.25f
                     }
+                } else {
+                    npc.walkWaypoint=motion.waypoint
+                    npc.walkDirection=motion.direction
                 }
                 continue
             }
