@@ -569,7 +569,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                         val id="$asset:${item.optString("id",i.toString())}"
                         val kind=item.optString("kind","")
                         if(globalMissionPois.isEmpty()) missionPois.add(MissionPoi(id,item.optString("name",kind),kind,point.x,point.z))
-                        if(i%95==0 && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f)) {
+                        if(NpcCrowdDensity.shouldSpawn(i,kind,WorldClock.hourOfDay(worldTimeSeconds),pedestrians.size) && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f)) {
                             val sidewalk=sidewalkIndex.build(
                                 RoadPoint(point.x,point.z),if(i%2==0)1f else -1f
                             )
