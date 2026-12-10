@@ -1,75 +1,134 @@
 package uz.sinnaq.game
 
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 data class PedestrianSidewalkRoute(val points:List<RoadPoint>,val startIndex:Int)
 
 /**
- * Builds a short, local sidewalk guide parallel to the nearest valid OSM road
- * segment. This is a local movement hint, not a claim that OSM contains mapped
- * sidewalks; the offset is a conservative approximation.
+ * Builds short local guides from OSM road centerlines. These are approximate
+ * offsets, not verified mapped sidewalks. The spatial index is built once per
+ * loaded world batch so spawning many pedestrians does not rescan every road.
  */
 object PedestrianSidewalkPath {
+    private data class Segment(val path:List<RoadPoint>,val index:Int,val a:RoadPoint,val b:RoadPoint)
+    private const val CELL_METERS=64f
+
+    class Index(roads:List<List<RoadPoint>>) {
+        private val buckets=HashMap<Long,MutableList<Segment>>()
+        private val all=ArrayList<Segment>()
+
+        init {
+            for(path in roads) {
+                if(path.size<2)continue
+                for(i in 0 until path.lastIndex) {
+                    val a=path[i]; val b=path[i+1]
+                    if(!valid(a)||!valid(b))continue
+                    val dx=b.x-a.x; val dz=b.z-a.z
+                    val lengthSquared=dx*dx+dz*dz
+                    if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>6_400f)continue
+                    val segment=Segment(path,i,a,b)
+                    all.add(segment)
+                    val minX=floor(minOf(a.x,b.x)/CELL_METERS).toInt()
+                    val maxX=floor(maxOf(a.x,b.x)/CELL_METERS).toInt()
+                    val minZ=floor(minOf(a.z,b.z)/CELL_METERS).toInt()
+                    val maxZ=floor(maxOf(a.z,b.z)/CELL_METERS).toInt()
+                    for(x in minX..maxX)for(z in minZ..maxZ) {
+                        buckets.getOrPut(key(x,z)){ArrayList()}.add(segment)
+                    }
+                }
+            }
+        }
+
+        fun build(
+            origin:RoadPoint,
+            side:Float=1f,
+            sidewalkOffsetMeters:Float=2.4f,
+            maxSnapMeters:Float=32f
+        ):PedestrianSidewalkRoute? {
+            if(!valid(origin)||!side.isFinite()||!sidewalkOffsetMeters.isFinite()||
+                sidewalkOffsetMeters<=0f||sidewalkOffsetMeters>8f||
+                !maxSnapMeters.isFinite()||maxSnapMeters<=0f||all.isEmpty())return null
+            val bx=floor(origin.x/CELL_METERS).toInt()
+            val bz=floor(origin.z/CELL_METERS).toInt()
+            val radius=ceil(maxSnapMeters/CELL_METERS).toInt()+1
+            var best:Segment?=null
+            var bestProjection:RoadPoint?=null
+            var bestDistance=Float.POSITIVE_INFINITY
+            val seen=HashSet<Segment>()
+            for(x in bx-radius..bx+radius)for(z in bz-radius..bz+radius) {
+                for(segment in buckets[key(x,z)].orEmpty()) {
+                    if(!seen.add(segment))continue
+                    val dx=segment.b.x-segment.a.x
+                    val dz=segment.b.z-segment.a.z
+                    val lengthSquared=dx*dx+dz*dz
+                    val t=(((origin.x-segment.a.x)*dx+(origin.z-segment.a.z)*dz)/lengthSquared).coerceIn(0f,1f)
+                    val projection=RoadPoint(segment.a.x+dx*t,segment.a.z+dz*t)
+                    val distance=hypot(origin.x-projection.x,origin.z-projection.z)
+                    if(distance<bestDistance) {
+                        best=segment; bestProjection=projection; bestDistance=distance
+                    }
+                }
+            }
+            val selected=best?:return null
+            val projection=bestProjection?:return null
+            if(bestDistance>maxSnapMeters)return null
+            val path=selected.path
+            val first=(selected.index-2).coerceAtLeast(0)
+            val last=(selected.index+3).coerceAtMost(path.lastIndex)
+            val source=ArrayList<RoadPoint>()
+            for(i in first..last)source.add(path[i])
+            if(source.size<2)return null
+            val offset=ArrayList<RoadPoint>(source.size)
+            for(i in source.indices) {
+                val previous=source[(i-1).coerceAtLeast(0)]
+                val next=source[(i+1).coerceAtMost(source.lastIndex)]
+                val dx=next.x-previous.x; val dz=next.z-previous.z
+                val length=hypot(dx,dz)
+                if(!length.isFinite()||length<.001f)return null
+                var nx=-dz/length
+                var nz=dx/length
+                if(side<0f){nx=-nx;nz=-nz}
+                // Miter compensation limits lateral spikes at sharp bends.
+                val dot=(nx*(-dz/length)+nz*(dx/length)).coerceIn(.25f,1f)
+                val miter=(sidewalkOffsetMeters/dot).coerceIn(sidewalkOffsetMeters,sidewalkOffsetMeters*1.8f)
+                offset.add(RoadPoint(source[i].x+nx*miter,source[i].z+nz*miter))
+            }
+            val projectionSegmentT=(((projection.x-selected.a.x)*(selected.b.x-selected.a.x)+
+                (projection.z-selected.a.z)*(selected.b.z-selected.a.z))/
+                ((selected.b.x-selected.a.x)*(selected.b.x-selected.a.x)+(selected.b.z-selected.a.z)*(selected.b.z-selected.a.z))).coerceIn(0f,1f)
+            val segmentOffset=offset.getOrNull(selected.index-first)?:return null
+            val nextOffset=offset.getOrNull(selected.index-first+1)?:return null
+            val projectedOffset=RoadPoint(
+                segmentOffset.x+(nextOffset.x-segmentOffset.x)*projectionSegmentT,
+                segmentOffset.z+(nextOffset.z-segmentOffset.z)*projectionSegmentT
+            )
+            val route=ArrayList<RoadPoint>()
+            for(i in 0..(selected.index-first))route.add(offset[i])
+            route.add(projectedOffset)
+            for(i in (selected.index-first+1) until offset.size)route.add(offset[i])
+            val cleaned=route.fold(ArrayList<RoadPoint>()){acc,p->
+                if(acc.isEmpty()||hypot(p.x-acc.last().x,p.z-acc.last().z)>.25f)acc.add(p)
+                acc
+            }
+            val start=cleaned.indexOfFirst{hypot(it.x-projectedOffset.x,it.z-projectedOffset.z)<.01f}
+            if(cleaned.size<2||start<0)return null
+            return PedestrianSidewalkRoute(cleaned,start)
+        }
+
+        private fun key(x:Int,z:Int)=(x.toLong() shl 32) xor (z.toLong() and 0xffffffffL)
+    }
+
     fun build(
         roads:List<List<RoadPoint>>,
         origin:RoadPoint,
         side:Float=1f,
         sidewalkOffsetMeters:Float=2.4f,
         maxSnapMeters:Float=32f
-    ):PedestrianSidewalkRoute? {
-        if(!origin.x.isFinite()||!origin.z.isFinite()||
-            !side.isFinite()||!sidewalkOffsetMeters.isFinite()||sidewalkOffsetMeters<=0f||sidewalkOffsetMeters>8f||
-            !maxSnapMeters.isFinite()||maxSnapMeters<=0f
-        ) return null
-        var bestDistance=Float.POSITIVE_INFINITY
-        var bestPath:List<RoadPoint>?=null
-        var bestIndex=-1
-        var bestProjection:RoadPoint?=null
-        var bestNormalX=0f
-        var bestNormalZ=0f
-        for(path in roads) {
-            if(path.size<2) continue
-            for(i in 0 until path.lastIndex) {
-                val a=path[i]; val b=path[i+1]
-                if(!a.x.isFinite()||!a.z.isFinite()||!b.x.isFinite()||!b.z.isFinite()) continue
-                val dx=b.x-a.x; val dz=b.z-a.z
-                val lengthSquared=dx*dx+dz*dz
-                if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>6_400f) continue
-                val t=(((origin.x-a.x)*dx+(origin.z-a.z)*dz)/lengthSquared).coerceIn(0f,1f)
-                val projection=RoadPoint(a.x+dx*t,a.z+dz*t)
-                val distance=hypot(origin.x-projection.x,origin.z-projection.z)
-                if(distance<bestDistance) {
-                    val length=kotlin.math.sqrt(lengthSquared)
-                    bestDistance=distance
-                    bestPath=path
-                    bestIndex=i
-                    bestProjection=projection
-                    bestNormalX=(-dz/length)*if(side<0f)-1f else 1f
-                    bestNormalZ=(dx/length)*if(side<0f)-1f else 1f
-                }
-            }
-        }
-        val path=bestPath?:return null
-        val projection=bestProjection?:return null
-        if(bestDistance>maxSnapMeters)return null
-        val first=(bestIndex-2).coerceAtLeast(0)
-        val last=(bestIndex+3).coerceAtMost(path.lastIndex)
-        val result=ArrayList<RoadPoint>()
-        for(i in first..bestIndex) {
-            val p=path[i]
-            result.add(RoadPoint(p.x+bestNormalX*sidewalkOffsetMeters,p.z+bestNormalZ*sidewalkOffsetMeters))
-        }
-        result.add(RoadPoint(projection.x+bestNormalX*sidewalkOffsetMeters,projection.z+bestNormalZ*sidewalkOffsetMeters))
-        for(i in (bestIndex+1)..last) {
-            val p=path[i]
-            result.add(RoadPoint(p.x+bestNormalX*sidewalkOffsetMeters,p.z+bestNormalZ*sidewalkOffsetMeters))
-        }
-        val cleaned=result.fold(ArrayList<RoadPoint>()) { acc,p ->
-            if(acc.isEmpty()||hypot(p.x-acc.last().x,p.z-acc.last().z)>.25f) acc.add(p)
-            acc
-        }
-        val correctedStart=cleaned.indexOfFirst { hypot(it.x-(projection.x+bestNormalX*sidewalkOffsetMeters),it.z-(projection.z+bestNormalZ*sidewalkOffsetMeters))<.01f }
-        if(cleaned.size<2||correctedStart<0)return null
-        return PedestrianSidewalkRoute(cleaned,correctedStart)
-    }
+    ):PedestrianSidewalkRoute? =
+        Index(roads).build(origin,side,sidewalkOffsetMeters,maxSnapMeters)
+
+    private fun valid(point:RoadPoint)=point.x.isFinite()&&point.z.isFinite()
 }
