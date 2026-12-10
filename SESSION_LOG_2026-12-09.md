@@ -58,3 +58,14 @@ Do not describe this build as a completed GTA-scale game. The target remains a n
 - Commits: `4530bfb3aa38cb22c4f146c1ef07854ba1b08687` (engine), `618929b984e868ce3a2e68508b01d256c3340816` (tests).
 - Validation query for the latest commit returned no push workflow runs and no combined status checks. Therefore these tests, APK assembly, emulator behavior and artifact upload remain **NOT VERIFIED**.
 - Do not merge PR #2 or request physical-device QA based on this change alone. Next: investigate why the native workflow is not starting for the current branch head, then continue NPC navigation and world streaming only after the CI path is reliable.
+
+
+## 2026-12-10 — pedestrian simulation performance pass
+
+- Introduced distance-tiered NPC simulation cadence and integrated it into the native renderer.
+- Near pedestrians update at 10 Hz; mid-distance at about 3.6 Hz; far at about 1.5 Hz; distant at below 1 Hz. Rendering is unchanged and remains controlled by graphics profile draw distance.
+- Per-NPC elapsed time is accumulated until the cadence threshold; catch-up is capped to avoid large movement jumps after frame stalls.
+- Invalid distance/time inputs are sanitized. Five regression tests were added and corrected to use explicit JUnit assertions.
+- Latest code/test commit: `7d7f9440a5a324e5b3e1b3bc27a5da8497e045d0`. Handoff update commit: `8195f8985993b912050d1c2cf6454dd7097806dd`.
+- CI status remains blocked: run #399 and latest queried run #? (commit `7d7f944...`) are pending with no jobs/artifacts. Tests and APK are NOT VERIFIED.
+- Next work: restore runner execution, then implement sidewalk waypoint navigation using valid nearby OSM road geometry and safe fallback behavior.
