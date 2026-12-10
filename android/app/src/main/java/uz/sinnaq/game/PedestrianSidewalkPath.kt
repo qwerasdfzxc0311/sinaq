@@ -34,7 +34,7 @@ object PedestrianSidewalkPath {
                 if(!a.x.isFinite()||!a.z.isFinite()||!b.x.isFinite()||!b.z.isFinite()) continue
                 val dx=b.x-a.x; val dz=b.z-a.z
                 val lengthSquared=dx*dx+dz*dz
-                if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>1_440_000f) continue
+                if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>6_400f) continue
                 val t=(((origin.x-a.x)*dx+(origin.z-a.z)*dz)/lengthSquared).coerceIn(0f,1f)
                 val projection=RoadPoint(a.x+dx*t,a.z+dz*t)
                 val distance=hypot(origin.x-projection.x,origin.z-projection.z)
