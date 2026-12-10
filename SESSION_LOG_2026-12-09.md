@@ -48,3 +48,13 @@ Do not describe this build as a completed GTA-scale game. The target remains a n
 - CI run #394 (`48490649003`) is cancelled. Run #395 (`48490664451`) was reported pending with no jobs returned at the last query. The final correction commit has no associated run in the queried push-event response yet. No test/build/emulator pass is claimed.
 - Workflow file was touched to request a fresh native validation; latest commit is `997d3130e322eadbcda9404131850748ab216a1a`. Stop further pushes until Actions status can be observed.
 - Next: wait for an uninterrupted run covering the latest source/test commit; inspect unit tests, APK candidate, emulator instrumentation and final APK artifact separately. Then resume patrol route/junction navigation and police vehicle pursuit.
+
+
+## 2026-12-10 — interior doorway and geometry safety
+
+- Restricted interior exit activation to the actual doorway corridor (centered on the front door); points beside the doorway, far outside the room, or non-finite coordinates no longer trigger exit.
+- Interior movement now rejects invalid room dimensions and ignores malformed furniture collision dimensions rather than allowing NaN geometry to contaminate movement checks.
+- Added regression tests for lateral/outside/NaN exit positions and invalid room dimensions.
+- Commits: `4530bfb3aa38cb22c4f146c1ef07854ba1b08687` (engine), `618929b984e868ce3a2e68508b01d256c3340816` (tests).
+- Validation query for the latest commit returned no push workflow runs and no combined status checks. Therefore these tests, APK assembly, emulator behavior and artifact upload remain **NOT VERIFIED**.
+- Do not merge PR #2 or request physical-device QA based on this change alone. Next: investigate why the native workflow is not starting for the current branch head, then continue NPC navigation and world streaming only after the CI path is reliable.
