@@ -171,16 +171,31 @@ object InteriorEngine {
         return InteriorRoom(place.name.ifBlank { "Imarat ishki bólimi" },type,objects,layoutVariant=variant)
     }
 
-    fun canMove(x:Float,z:Float,room:InteriorRoom):Boolean =
-        x.isFinite() && z.isFinite() && x in (-room.halfWidth+1f)..(room.halfWidth-1f) &&
-            z in (-room.halfDepth+1f)..(room.halfDepth-.3f) &&
-            room.objects.none { item ->
-                // Ignore the floor slab; solid furniture and raised fixtures must block movement.
-                item.y > .3f &&
-                    kotlin.math.abs(x-item.x)<item.width*.5f+.38f &&
-                    kotlin.math.abs(z-item.z)<item.depth*.5f+.38f
-            }
+    fun canMove(x:Float,z:Float,room:InteriorRoom):Boolean {
+        if (!x.isFinite() || !z.isFinite() ||
+            !room.halfWidth.isFinite() || !room.halfDepth.isFinite() ||
+            room.halfWidth <= 1f || room.halfDepth <= .3f
+        ) return false
+        if (x !in (-room.halfWidth+1f)..(room.halfWidth-1f) ||
+            z !in (-room.halfDepth+1f)..(room.halfDepth-.3f)
+        ) return false
+        return room.objects.none { item ->
+            // Ignore the floor slab; solid furniture and raised fixtures must block movement.
+            item.y.isFinite() && item.x.isFinite() && item.z.isFinite() &&
+                item.width.isFinite() && item.depth.isFinite() &&
+                item.y > .3f && item.width > 0f && item.depth > 0f &&
+                kotlin.math.abs(x-item.x)<item.width*.5f+.38f &&
+                kotlin.math.abs(z-item.z)<item.depth*.5f+.38f
+        }
+    }
 
-    fun atExit(x:Float,z:Float,room:InteriorRoom):Boolean =
-        hypot(x,z-room.halfDepth+.65f)<1.8f
+    /** Exit activation is restricted to the doorway corridor, not the whole front wall. */
+    fun atExit(x:Float,z:Float,room:InteriorRoom):Boolean {
+        if (!x.isFinite() || !z.isFinite() ||
+            !room.halfWidth.isFinite() || !room.halfDepth.isFinite() ||
+            room.halfWidth <= 1f || room.halfDepth <= .3f
+        ) return false
+        return kotlin.math.abs(x) <= 1.2f &&
+            z >= room.halfDepth-1.3f && z <= room.halfDepth+.65f
+    }
 }
