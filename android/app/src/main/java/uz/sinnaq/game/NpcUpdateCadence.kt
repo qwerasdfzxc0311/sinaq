@@ -18,13 +18,15 @@ object NpcUpdateCadence {
     }
 
     /** Returns a bounded simulation delta, preserving accumulated elapsed time. */
-    fun consumeElapsed(accumulatedSeconds:Float, frameDeltaSeconds:Float):Pair<Float,Float> {
+    fun consumeElapsed(accumulatedSeconds:Float, frameDeltaSeconds:Float, intervalSeconds:Float):Pair<Float,Float> {
         val accumulated=(if(accumulatedSeconds.isFinite()) accumulatedSeconds else 0f)
             .coerceIn(0f,1.5f)
         val frame=(if(frameDeltaSeconds.isFinite()) frameDeltaSeconds else 0f)
             .coerceIn(0f,0.25f)
+        val interval=if(intervalSeconds.isFinite()) intervalSeconds.coerceIn(.05f,1.2f) else 1.2f
         val total=(accumulated+frame).coerceAtMost(1.5f)
-        val step=total.coerceAtMost(0.75f)
+        if(total<interval) return 0f to total
+        val step=total.coerceAtMost(.75f)
         return step to (total-step)
     }
 }
