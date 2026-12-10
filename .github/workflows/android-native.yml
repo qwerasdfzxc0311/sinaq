@@ -1,7 +1,7 @@
 name: SINNAQ native Android build
 on:
   push:
-    branches: [android-native-game]
+    branches: [android-native-game, npc-route-geometry-hardening]
     paths:
       - 'android/**'
       - 'data/world/**'
