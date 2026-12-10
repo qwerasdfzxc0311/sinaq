@@ -12,7 +12,7 @@ on:
       - '.github/workflows/android-native.yml'
   workflow_dispatch:
   pull_request:
-    branches: [main]
+    branches: [main, android-native-game]
     paths:
       - 'android/**'
       - 'data/world/**'
