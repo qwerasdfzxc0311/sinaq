@@ -3,6 +3,7 @@ package uz.sinnaq.game
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PedestrianSidewalkPathTest {
@@ -14,7 +15,7 @@ class PedestrianSidewalkPathTest {
         val value=route!!
         assertEquals(2.4f,value.points[value.startIndex].z,.001f)
         assertEquals(60f,value.points[value.startIndex].x,.001f)
-        assert(value.points.size>=2)
+        assertTrue(value.points.size>=2)
     }
 
     @Test fun oppositeSideUsesOppositeOffset() {
@@ -30,6 +31,7 @@ class PedestrianSidewalkPathTest {
     @Test fun rejectsInvalidOriginAndOffset() {
         assertNull(PedestrianSidewalkPath.build(listOf(road),RoadPoint(Float.NaN,0f)))
         assertNull(PedestrianSidewalkPath.build(listOf(road),RoadPoint(60f,5f),1f,Float.NaN))
+        assertNull(PedestrianSidewalkPath.build(listOf(road),RoadPoint(60f,5f),Float.NaN))
     }
 
     @Test fun ignoresInvalidAndDegenerateRoadSegments() {
