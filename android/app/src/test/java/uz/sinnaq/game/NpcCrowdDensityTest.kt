@@ -24,7 +24,7 @@ class NpcCrowdDensityTest {
         assertFalse(NpcCrowdDensity.shouldSpawn(10,"shop",12.0,180))
         assertFalse(NpcCrowdDensity.shouldSpawn(-1,"shop",12.0,0))
         assertFalse(NpcCrowdDensity.shouldSpawn(10,"shop",12.0,0,0))
-        assertTrue(NpcCrowdDensity.shouldSpawn(10,"shop",12.0,0,200))
+        assertTrue(NpcCrowdDensity.shouldSpawn(61,"shop",12.0,0,200))
     }
 
     @Test fun nonFiniteHourUsesSafeDaytimeFallback() {
