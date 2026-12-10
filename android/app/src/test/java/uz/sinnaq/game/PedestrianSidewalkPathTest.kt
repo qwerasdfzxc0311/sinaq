@@ -34,6 +34,11 @@ class PedestrianSidewalkPathTest {
         assertNull(PedestrianSidewalkPath.build(listOf(road),RoadPoint(60f,5f),Float.NaN))
     }
 
+    @Test fun ignoresOverlongSegmentsInsteadOfCreatingHugeWalks() {
+        val longRoad=listOf(RoadPoint(0f,0f),RoadPoint(500f,0f))
+        assertNull(PedestrianSidewalkPath.build(listOf(longRoad),RoadPoint(250f,2f)))
+    }
+
     @Test fun ignoresInvalidAndDegenerateRoadSegments() {
         val invalid=listOf(
             listOf(RoadPoint(Float.NaN,0f),RoadPoint(10f,0f)),
