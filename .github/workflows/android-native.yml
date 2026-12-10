@@ -105,3 +105,5 @@ jobs:
           if-no-files-found: error
 
 # 2026-12-10: trigger a full native validation after police pursuit geometry hardening.
+
+# Re-run native validation after police-state normalization and regression coverage.
