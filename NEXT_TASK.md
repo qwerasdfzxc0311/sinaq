@@ -293,3 +293,14 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - CI #385 failed because Android instrumentation crashed before any test was counted (0/0); JVM tests and APK assembly passed. #386 is currently running on the police feature commit; #387 is queued on the follow-up commit. Do not claim emulator PASS or a verified APK.
 - Immediate sequence: (1) inspect #386 compile/unit/APK result; (2) inspect #387 emulator diagnostics if instrumentation crashes again; (3) fix the root cause without weakening full-region checks; (4) verify latest APK artifact; (5) continue police vehicle pathing, patrol and junction navigation.
 - Physical Samsung Galaxy S22 Ultra QA remains outstanding.
+
+
+## 2026-12-10 — police geometry hardening and CI queue diagnosis
+
+- Added finite-input guards to officer movement and dispatch, bounded local line-of-sight sampling to 250 m, and skip invalid road coordinates.
+- Regression tests added for NaN/overflow inputs and remote visibility queries.
+- Commits: `64e4dc106afcc9e65ed875c49af08dfee3371457`, `f69fde2c7a31e6eb8bf24077d7329ce0d84c4cae`.
+- Workflow runs #391 (`48360474108`) for the code commit and #392 (`48360481683`) for the test commit were both cancelled. This indicates the repository's Actions concurrency/queue policy is cancelling the prior run when a new push arrives; it does not indicate a Kotlin test failure.
+- The session log was committed as `4510f81f39df4f31792c8cd0812757532b778eaf`.
+- Latest code and test commits are not verified. Wait for a single uninterrupted workflow on the latest branch head. Do not push additional commits while it is running.
+- Once CI is stable, inspect the workflow's concurrency group/cancel-in-progress setting and consider changing it to avoid cancelling the newest validation run; retain cancellation for superseded commits only if the group is deliberately keyed by branch and the newest commit is guaranteed to run.
