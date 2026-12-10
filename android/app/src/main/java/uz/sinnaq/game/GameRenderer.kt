@@ -24,7 +24,8 @@ import kotlin.math.sin
 private data class TerrainChunk(val minX:Float,val minZ:Float,val spacing:Float,val heights:IntArray,val width:Int,val height:Int,val nodata:Int)
 private data class Pedestrian(
     var x:Float,var z:Float,val originX:Float,val originZ:Float,val phase:Float,
-    var heading:Float,var stateTimer:Float,val speed:Float,val kind:String,var panicSeconds:Float=0f
+    var heading:Float,var stateTimer:Float,val speed:Float,val kind:String,var panicSeconds:Float=0f,
+    var lodAccumulator:Float=0f
 )
 private data class PoliceOfficer(var x:Float,var z:Float,var heading:Float,val phase:Float,val speed:Float)
 private data class PoliceVehicle(var state:PoliceVehicleState,val speed:Float)
@@ -1265,12 +1266,19 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
     private fun updatePedestrians(dt:Float) {
         val hour=WorldClock.hourOfDay(worldTimeSeconds)
         for(npc in pedestrians) {
+            val distanceToPlayer=hypot(npc.x-player.x,npc.z-player.z)
+            val interval=NpcUpdateCadence.intervalSeconds(distanceToPlayer)
+            val (stepDelta,remainder)=NpcUpdateCadence.consumeElapsed(npc.lodAccumulator,dt)
+            npc.lodAccumulator=remainder
+            if(stepDelta<interval) continue
+            // Cap catch-up to avoid a large teleport after a long pause or dropped frames.
+            val simDt=stepDelta.coerceAtMost(.75f)
             if(npc.panicSeconds>0f) {
-                npc.panicSeconds=(npc.panicSeconds-dt).coerceAtLeast(0f)
+                npc.panicSeconds=(npc.panicSeconds-simDt).coerceAtLeast(0f)
                 val dx=npc.x-player.x; val dz=npc.z-player.z
                 val distance=max(hypot(dx,dz),.001f)
-                val nx=npc.x+dx/distance*npc.speed*2.1f*dt
-                val nz=npc.z+dz/distance*npc.speed*2.1f*dt
+                val nx=npc.x+dx/distance*npc.speed*2.1f*simDt
+                val nz=npc.z+dz/distance*npc.speed*2.1f*simDt
                 if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2f}) {
                     npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
                 }
@@ -1281,7 +1289,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 val dx=npc.originX-npc.x; val dz=npc.originZ-npc.z
                 val distance=hypot(dx,dz)
                 if(distance>1.1f) {
-                    val step=min(distance,npc.speed*.72f*dt)
+                    val step=min(distance,npc.speed*.72f*simDt)
                     val nx=npc.x+dx/distance*step; val nz=npc.z+dz/distance*step
                     if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2.0f}) {
                         npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
@@ -1290,13 +1298,13 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 npc.stateTimer=0f
                 continue
             }
-            npc.stateTimer+=dt
+            npc.stateTimer+=simDt
             if(npc.stateTimer>2.4f+(npc.phase%1.7f)) {
                 npc.heading+=sin(npc.phase+npc.stateTimer)*1.15f
                 npc.stateTimer=0f
             }
-            val nx=npc.x+sin(npc.heading)*npc.speed*dt
-            val nz=npc.z-cos(npc.heading)*npc.speed*dt
+            val nx=npc.x+sin(npc.heading)*npc.speed*simDt
+            val nz=npc.z-cos(npc.heading)*npc.speed*simDt
             val fromHome=hypot(nx-npc.originX,nz-npc.originZ)
             if(fromHome>13f||isPointBlocked(nx,nz,.35f)||ambientTraffic.any{hypot(nx-it.x,nz-it.z)<2.0f}) npc.heading+=2.25f
             else { npc.x=nx; npc.z=nz }
