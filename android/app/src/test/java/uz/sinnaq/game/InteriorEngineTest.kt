@@ -45,9 +45,21 @@ class InteriorEngineTest {
         assertTrue(InteriorEngine.atExit(0f,4.35f,room))
         assertFalse(InteriorEngine.canMove(6f,0f,room))
         assertFalse(InteriorEngine.atExit(0f,0f,room))
+        assertFalse(InteriorEngine.atExit(2f,4.35f,room))
+        assertFalse(InteriorEngine.atExit(0f,6.5f,room))
+        assertFalse(InteriorEngine.atExit(Float.NaN,4.35f,room))
         assertEquals(20,room.objects.count { it.category!="structure" })
         val furniture=room.objects.first { it.category!="structure" }
         assertFalse(InteriorEngine.canMove(furniture.x,furniture.z,room))
+    }
+
+    @Test fun invalidRoomDimensionsNeverAllowMovementOrExit() {
+        val invalid=InteriorRoom(
+            name="Invalid room",kind="test",objects=emptyList(),
+            halfWidth=Float.NaN,halfDepth=5f
+        )
+        assertFalse(InteriorEngine.canMove(0f,0f,invalid))
+        assertFalse(InteriorEngine.atExit(0f,4.35f,invalid))
     }
 
     @Test fun raisedBuiltInFixturesBlockMovementButFloorDoesNot() {
