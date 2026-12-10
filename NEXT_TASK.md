@@ -304,3 +304,14 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - The session log was committed as `4510f81f39df4f31792c8cd0812757532b778eaf`.
 - Latest code and test commits are not verified. Wait for a single uninterrupted workflow on the latest branch head. Do not push additional commits while it is running.
 - Once CI is stable, inspect the workflow's concurrency group/cancel-in-progress setting and consider changing it to avoid cancelling the newest validation run; retain cancellation for superseded commits only if the group is deliberately keyed by branch and the newest commit is guaranteed to run.
+
+
+## 2026-12-10 — latest handoff: interior doorway safety
+
+- Current code commit: `618929b984e868ce3a2e68508b01d256c3340816` (interior exit bounds + regression tests); session-log commit: `2888e5ba0261f55956c654105807d90ef428e261`.
+- `InteriorEngine.canMove` rejects invalid room dimensions and malformed collision geometry. `InteriorEngine.atExit` now activates only in a narrow front-door corridor; side-wall positions, far-outside coordinates and NaN input are rejected.
+- Added tests for lateral/outside/NaN exits and invalid room dimensions.
+- Latest queried push workflow run list and combined commit status both returned empty. Do not infer that Actions ran: JVM tests, APK assembly, emulator smoke test and artifact upload are NOT VERIFIED.
+- Notion project log updated with this milestone.
+- Immediate next task: diagnose why the native Android workflow is not starting for pushes to `android-native-game` (inspect workflow enabled state, repository Actions settings/permissions and trigger eligibility). Do not keep pushing gameplay commits while the CI trigger problem remains unresolved.
+- After CI is restored, continue NPC sidewalk/path navigation, schedules and crowd LOD; then road-junction vehicle/police navigation and selected building-interior interaction. Keep PR #2 unmerged until the full native verification gates pass.
