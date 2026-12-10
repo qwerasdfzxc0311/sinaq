@@ -33,7 +33,7 @@ object PoliceSystem {
         return state.copy(
             heat = heat,
             wantedLevel = levelFor(heat),
-            pursuitActive = state.pursuitActive || heat >= 20f,
+            pursuitActive = heat >= 20f,
             escapedSeconds = 0f
         )
     }
