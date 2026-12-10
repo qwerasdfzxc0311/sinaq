@@ -24,18 +24,19 @@ class NpcUpdateCadenceTest {
     }
 
     @Test fun accumulatedTimeIsPreservedUntilAnUpdateIsDue() {
-        val first=NpcUpdateCadence.consumeElapsed(.04f,.03f)
-        assertEquals(.07f,first.first,.0001f)
-        assertEquals(0f,first.second,.0001f)
-        val second=NpcUpdateCadence.consumeElapsed(.07f,.05f)
+        val first=NpcUpdateCadence.consumeElapsed(.04f,.03f,.10f)
+        assertEquals(0f,first.first,.0001f)
+        assertEquals(.07f,first.second,.0001f)
+        val second=NpcUpdateCadence.consumeElapsed(first.second,.05f,.10f)
         assertEquals(.12f,second.first,.0001f)
+        assertEquals(0f,second.second,.0001f)
     }
 
     @Test fun elapsedAndFrameDeltaAreSanitizedAndBounded() {
-        val result=NpcUpdateCadence.consumeElapsed(Float.NaN,Float.POSITIVE_INFINITY)
+        val result=NpcUpdateCadence.consumeElapsed(Float.NaN,Float.POSITIVE_INFINITY,.10f)
         assertEquals(.25f,result.first,.0001f)
         assertEquals(0f,result.second,.0001f)
-        val capped=NpcUpdateCadence.consumeElapsed(1.4f,.25f)
+        val capped=NpcUpdateCadence.consumeElapsed(1.4f,.25f,.10f)
         assertEquals(.75f,capped.first,.0001f)
         assertEquals(.75f,capped.second,.0001f)
     }
