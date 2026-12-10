@@ -1268,7 +1268,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         for(npc in pedestrians) {
             val distanceToPlayer=hypot(npc.x-player.x,npc.z-player.z)
             val interval=NpcUpdateCadence.intervalSeconds(distanceToPlayer)
-            val (stepDelta,remainder)=NpcUpdateCadence.consumeElapsed(npc.lodAccumulator,dt)
+            val (stepDelta,remainder)=NpcUpdateCadence.consumeElapsed(npc.lodAccumulator,dt,interval)
             npc.lodAccumulator=remainder
             if(stepDelta<interval) continue
             // Cap catch-up to avoid a large teleport after a long pause or dropped frames.
