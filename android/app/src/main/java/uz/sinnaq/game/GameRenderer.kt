@@ -511,6 +511,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                         addRoadRibbon(roadVertices,a.x,a.z,b.x,b.z,width)
                     }
                 }
+                // Build one spatial index per loaded chunk batch; reuse it for all POI pedestrians.
+                val sidewalkIndex=PedestrianSidewalkPath.Index(roadPaths)
                 val waterways=chunk.optJSONArray("waterways")?:JSONArray()
                 for(i in 0 until waterways.length()) {
                     val item=waterways.optJSONObject(i)?:continue; val coords=item.optJSONArray("coordinates")?:continue
@@ -568,8 +570,8 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                         val kind=item.optString("kind","")
                         if(globalMissionPois.isEmpty()) missionPois.add(MissionPoi(id,item.optString("name",kind),kind,point.x,point.z))
                         if(i%95==0 && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f)) {
-                            val sidewalk=PedestrianSidewalkPath.build(
-                                roadPaths,RoadPoint(point.x,point.z),if(i%2==0)1f else -1f
+                            val sidewalk=sidewalkIndex.build(
+                                RoadPoint(point.x,point.z),if(i%2==0)1f else -1f
                             )
                             val spawn=sidewalk?.points?.getOrNull(sidewalk.startIndex)
                             val spawnX=spawn?.x ?: point.x+(i%5)*1.4f
