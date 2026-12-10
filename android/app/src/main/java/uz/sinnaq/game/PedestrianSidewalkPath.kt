@@ -18,7 +18,7 @@ object PedestrianSidewalkPath {
         maxSnapMeters:Float=32f
     ):PedestrianSidewalkRoute? {
         if(!origin.x.isFinite()||!origin.z.isFinite()||
-            !sidewalkOffsetMeters.isFinite()||sidewalkOffsetMeters<=0f||
+            !side.isFinite()||!sidewalkOffsetMeters.isFinite()||sidewalkOffsetMeters<=0f||sidewalkOffsetMeters>8f||
             !maxSnapMeters.isFinite()||maxSnapMeters<=0f
         ) return null
         var bestDistance=Float.POSITIVE_INFINITY
@@ -59,7 +59,6 @@ object PedestrianSidewalkPath {
             val p=path[i]
             result.add(RoadPoint(p.x+bestNormalX*sidewalkOffsetMeters,p.z+bestNormalZ*sidewalkOffsetMeters))
         }
-        val startIndex=result.size
         result.add(RoadPoint(projection.x+bestNormalX*sidewalkOffsetMeters,projection.z+bestNormalZ*sidewalkOffsetMeters))
         for(i in (bestIndex+1)..last) {
             val p=path[i]
