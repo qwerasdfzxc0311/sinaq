@@ -1,7 +1,6 @@
 package uz.sinnaq.game
 
 import kotlin.math.max
-import kotlin.math.min
 
 enum class CrimeType(val heat: Float) {
     ASSAULT(18f),
@@ -29,7 +28,8 @@ data class PoliceTick(
 object PoliceSystem {
     fun reportCrime(state: PoliceState, crime: CrimeType): PoliceState {
         if (state.arrested) return state
-        val heat = (state.heat + crime.heat).coerceIn(0f, 100f)
+        val safeHeat = state.heat.takeIf { it.isFinite() }?.coerceIn(0f, 100f) ?: 0f
+        val heat = (safeHeat + crime.heat).coerceIn(0f, 100f)
         return state.copy(
             heat = heat,
             wantedLevel = levelFor(heat),
@@ -46,22 +46,25 @@ object PoliceSystem {
         hasLineOfSight: Boolean
     ): PoliceTick {
         if (state.arrested) return PoliceTick(state, false, false)
+        val heatBefore = state.heat.takeIf { it.isFinite() }?.coerceIn(0f, 100f) ?: 0f
+        val escapedBefore = state.escapedSeconds.takeIf { it.isFinite() }?.coerceIn(0f, 3600f) ?: 0f
+        val pursuitBefore = state.pursuitActive && heatBefore >= 20f
         val dt = deltaSeconds.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
         val speed = playerSpeed.takeIf { it.isFinite() }?.coerceAtLeast(0f) ?: 0f
-        val distance = nearestOfficerDistance.takeIf { it.isFinite() } ?: Float.POSITIVE_INFINITY
-        val visible = state.pursuitActive && hasLineOfSight
+        val distance = nearestOfficerDistance.takeIf { it.isFinite() && it >= 0f } ?: Float.POSITIVE_INFINITY
+        val visible = pursuitBefore && hasLineOfSight
         val arrest = visible && distance <= 2.2f && speed <= 1.8f
         if (arrest) {
-            val arrested = state.copy(heat = 0f, wantedLevel = 0, pursuitActive = false, arrested = true)
+            val arrested = state.copy(heat = 0f, wantedLevel = 0, pursuitActive = false, escapedSeconds = 0f, arrested = true)
             return PoliceTick(arrested, false, true)
         }
         val escaped = when {
             hasLineOfSight -> 0f
-            state.heat >= 20f || state.escapedSeconds > 0f -> state.escapedSeconds + dt
+            heatBefore >= 20f || escapedBefore > 0f -> (escapedBefore + dt).coerceAtMost(3600f)
             else -> 0f
         }
         val escapedLongEnough = !hasLineOfSight && escaped >= 18f
-        val heat = if (escapedLongEnough) max(0f, state.heat - 2.5f * dt) else state.heat
+        val heat = if (escapedLongEnough) max(0f, heatBefore - 2.5f * dt) else heatBefore
         val level = levelFor(heat)
         val pursuit = heat >= 20f && !escapedLongEnough
         val next = state.copy(
@@ -70,7 +73,7 @@ object PoliceSystem {
             pursuitActive = pursuit,
             escapedSeconds = if (heat > 0f && !hasLineOfSight) escaped else 0f
         )
-        return PoliceTick(next, !state.pursuitActive && pursuit, false)
+        return PoliceTick(next, !pursuitBefore && pursuit, false)
     }
 
     private fun levelFor(heat: Float): Int = when {
