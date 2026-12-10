@@ -50,7 +50,7 @@ private data class PendingWorldBootstrap(
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var shadeAttribute=0; private var mvpUniform=0; private var colorUniform=0
-    private var ambientLight=1f
+    private var ambientLight=1f; private var currentNightFactor=0f
     private var cubeVbo=0; private var sphereVbo=0; private var sphereVertexCount=0; private var terrainVbo=0; private var roadVbo=0
     private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var weatherVbo=0; private var waterAreaVbo=0; private var districtBoundaryVbo=0; private var routeVbo=0
     private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var districtBoundaryCount=0; private var routeCount=0
@@ -170,7 +170,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.moonIllumination=SolarSystem.moonIllumination(gameDay).toFloat()
         GameTelemetry.seasonLabel=climate.season
         GameTelemetry.weatherLabel=weather.label
-        ambientLight=lighting.ambient.toFloat()
+        ambientLight=lighting.ambient.toFloat(); currentNightFactor=(1f-lighting.daylight.toFloat()).coerceIn(0f,1f)
         val cloudFactor=if(weather.label=="JAŃBIR") .82f else if(weather.label=="QAR") .90f else if(weather.label=="SHAŃ") .76f else 1f
         GLES20.glClearColor(
             (lighting.skyRed*cloudFactor).toFloat(),
@@ -1238,7 +1238,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(hypot(unit.state.x-player.x,unit.state.z-player.z)>190f)return
         val x=unit.state.x; val z=unit.state.z; val yaw=unit.state.yaw
         val y=terrainAt(x,z)
-        drawVehicle(x,z,yaw,1f-lighting.daylight.toFloat())
+        drawVehicle(x,z,yaw,currentNightFactor)
         drawBox(x,y+1.61f,z-.15f,.74f,.12f,.42f,yaw,.035f,.045f,.055f)
         val pulse=if((elapsed*5f).toInt()%2==0)1f else .18f
         drawBox(x-.23f,y+1.72f,z-.15f,.28f,.12f,.18f,yaw,pulse,.035f,.025f,emissive=true)
