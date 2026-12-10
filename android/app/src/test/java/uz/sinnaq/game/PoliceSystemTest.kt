@@ -46,3 +46,41 @@ class PoliceSystemTest {
         assertFalse(tick.dispatchRequested)
     }
 }
+
+
+    @Test fun invalidHeatAndEscapeTimersAreSanitized() {
+        val corrupted = PoliceState(
+            heat = Float.NaN,
+            wantedLevel = 5,
+            pursuitActive = true,
+            escapedSeconds = Float.POSITIVE_INFINITY
+        )
+        val reported = PoliceSystem.reportCrime(corrupted, CrimeType.ASSAULT)
+        assertEquals(18f, reported.heat, .001f)
+        assertEquals(0, reported.wantedLevel)
+        assertFalse(reported.pursuitActive)
+
+        val tick = PoliceSystem.tick(corrupted, Float.NaN, Float.NaN, Float.NaN, false)
+        assertEquals(0f, tick.state.heat, .001f)
+        assertEquals(0f, tick.state.escapedSeconds, .001f)
+        assertEquals(0, tick.state.wantedLevel)
+        assertFalse(tick.dispatchRequested)
+    }
+
+    @Test fun outOfRangeHeatIsClampedBeforeCrimeAndTick() {
+        val corrupted = PoliceState(heat = 500f, escapedSeconds = -20f)
+        val reported = PoliceSystem.reportCrime(corrupted, CrimeType.ASSAULT)
+        assertEquals(100f, reported.heat, .001f)
+        assertEquals(5, reported.wantedLevel)
+        val tick = PoliceSystem.tick(corrupted, 0f, 0f, -1f, false)
+        assertEquals(100f, tick.state.heat, .001f)
+        assertEquals(5, tick.state.wantedLevel)
+        assertFalse(tick.arrestTriggered)
+    }
+
+    @Test fun negativeOfficerDistanceCannotTriggerArrest() {
+        val wanted = PoliceSystem.reportCrime(PoliceState(), CrimeType.ATTACK_ON_OFFICER)
+        val tick = PoliceSystem.tick(wanted, .016f, 0f, -100f, true)
+        assertFalse(tick.arrestTriggered)
+        assertTrue(tick.state.pursuitActive)
+    }
