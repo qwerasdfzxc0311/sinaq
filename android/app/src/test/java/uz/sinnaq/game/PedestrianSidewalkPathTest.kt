@@ -34,6 +34,33 @@ class PedestrianSidewalkPathTest {
         assertNull(PedestrianSidewalkPath.build(listOf(road),RoadPoint(60f,5f),Float.NaN))
     }
 
+    @Test fun spatialIndexCanServeManyNearbyPedestrians() {
+        val index=PedestrianSidewalkPath.Index(listOf(road))
+        val first=index.build(RoadPoint(40f,4f),1f)
+        val second=index.build(RoadPoint(80f,4f),-1f)
+        assertNotNull(first)
+        assertNotNull(second)
+        assertEquals(2.4f,first!!.points[first.startIndex].z,.001f)
+        assertEquals(-2.4f,second!!.points[second.startIndex].z,.001f)
+    }
+
+    @Test fun bentRoadProducesFiniteContinuousWaypoints() {
+        val bend=listOf(RoadPoint(0f,0f),RoadPoint(20f,0f),RoadPoint(20f,20f))
+        val route=PedestrianSidewalkPath.Index(listOf(bend)).build(RoadPoint(20f,8f))
+        assertNotNull(route)
+        val points=route!!.points
+        assertTrue(points.size>=3)
+        for(point in points) {
+            assertTrue(point.x.isFinite())
+            assertTrue(point.z.isFinite())
+        }
+        for(i in 1 until points.size) {
+            val dx=points[i].x-points[i-1].x
+            val dz=points[i].z-points[i-1].z
+            assertTrue(kotlin.math.hypot(dx,dz)<40f)
+        }
+    }
+
     @Test fun ignoresOverlongSegmentsInsteadOfCreatingHugeWalks() {
         val longRoad=listOf(RoadPoint(0f,0f),RoadPoint(500f,0f))
         assertNull(PedestrianSidewalkPath.build(listOf(longRoad),RoadPoint(250f,2f)))
