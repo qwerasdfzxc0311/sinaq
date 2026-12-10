@@ -25,7 +25,8 @@ private data class TerrainChunk(val minX:Float,val minZ:Float,val spacing:Float,
 private data class Pedestrian(
     var x:Float,var z:Float,val originX:Float,val originZ:Float,val phase:Float,
     var heading:Float,var stateTimer:Float,val speed:Float,val kind:String,var panicSeconds:Float=0f,
-    var lodAccumulator:Float=0f
+    var lodAccumulator:Float=0f,var walkPath:List<RoadPoint> = emptyList(),
+    var walkWaypoint:Int=0,var walkDirection:Int=1
 )
 private data class PoliceOfficer(var x:Float,var z:Float,var heading:Float,val phase:Float,val speed:Float)
 private data class PoliceVehicle(var state:PoliceVehicleState,val speed:Float)
@@ -566,8 +567,21 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                         val id="$asset:${item.optString("id",i.toString())}"
                         val kind=item.optString("kind","")
                         if(globalMissionPois.isEmpty()) missionPois.add(MissionPoi(id,item.optString("name",kind),kind,point.x,point.z))
-                        if(i%95==0 && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f))
-                            pedestrians.add(Pedestrian(point.x+(i%5)*1.4f,point.z+(i%7)*1.1f,point.x,point.z,i*.37f,(i%8)*PI.toFloat()/4f,0f,.35f+(i%4)*.12f,kind))
+                        if(i%95==0 && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f)) {
+                            val sidewalk=PedestrianSidewalkPath.build(
+                                roadPaths,RoadPoint(point.x,point.z),if(i%2==0)1f else -1f
+                            )
+                            val spawn=sidewalk?.points?.getOrNull(sidewalk.startIndex)
+                            val spawnX=spawn?.x ?: point.x+(i%5)*1.4f
+                            val spawnZ=spawn?.z ?: point.z+(i%7)*1.1f
+                            pedestrians.add(Pedestrian(
+                                spawnX,spawnZ,point.x,point.z,i*.37f,(i%8)*PI.toFloat()/4f,
+                                0f,.35f+(i%4)*.12f,kind,
+                                walkPath=sidewalk?.points.orEmpty(),
+                                walkWaypoint=sidewalk?.startIndex ?: 0,
+                                walkDirection=if(i%2==0)1 else -1
+                            ))
+                        }
                     }
                 }
                 parsedChunkCount++
@@ -1296,6 +1310,35 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     }
                 }
                 npc.stateTimer=0f
+                continue
+            }
+            if(npc.walkPath.size>=2) {
+                if(npc.walkWaypoint !in npc.walkPath.indices) {
+                    npc.walkWaypoint=npc.walkWaypoint.coerceIn(0,npc.walkPath.lastIndex)
+                    npc.walkDirection=if(npc.walkWaypoint==0)1 else -1
+                }
+                var nextWaypoint=npc.walkWaypoint+if(npc.walkDirection<0)-1 else 1
+                if(nextWaypoint !in npc.walkPath.indices) {
+                    npc.walkDirection=-npc.walkDirection
+                    nextWaypoint=npc.walkWaypoint+npc.walkDirection
+                }
+                val target=npc.walkPath[nextWaypoint]
+                val dx=target.x-npc.x; val dz=target.z-npc.z
+                val distance=hypot(dx,dz)
+                if(distance<.8f) {
+                    npc.walkWaypoint=nextWaypoint
+                } else {
+                    val step=min(distance,npc.speed*simDt)
+                    val nx=npc.x+dx/distance*step
+                    val nz=npc.z+dz/distance*step
+                    if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2.0f}) {
+                        npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
+                    } else {
+                        // Keep the NPC safe if the approximate sidewalk is blocked.
+                        npc.walkPath=emptyList()
+                        npc.heading+=2.25f
+                    }
+                }
                 continue
             }
             npc.stateTimer+=simDt
