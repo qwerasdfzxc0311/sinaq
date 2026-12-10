@@ -315,3 +315,15 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Notion project log updated with this milestone.
 - Immediate next task: diagnose why the native Android workflow is not starting for pushes to `android-native-game` (inspect workflow enabled state, repository Actions settings/permissions and trigger eligibility). Do not keep pushing gameplay commits while the CI trigger problem remains unresolved.
 - After CI is restored, continue NPC sidewalk/path navigation, schedules and crowd LOD; then road-junction vehicle/police navigation and selected building-interior interaction. Keep PR #2 unmerged until the full native verification gates pass.
+
+
+## 2026-12-10 — distance-based pedestrian AI LOD
+
+- Added `NpcUpdateCadence`: ambient pedestrian decision/movement updates now use distance tiers: 0–28 m = 0.10 s, 28–65 m = 0.28 s, 65–120 m = 0.65 s, beyond 120 m = 1.20 s.
+- Rendering remains independent from simulation cadence, so NPCs can still be drawn every frame within the graphics profile's draw distance.
+- Added per-pedestrian elapsed-time accumulation; time is preserved until the distance tier is due. Catch-up is bounded to 0.75 s per update and invalid elapsed/distance values are sanitized.
+- Integrated cadence in `GameRenderer.updatePedestrians`; panic response, return-home schedules and ambient wandering use the bounded simulation delta.
+- Added five JVM regression tests covering distance tiers, invalid distances, accumulation threshold and bounded catch-up.
+- Commits: `2735d963774b76b349ad37f761bd8566f242e399` (cadence helper), `36fc2ed2ffd4681192a54e3bde1866df23d5776f` (renderer integration), `4f961a0e388abb2b4cb2d555aeda354e43d0fdd5` (initial tests), `d38011a4b236eba857465146450e51552c3f4428` and `ca68d268d6cdddb20d8a42250472bf0744bd7b75` (accumulation threshold correction), `fb6efd6abd7c200e2c7ab348becbc4a8406bc0f0` and `7d7f9440a5a324e5b3e1b3bc27a5da8497e045d0` (test corrections).
+- Verification: latest queried workflow run `48492401581` remains pending with zero jobs and zero artifacts; combined commit status is empty. The earlier #399 run also remains pending. No test, APK or emulator pass is claimed.
+- Next: restore reliable Actions runner execution; then implement validated OSM-sidewalk waypoint routes for pedestrians with collision-safe local wandering fallback, route endpoint reversal and deterministic NPC schedule tests. Preserve independent render/simulation LOD.
