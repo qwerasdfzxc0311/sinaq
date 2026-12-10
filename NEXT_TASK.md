@@ -327,3 +327,15 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Commits: `2735d963774b76b349ad37f761bd8566f242e399` (cadence helper), `36fc2ed2ffd4681192a54e3bde1866df23d5776f` (renderer integration), `4f961a0e388abb2b4cb2d555aeda354e43d0fdd5` (initial tests), `d38011a4b236eba857465146450e51552c3f4428` and `ca68d268d6cdddb20d8a42250472bf0744bd7b75` (accumulation threshold correction), `fb6efd6abd7c200e2c7ab348becbc4a8406bc0f0` and `7d7f9440a5a324e5b3e1b3bc27a5da8497e045d0` (test corrections).
 - Verification: latest queried workflow run `48492401581` remains pending with zero jobs and zero artifacts; combined commit status is empty. The earlier #399 run also remains pending. No test, APK or emulator pass is claimed.
 - Next: restore reliable Actions runner execution; then implement validated OSM-sidewalk waypoint routes for pedestrians with collision-safe local wandering fallback, route endpoint reversal and deterministic NPC schedule tests. Preserve independent render/simulation LOD.
+
+
+## 2026-12-10 — OSM-aligned pedestrian sidewalk waypoint pass
+
+- Added `PedestrianSidewalkPath`, which finds the nearest valid local OSM road segment, projects the pedestrian origin onto it and builds a short parallel offset guide (2.4 m default). This is an approximation from road geometry, not a claim that OSM supplies mapped sidewalks.
+- Road guides reject invalid coordinates, degenerate/overlong segments, invalid side/offset values and origins outside a 32 m snap radius.
+- Ambient pedestrians spawn on the derived guide when one is available; otherwise the existing safe local wandering fallback remains.
+- Pedestrians follow waypoints and reverse at route endpoints. If a waypoint is blocked by buildings or traffic, the route is discarded and safe local wandering takes over. Return-home behavior clears the stale route.
+- Added six JVM regression tests for projection, side offset, snap limits, invalid input, degenerate and overlong segments.
+- Commits: `3f1810dc` helper, `a1b1b543` renderer integration, `11e1c18e` tests, `cbedbba4` input bounds, `3bd639fc` test hardening, `7aaeee1f` return-home reset, `56936bc9` local segment bound, `2ba4250d` long-segment regression test.
+- Latest workflow run `48492699438` is pending and has no jobs/artifacts yet. The immediately preceding runs `48492655967` and `48492687180` were cancelled. No test or APK pass is claimed.
+- Next: check #400's runner status; after validation, improve sidewalk offset handling at bends/intersections and add explicit route-motion tests, then NPC schedule variety and crowd density controls.
