@@ -1,6 +1,7 @@
 package uz.sinnaq.game
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NpcUpdateCadenceTest {
@@ -14,7 +15,7 @@ class NpcUpdateCadenceTest {
         val mid=NpcUpdateCadence.intervalSeconds(45f)
         val far=NpcUpdateCadence.intervalSeconds(90f)
         val distant=NpcUpdateCadence.intervalSeconds(180f)
-        assert(near<mid && mid<far && far<distant)
+        assertTrue(near<mid && mid<far && far<distant)
     }
 
     @Test fun invalidDistanceUsesSafestLowFrequencyTier() {
