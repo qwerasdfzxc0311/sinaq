@@ -1308,6 +1308,10 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                     if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2.0f}) {
                         npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
                     }
+                } else {
+                    // Rebuild a fresh local route on the next outdoor schedule.
+                    npc.walkPath=emptyList()
+                    npc.walkWaypoint=0
                 }
                 npc.stateTimer=0f
                 continue
