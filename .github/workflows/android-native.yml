@@ -103,3 +103,5 @@ jobs:
           name: SINNAQ-native-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+# 2026-12-10: trigger a full native validation after police pursuit geometry hardening.
