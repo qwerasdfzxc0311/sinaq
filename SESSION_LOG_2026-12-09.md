@@ -37,3 +37,14 @@ Commits:
 5. Keep PR #2 unmerged and do not claim a verified release until physical-device installation, offline boot, touch controls, save persistence, FPS, memory and thermal tests pass.
 
 Do not describe this build as a completed GTA-scale game. The target remains a native offline Android open-world game; current work is an evolving alpha foundation.
+
+
+## 2026-12-10 — police wanted-state sanitization
+
+- Hardened `PoliceSystem` so corrupted NaN/infinite/out-of-range heat and escape timers are normalized before wanted-level, pursuit and escape-decay transitions.
+- Wanted level is derived from normalized heat; stale pursuit flags cannot keep a pursuit active below the dispatch threshold. Negative/invalid officer distance cannot trigger an arrest.
+- Added regression coverage for NaN heat, infinite escape timer, out-of-range heat, negative escape time and negative officer distance.
+- Commits: `f25975b1f6b1aa615a80cb9331141814f3ede96c`, `b7dcccc9c43027127455b7cf946abc653a3e69de`, `c412a25ae3091194a15c5f23e86803bb528bf408`.
+- CI run #394 (`48490649003`) is cancelled. Run #395 (`48490664451`) was reported pending with no jobs returned at the last query. The final correction commit has no associated run in the queried push-event response yet. No test/build/emulator pass is claimed.
+- Workflow file was touched to request a fresh native validation; latest commit is `997d3130e322eadbcda9404131850748ab216a1a`. Stop further pushes until Actions status can be observed.
+- Next: wait for an uninterrupted run covering the latest source/test commit; inspect unit tests, APK candidate, emulator instrumentation and final APK artifact separately. Then resume patrol route/junction navigation and police vehicle pursuit.
