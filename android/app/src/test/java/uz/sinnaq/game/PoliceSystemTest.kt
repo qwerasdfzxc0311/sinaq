@@ -82,3 +82,4 @@ class PoliceSystemTest {
         assertFalse(tick.arrestTriggered)
         assertTrue(tick.state.pursuitActive)
     }
+}
