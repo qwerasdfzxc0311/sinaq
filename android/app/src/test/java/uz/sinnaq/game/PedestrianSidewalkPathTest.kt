@@ -61,6 +61,24 @@ class PedestrianSidewalkPathTest {
         }
     }
 
+    @Test fun bendUsesAngleAwareMiterOnBothSides() {
+        val bend=listOf(RoadPoint(0f,0f),RoadPoint(20f,0f),RoadPoint(20f,20f))
+        val left=PedestrianSidewalkPath.Index(listOf(bend)).build(RoadPoint(20f,8f),1f)
+        val right=PedestrianSidewalkPath.Index(listOf(bend)).build(RoadPoint(20f,8f),-1f)
+        assertNotNull(left)
+        assertNotNull(right)
+        val leftCorner=left!!.points.minByOrNull {
+            kotlin.math.hypot(it.x-17.6f,it.z-2.4f)
+        }!!
+        val rightCorner=right!!.points.minByOrNull {
+            kotlin.math.hypot(it.x-22.4f,it.z+2.4f)
+        }!!
+        assertEquals(17.6f,leftCorner.x,.03f)
+        assertEquals(2.4f,leftCorner.z,.03f)
+        assertEquals(22.4f,rightCorner.x,.03f)
+        assertEquals(-2.4f,rightCorner.z,.03f)
+    }
+
     @Test fun ignoresOverlongSegmentsInsteadOfCreatingHugeWalks() {
         val longRoad=listOf(RoadPoint(0f,0f),RoadPoint(500f,0f))
         assertNull(PedestrianSidewalkPath.build(listOf(longRoad),RoadPoint(250f,2f)))

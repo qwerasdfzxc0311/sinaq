@@ -50,7 +50,7 @@ private data class PendingWorldBootstrap(
 
 class GameRenderer(private val context:Context,private val input:GameInput):GLSurfaceView.Renderer {
     private var program=0; private var positionAttribute=0; private var shadeAttribute=0; private var mvpUniform=0; private var colorUniform=0
-    private var ambientLight=1f
+    private var ambientLight=1f; private var currentNightFactor=0f
     private var cubeVbo=0; private var sphereVbo=0; private var sphereVertexCount=0; private var terrainVbo=0; private var roadVbo=0
     private var buildingVbo=0; private var roofVbo=0; private var facadeVbo=0; private var waterVbo=0; private var weatherVbo=0; private var waterAreaVbo=0; private var districtBoundaryVbo=0; private var routeVbo=0
     private var terrainCount=0; private var roadCount=0; private var buildingCount=0; private var roofCount=0; private var facadeCount=0; private var waterCount=0; private var waterAreaCount=0; private var districtBoundaryCount=0; private var routeCount=0
@@ -170,7 +170,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         GameTelemetry.moonIllumination=SolarSystem.moonIllumination(gameDay).toFloat()
         GameTelemetry.seasonLabel=climate.season
         GameTelemetry.weatherLabel=weather.label
-        ambientLight=lighting.ambient.toFloat()
+        ambientLight=lighting.ambient.toFloat(); currentNightFactor=(1f-lighting.daylight.toFloat()).coerceIn(0f,1f)
         val cloudFactor=if(weather.label=="JAŃBIR") .82f else if(weather.label=="QAR") .90f else if(weather.label=="SHAŃ") .76f else 1f
         GLES20.glClearColor(
             (lighting.skyRed*cloudFactor).toFloat(),
@@ -569,7 +569,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                         val id="$asset:${item.optString("id",i.toString())}"
                         val kind=item.optString("kind","")
                         if(globalMissionPois.isEmpty()) missionPois.add(MissionPoi(id,item.optString("name",kind),kind,point.x,point.z))
-                        if(i%95==0 && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f)) {
+                        if(NpcCrowdDensity.shouldSpawn(i,kind,WorldClock.hourOfDay(worldTimeSeconds),pedestrians.size) && point.x in (minX+40f)..(minX+1960f)&&point.z in (minZ+40f)..(minZ+1960f)) {
                             val sidewalk=sidewalkIndex.build(
                                 RoadPoint(point.x,point.z),if(i%2==0)1f else -1f
                             )
@@ -1238,7 +1238,7 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
         if(hypot(unit.state.x-player.x,unit.state.z-player.z)>190f)return
         val x=unit.state.x; val z=unit.state.z; val yaw=unit.state.yaw
         val y=terrainAt(x,z)
-        drawVehicle(x,z,yaw,1f-lighting.daylight.toFloat())
+        drawVehicle(x,z,yaw,currentNightFactor)
         drawBox(x,y+1.61f,z-.15f,.74f,.12f,.42f,yaw,.035f,.045f,.055f)
         val pulse=if((elapsed*5f).toInt()%2==0)1f else .18f
         drawBox(x-.23f,y+1.72f,z-.15f,.28f,.12f,.18f,yaw,pulse,.035f,.025f,emissive=true)
@@ -1319,31 +1319,23 @@ class GameRenderer(private val context:Context,private val input:GameInput):GLSu
                 continue
             }
             if(npc.walkPath.size>=2) {
-                if(npc.walkWaypoint !in npc.walkPath.indices) {
-                    npc.walkWaypoint=npc.walkWaypoint.coerceIn(0,npc.walkPath.lastIndex)
-                    npc.walkDirection=if(npc.walkWaypoint==0)1 else -1
-                }
-                var nextWaypoint=npc.walkWaypoint+if(npc.walkDirection<0)-1 else 1
-                if(nextWaypoint !in npc.walkPath.indices) {
-                    npc.walkDirection=-npc.walkDirection
-                    nextWaypoint=npc.walkWaypoint+npc.walkDirection
-                }
-                val target=npc.walkPath[nextWaypoint]
-                val dx=target.x-npc.x; val dz=target.z-npc.z
-                val distance=hypot(dx,dz)
-                if(distance<.8f) {
-                    npc.walkWaypoint=nextWaypoint
-                } else {
-                    val step=min(distance,npc.speed*simDt)
-                    val nx=npc.x+dx/distance*step
-                    val nz=npc.z+dz/distance*step
-                    if(!isPointBlocked(nx,nz,.35f) && ambientTraffic.none{hypot(nx-it.x,nz-it.z)<2.0f}) {
-                        npc.x=nx; npc.z=nz; npc.heading=atan2(dx,-dz)
+                val motion=PedestrianRouteMotion.advance(
+                    npc.walkPath,npc.x,npc.z,npc.heading,npc.walkWaypoint,npc.walkDirection,
+                    npc.speed,simDt
+                )
+                if(motion.moved) {
+                    if(!isPointBlocked(motion.x,motion.z,.35f) &&
+                        ambientTraffic.none{hypot(motion.x-it.x,motion.z-it.z)<2.0f}) {
+                        npc.x=motion.x; npc.z=motion.z; npc.heading=motion.heading
+                        npc.walkWaypoint=motion.waypoint; npc.walkDirection=motion.direction
                     } else {
                         // Keep the NPC safe if the approximate sidewalk is blocked.
                         npc.walkPath=emptyList()
                         npc.heading+=2.25f
                     }
+                } else {
+                    npc.walkWaypoint=motion.waypoint
+                    npc.walkDirection=motion.direction
                 }
                 continue
             }

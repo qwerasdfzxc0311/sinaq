@@ -339,3 +339,15 @@ The product is NOT merely an offline map viewer. Offline capability is a reliabi
 - Commits: `3f1810dc` helper, `a1b1b543` renderer integration, `11e1c18e` tests, `cbedbba4` input bounds, `3bd639fc` test hardening, `7aaeee1f` return-home reset, `56936bc9` local segment bound, `2ba4250d` long-segment regression test.
 - Latest workflow run `48492699438` is pending and has no jobs/artifacts yet. The immediately preceding runs `48492655967` and `48492687180` were cancelled. No test or APK pass is claimed.
 - Next: check #400's runner status; after validation, improve sidewalk offset handling at bends/intersections and add explicit route-motion tests, then NPC schedule variety and crowd density controls.
+
+
+## 2026-12-10 continuation — pedestrian route geometry and motion
+- Created isolated working branch `npc-route-geometry-hardening` from `android-native-game`.
+- Corrected sidewalk offset geometry: each vertex now uses incoming/outgoing segment normals, a true angle-aware miter, and a bounded miter scale to prevent spikes at acute/reversing bends.
+- Added `PedestrianRouteMotion` as a deterministic pure-Kotlin waypoint stepper. It validates finite coordinates/speed/delta, caps catch-up to 0.75 seconds, prevents waypoint overshoot, and reverses direction at route endpoints. Renderer still owns collision and traffic-clearance checks.
+- Integrated the helper into `GameRenderer.updatePedestrians`; collision rejection clears the approximate route and returns to the safe local fallback.
+- Added regression coverage for left/right corner offsets, route continuity, endpoint reversal, movement bounds, catch-up cap, malformed inputs, and degenerate paths.
+- Added workflow branch/PR filters so the native Android workflow can validate this isolated branch against `android-native-game`.
+- Opened draft PR #4: https://github.com/qwerasdfzxc0311/sinaq/pull/4. It is intentionally unmerged.
+- Previous run #48493034562 remains pending with zero jobs and zero artifacts. No successful CI/APK/emulator result is claimed for the new branch yet. Check PR #4 checks and run logs before merge.
+- Next: confirm PR #4 native CI starts; resolve compile/test/emulator failures; then continue pedestrian schedules/crowd density, route-based police navigation, traffic interaction, building entrances/interiors, vehicle handling, mission cutscenes/audio, and device performance profiling.

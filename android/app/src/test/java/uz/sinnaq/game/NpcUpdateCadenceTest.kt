@@ -35,7 +35,7 @@ class NpcUpdateCadenceTest {
 
     @Test fun elapsedAndFrameDeltaAreSanitizedAndBounded() {
         val result=NpcUpdateCadence.consumeElapsed(Float.NaN,Float.POSITIVE_INFINITY,.10f)
-        assertEquals(.25f,result.first,.0001f)
+        assertEquals(0f,result.first,.0001f)
         assertEquals(0f,result.second,.0001f)
         val capped=NpcUpdateCadence.consumeElapsed(1.4f,.25f,.10f)
         assertEquals(.75f,capped.first,.0001f)

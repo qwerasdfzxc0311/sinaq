@@ -45,8 +45,6 @@ class PoliceSystemTest {
         assertFalse(tick.arrestTriggered)
         assertFalse(tick.dispatchRequested)
     }
-}
-
 
     @Test fun invalidHeatAndEscapeTimersAreSanitized() {
         val corrupted = PoliceState(
@@ -84,3 +82,4 @@ class PoliceSystemTest {
         assertFalse(tick.arrestTriggered)
         assertTrue(tick.state.pursuitActive)
     }
+}

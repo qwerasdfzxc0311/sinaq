@@ -3,7 +3,6 @@ package uz.sinnaq.game
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.hypot
-import kotlin.math.sqrt
 
 data class PedestrianSidewalkRoute(val points:List<RoadPoint>,val startIndex:Int)
 
@@ -28,7 +27,7 @@ object PedestrianSidewalkPath {
                     if(!valid(a)||!valid(b))continue
                     val dx=b.x-a.x; val dz=b.z-a.z
                     val lengthSquared=dx*dx+dz*dz
-                    if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>6_400f)continue
+                    if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>62_500f)continue
                     val segment=Segment(path,i,a,b)
                     all.add(segment)
                     val minX=floor(minOf(a.x,b.x)/CELL_METERS).toInt()
@@ -83,18 +82,42 @@ object PedestrianSidewalkPath {
             if(source.size<2)return null
             val offset=ArrayList<RoadPoint>(source.size)
             for(i in source.indices) {
-                val previous=source[(i-1).coerceAtLeast(0)]
-                val next=source[(i+1).coerceAtMost(source.lastIndex)]
-                val dx=next.x-previous.x; val dz=next.z-previous.z
-                val length=hypot(dx,dz)
-                if(!length.isFinite()||length<.001f)return null
-                var nx=-dz/length
-                var nz=dx/length
-                if(side<0f){nx=-nx;nz=-nz}
-                // Miter compensation limits lateral spikes at sharp bends.
-                val dot=(nx*(-dz/length)+nz*(dx/length)).coerceIn(.25f,1f)
-                val miter=(sidewalkOffsetMeters/dot).coerceIn(sidewalkOffsetMeters,sidewalkOffsetMeters*1.8f)
-                offset.add(RoadPoint(source[i].x+nx*miter,source[i].z+nz*miter))
+                val current=source[i]
+                val incoming=if(i>0) {
+                    val p=source[i-1]
+                    val dx=current.x-p.x; val dz=current.z-p.z
+                    val length=hypot(dx,dz)
+                    if(!length.isFinite()||length<.001f)return null
+                    RoadPoint(dx/length,dz/length)
+                } else null
+                val outgoing=if(i<source.lastIndex) {
+                    val n=source[i+1]
+                    val dx=n.x-current.x; val dz=n.z-current.z
+                    val length=hypot(dx,dz)
+                    if(!length.isFinite()||length<.001f)return null
+                    RoadPoint(dx/length,dz/length)
+                } else null
+                val before=incoming?:outgoing?:return null
+                val after=outgoing?:incoming?:return null
+                var n1x=-before.z; var n1z=before.x
+                var n2x=-after.z; var n2z=after.x
+                if(side<0f) {
+                    n1x=-n1x; n1z=-n1z
+                    n2x=-n2x; n2z=-n2z
+                }
+                var mx=n1x+n2x
+                var mz=n1z+n2z
+                var miterLength=hypot(mx,mz)
+                if(!miterLength.isFinite()||miterLength<.001f) {
+                    mx=n2x; mz=n2z; miterLength=1f
+                }
+                mx/=miterLength; mz/=miterLength
+                // True angle-aware miter: compensate against the outgoing normal,
+                // while capping acute/reversing bends to avoid large lateral spikes.
+                val denominator=(mx*n2x+mz*n2z).coerceAtLeast(.55f)
+                val miter=(sidewalkOffsetMeters/denominator)
+                    .coerceIn(sidewalkOffsetMeters,sidewalkOffsetMeters*1.8f)
+                offset.add(RoadPoint(current.x+mx*miter,current.z+mz*miter))
             }
             val projectionSegmentT=(((projection.x-selected.a.x)*(selected.b.x-selected.a.x)+
                 (projection.z-selected.a.z)*(selected.b.z-selected.a.z))/
