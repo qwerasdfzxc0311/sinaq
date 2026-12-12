@@ -27,7 +27,7 @@ object PedestrianSidewalkPath {
                     if(!valid(a)||!valid(b))continue
                     val dx=b.x-a.x; val dz=b.z-a.z
                     val lengthSquared=dx*dx+dz*dz
-                    if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>6_400f)continue
+                    if(!lengthSquared.isFinite()||lengthSquared<.25f||lengthSquared>62_500f)continue
                     val segment=Segment(path,i,a,b)
                     all.add(segment)
                     val minX=floor(minOf(a.x,b.x)/CELL_METERS).toInt()
