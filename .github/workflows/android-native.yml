@@ -88,9 +88,13 @@ jobs:
         if: failure()
         run: |
           mkdir -p android-emulator-diagnostics
-          adb logcat -d -v threadtime > android-emulator-diagnostics/logcat.txt || true
-          adb shell dumpsys meminfo uz.sinnaq.game > android-emulator-diagnostics/game-meminfo.txt || true
-          adb shell dumpsys activity processes > android-emulator-diagnostics/activity-processes.txt || true
+          if timeout 8s adb get-state >/dev/null 2>&1; then
+            timeout 8s adb logcat -d -v threadtime > android-emulator-diagnostics/logcat.txt 2>&1 || true
+            timeout 8s adb shell dumpsys meminfo uz.sinnaq.game > android-emulator-diagnostics/game-meminfo.txt 2>&1 || true
+            timeout 8s adb shell dumpsys activity processes > android-emulator-diagnostics/activity-processes.txt 2>&1 || true
+          else
+            echo "ADB device unavailable; emulator diagnostics skipped safely." > android-emulator-diagnostics/adb-unavailable.txt
+          fi
       - name: Upload emulator diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
@@ -104,6 +108,4 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
-# 2026-12-10: trigger a full native validation after police pursuit geometry hardening.
-
-# Re-run native validation after police-state normalization and regression coverage.
+# Diagnostic commands are bounded so a missing or unresponsive emulator cannot hold the job open.
